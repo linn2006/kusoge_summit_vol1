@@ -1,0 +1,369 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>リバーシルーム</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#0b0b0d;--panel:#16161a;--line:#2e2e36;--ink:#ecebe6;--mute:#9a9890;--acc:#3fbf7f;--warn:#e5534b;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
+.app{max-width:900px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-right)) 18px max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:8px}
+header{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h1{margin:0;font-size:20px;letter-spacing:.12em}
+h1 span{color:var(--acc)}
+header .sp{flex:1}
+header small{color:var(--mute);font-size:12px}
+button{font:inherit;font-family:system-ui,"Hiragino Sans",sans-serif;font-size:13px;font-weight:700;color:var(--ink);background:#202026;border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;touch-action:manipulation}
+button:hover{background:#2a2a32}
+.stage{position:relative}
+canvas#cv{display:block;width:100%;aspect-ratio:8/5;border-radius:6px;border:1px solid var(--line);touch-action:manipulation;background:#000}
+#msg{margin:0;min-height:3em;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:15px;line-height:1.5}
+.inv{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.inv .lbl{font-family:system-ui,sans-serif;font-size:12px;color:var(--mute);margin-right:4px}
+.slot{width:62px;height:62px;border-radius:8px;border:1px solid var(--line);background:#141418;position:relative;cursor:pointer;padding:0}
+.slot canvas{width:100%;height:100%;display:block}
+.slot.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.slot.empty{cursor:default;opacity:.35}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.82);border-radius:6px;padding:12px}
+.card{max-width:520px;max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;text-align:center}
+.card h2{margin:0 0 8px;font-size:22px;letter-spacing:.1em}
+.card p{font-size:14px;line-height:1.7;color:#d6d4cc;margin:6px 0}
+.card canvas{width:240px;height:160px;background:#0f0f12;border-radius:8px;border:1px solid var(--line)}
+.card .btns{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.note{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;background:#e9e4d6;color:#2a261e;border-radius:4px;padding:12px 14px;text-align:left;font-size:14px;line-height:1.8}
+</style>
+<div class="app">
+  <header><h1>リバーシ<span>ルーム</span></h1><small>白と黒の部屋からの脱出</small><span class="sp"></span>
+    <button id="hintBtn">ヒント</button><button id="muteBtn">音：オン</button></header>
+  <div class="stage">
+    <canvas id="cv" width="1600" height="1000"></canvas>
+    <div class="ov" id="ovTitle"><div class="card">
+      <h2>リバーシルーム</h2>
+      <p>目が覚めると、白と黒しかない部屋にいた。<br>床はまるでオセロ盤。扉には小さな盤がはめこまれている。</p>
+      <p style="font-size:13px;color:#9a9890">気になる場所をクリック（タップ）して調べよう。画面の左右の矢印で向きを変えられる。<br>持ち物は下の欄でクリックして選び、選んだまま場所をクリックすると使える。「調べる」で詳しく見られる。</p>
+      <div class="btns"><button id="startBtn">はじめる</button></div>
+    </div></div>
+    <div class="ov" id="ovItem" hidden><div class="card">
+      <h2 id="itName">アイテム</h2><canvas id="itCv" width="480" height="320"></canvas><div id="itDesc"></div>
+      <div class="btns"><button id="flipBtn" hidden>裏返す</button><button id="itClose">閉じる</button></div>
+    </div></div>
+    <div class="ov" id="ovEnd" hidden><div class="card">
+      <h2>脱出成功</h2><p id="endText"></p><div class="btns"><button id="againBtn">もう一度</button></div>
+    </div></div>
+  </div>
+  <p id="msg">……ここはどこだ？</p>
+  <div class="inv"><span class="lbl">持ち物</span><div class="row" id="inv"></div><span class="sp" style="flex:1"></span><button id="lookBtn">調べる</button></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const W=800,H=500,cv=$('cv'),ctx=cv.getContext('2d');ctx.scale(2,2);
+const SANS='system-ui,"Hiragino Sans",sans-serif',SERIF='"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif';
+let state='title',view=0,zoom=null,sel=null,items=[],st,t0=0,clicks=0,now=0,hover=false,hintN=0;
+
+/* ---------- sound ---------- */
+let AC=null,muted=false;
+function beep(f,d=.08,type='sine',v=.06,slide=0){ if(muted) return; try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(); o.type=type; o.frequency.setValueAtTime(f,t); if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(40,f+slide),t+d); g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t+d+.02);}catch(e){} }
+const sfx={click:()=>beep(700,.04,'triangle',.04),get:()=>{beep(660,.08,'sine',.07);setTimeout(()=>beep(990,.12,'sine',.07),80)},no:()=>beep(160,.12,'square',.03),flip:()=>beep(1200,.03,'square',.03,-600),open:()=>{beep(220,.15,'sawtooth',.04,-80);setTimeout(()=>beep(440,.2,'sine',.06),150)},win:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.25,'sine',.07),i*130))};
+
+/* ---------- othello helpers ---------- */
+const D8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+function flipsOn(b,n,x,y,c){ if(b[y][x]!=='.') return []; const o=c==='B'?'W':'B',out=[]; for(const[dx,dy] of D8){ let i=x+dx,j=y+dy; const t=[]; while(i>=0&&i<n&&j>=0&&j<n&&b[j][i]===o){t.push([i,j]);i+=dx;j+=dy;} if(t.length&&i>=0&&i<n&&j>=0&&j<n&&b[j][i]===c) out.push(...t); } return out; }
+const DOOR0=["BW.WB","B.BWB","BBWBB","BBWBB","BBBBB"];
+const PIC=["BWW.","WWWW","WWWW","BWWB"];
+const SAFE_T=[1,0,1,0,1,0,1,0,1];
+
+/* ---------- state ---------- */
+function reset(){
+  st={curtain:false,stone1:false,drawer:false,dialB:0,dialW:0,uv:false,safe:Array(9).fill(0),safeOpen:false,driver:false,clockOpen:false,stone2:false,memo:false,
+      door:DOOR0.map(r=>r.split('')),doorUsed:[],fa:new Map(),cleared:false,busy:false};
+  items=[]; sel=null; view=0; zoom=null; clicks=0; hintN=0; t0=performance.now();
+  renderInv();
+}
+const ITEMS={
+  stone:{name:'オセロの石',desc:s=>'大きなオセロの石。片面は白、もう片面は黒。<br>いまは<b>'+(s.side==='W'?'白':'黒')+'</b>の面が上。'},
+  uv:{name:'ブラックライト',desc:()=>'紫色の光を出す小さなライト。見えない印を浮かび上がらせる。'},
+  driver:{name:'ドライバー',desc:()=>'小さなプラスドライバー。ネジを外せそうだ。'},
+  memo:{name:'メモ',desc:()=>'<div class="note">石には表と裏がある。<br>黒だけで勝てないときは、<br>いちど<b>白</b>になってみることだ。</div>'}
+};
+function addItem(it){ items.push(it); sfx.get(); renderInv(); }
+function removeItem(it){ items=items.filter(x=>x!==it); if(sel===it) sel=null; renderInv(); }
+function renderInv(){
+  const box=$('inv'); box.innerHTML='';
+  for(let i=0;i<5;i++){ const it=items[i]; const b=document.createElement('button'); b.className='slot'+(it?'':' empty')+(it&&it===sel?' sel':'');
+    const c=document.createElement('canvas'); c.width=124; c.height=124; b.appendChild(c);
+    if(it){ const g=c.getContext('2d'); g.scale(124/120,124/120); drawItem(g,it,60,60,1); b.title=ITEMS[it.id].name;
+      b.onclick=()=>{ sel=sel===it?null:it; sfx.click(); say(sel?'<b>'+ITEMS[it.id].name+'</b>を手に持った。使いたい場所をクリック。':'手から離した。'); renderInv(); }; }
+    box.appendChild(b); }
+}
+function drawItem(g,it,cx,cy,s){
+  g.save(); g.translate(cx,cy); g.scale(s,s);
+  if(it.id==='stone'){ const top=it.side==='W'?'#f2f0ea':'#141414',bot=it.side==='W'?'#141414':'#f2f0ea';
+    g.fillStyle=bot; g.beginPath(); g.ellipse(0,8,34,26,0,0,7); g.fill(); g.fillStyle=top; g.beginPath(); g.ellipse(0,0,34,26,0,0,7); g.fill(); g.strokeStyle='rgba(128,128,128,.6)'; g.lineWidth=1.5; g.stroke(); }
+  else if(it.id==='uv'){ g.rotate(-.5); g.fillStyle='#3a3350'; g.fillRect(-30,-9,46,18); g.fillStyle='#55497a'; g.fillRect(16,-13,14,26); g.fillStyle='#b18cff'; g.fillRect(29,-10,4,20); g.fillStyle='#8a7ab0'; g.fillRect(-14,-11,8,4); }
+  else if(it.id==='driver'){ g.rotate(-.6); g.fillStyle='#d4a72c'; g.beginPath(); g.roundRect(-40,-10,34,20,6); g.fill(); g.fillStyle='#c0c4c8'; g.fillRect(-6,-3,40,6); g.beginPath(); g.moveTo(34,-3); g.lineTo(42,0); g.lineTo(34,3); g.fill(); }
+  else if(it.id==='memo'){ g.rotate(.1); g.fillStyle='#e9e4d6'; g.fillRect(-26,-32,52,64); g.strokeStyle='#8a8170'; g.lineWidth=1.5; for(let y=-20;y<26;y+=9){ g.beginPath(); g.moveTo(-18,y); g.lineTo(18,y); g.stroke(); } }
+  g.restore();
+}
+
+/* ---------- message / inspect ---------- */
+function say(h){ $('msg').innerHTML=h; }
+let inspecting=null;
+function inspect(it){
+  if(!it){ say('「調べる」は、持ち物を1つ選んでから押してね。'); return; }
+  inspecting=it; $('itName').textContent=ITEMS[it.id].name; $('itDesc').innerHTML='<p>'+ITEMS[it.id].desc(it)+'</p>'; $('flipBtn').hidden=it.id!=='stone';
+  const g=$('itCv').getContext('2d'); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,480,320); drawItem(g,it,240,160,2.4);
+  $('ovItem').hidden=false;
+  if(it.id==='stone') st.sawStone=true;
+}
+$('flipBtn').onclick=()=>{ const it=inspecting; if(!it) return; it.side=it.side==='W'?'B':'W'; sfx.flip(); inspect(it); renderInv(); say('石を裏返した。いまは<b>'+(it.side==='W'?'白':'黒')+'</b>が上。'); };
+$('itClose').onclick=()=>{ $('ovItem').hidden=true; inspecting=null; };
+$('lookBtn').onclick=()=>inspect(sel);
+
+/* ---------- drawing helpers ---------- */
+function poly(pts,fill){ ctx.beginPath(); ctx.moveTo(pts[0],pts[1]); for(let i=2;i<pts.length;i+=2) ctx.lineTo(pts[i],pts[i+1]); ctx.closePath(); ctx.fillStyle=fill; ctx.fill(); }
+function txt(s,x,y,size,col,font=SANS,align='center'){ ctx.font=size+'px '+font; ctx.fillStyle=col; ctx.textAlign=align; ctx.textBaseline='middle'; ctx.fillText(s,x,y); }
+function disc(x,y,r,c,sx=1){ ctx.save(); ctx.translate(x,y); ctx.scale(Math.max(.05,sx),1); ctx.fillStyle='rgba(0,0,0,.4)'; ctx.beginPath(); ctx.arc(2,3,r,0,7); ctx.fill();
+  const g=ctx.createRadialGradient(-r*.3,-r*.35,r*.1,0,0,r); if(c==='B'){g.addColorStop(0,'#4a4a4a');g.addColorStop(1,'#0c0c0c');} else {g.addColorStop(0,'#fff');g.addColorStop(1,'#c9c6bd');}
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,r,0,7); ctx.fill(); ctx.restore(); }
+function miniBoard(x,y,size,rows,star){ const n=rows.length,c=size/n; ctx.fillStyle='#1d6b45'; ctx.fillRect(x,y,size,size); ctx.strokeStyle='#0d3a24'; ctx.lineWidth=Math.max(1,c/20);
+  for(let i=0;i<=n;i++){ ctx.beginPath(); ctx.moveTo(x+i*c,y); ctx.lineTo(x+i*c,y+size); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x,y+i*c); ctx.lineTo(x+size,y+i*c); ctx.stroke(); }
+  for(let j=0;j<n;j++) for(let i=0;i<n;i++){ const v=rows[j][i]; if(v==='B'||v==='W') disc(x+i*c+c/2,y+j*c+c/2,c*.4,v); }
+  if(star) txt('★',x+star[0]*c+c/2,y+star[1]*c+c/2+1,c*.6,'#ffd34d'); }
+function room(){
+  // ceiling, walls, floor as an othello board
+  poly([0,0,800,0,690,50,110,50],'#1a1a1e');
+  poly([0,0,110,50,110,385,0,500],'#24242a'); poly([800,0,690,50,690,385,800,500],'#24242a');
+  ctx.fillStyle='#303036'; ctx.fillRect(110,50,580,335);
+  ctx.fillStyle='#e7e4dc'; ctx.fillRect(110,372,580,13);
+  poly([110,385,690,385,800,500,0,500],'#1d6b45');
+  ctx.strokeStyle='#0d3a24'; ctx.lineWidth=2;
+  for(let i=0;i<=8;i++){ const tx=110+i*580/8,bx=i*100; ctx.beginPath(); ctx.moveTo(tx,385); ctx.lineTo(bx,500); ctx.stroke(); }
+  for(const y of [400,420,446,478]){ const k=(y-385)/115; ctx.beginPath(); ctx.moveTo(110-110*k,y); ctx.lineTo(690+110*k,y); ctx.stroke(); }
+  ctx.fillStyle='rgba(255,255,255,.04)'; for(let x=130;x<690;x+=40) ctx.fillRect(x,50,20,322);
+}
+function arrows(){ ctx.fillStyle='rgba(236,235,230,'+(.35+.15*Math.sin(now*3))+')';
+  poly([12,250,40,226,40,274],ctx.fillStyle); poly([788,250,760,226,760,274],ctx.fillStyle); }
+function backBtn(){ ctx.fillStyle='rgba(255,255,255,.08)'; ctx.fillRect(330,462,140,32); txt('▼ もどる',400,478,15,'#ecebe6'); }
+const DIRNAME=['北','東','南','西'];
+
+/* ---------- scenes ---------- */
+function drawView(){
+  room();
+  if(view===0){ // door
+    ctx.fillStyle='#e7e4dc'; ctx.fillRect(318,108,164,272); ctx.fillStyle='#121214'; ctx.fillRect(330,120,140,262);
+    if(st.cleared){ ctx.fillStyle='#f6f1d8'; ctx.fillRect(330,120,140,262); ctx.fillStyle='#121214'; poly([330,120,380,140,380,370,330,382],'#121214'); }
+    else { miniBoard(370,180,60,DOOR0.map((r,j)=>r.split('').map((v,i)=>st.door[j][i]))); ctx.fillStyle='#c9b56a'; ctx.beginPath(); ctx.arc(452,280,7,0,7); ctx.fill(); }
+    ctx.fillStyle='#e7e4dc'; ctx.fillRect(520,170,96,60); txt('ふたつの石で',568,190,12,'#222',SERIF); txt('すべてを黒に',568,210,12,'#222',SERIF);
+  }
+  if(view===1){ // desk + picture
+    ctx.fillStyle='#e7e4dc'; ctx.fillRect(312,80,136,136); miniBoard(324,92,112,PIC,[3,0]);
+    ctx.fillStyle='#141416'; ctx.fillRect(210,262,380,18); ctx.fillRect(222,280,14,100); ctx.fillRect(564,280,14,100);
+    ctx.fillStyle='#e7e4dc'; ctx.fillRect(300,282,200,52); ctx.fillStyle=st.drawer?'#0a0a0a':'#d8d4ca'; ctx.fillRect(306,288,188,40);
+    if(!st.drawer){ ctx.fillStyle='#555'; ctx.fillRect(380,304,40,6); txt('●  ○',400,318,10,'#333'); }
+    ctx.fillStyle='#e7e4dc'; ctx.fillRect(520,232,8,30); poly([500,232,548,232,538,206,510,206],'#f2efe6');
+    ctx.fillStyle='rgba(255,240,200,.08)'; poly([500,232,548,232,600,262,450,262],'rgba(255,240,200,.1)');
+  }
+  if(view===2){ // bed + clock
+    ctx.fillStyle='#e7e4dc'; ctx.fillRect(150,250,26,140); ctx.fillStyle='#141416'; ctx.fillRect(150,300,430,62);
+    ctx.fillStyle='#f2efe6'; ctx.fillRect(176,286,404,40); ctx.fillStyle='#1b1b1f'; for(let i=0;i<10;i++) ctx.fillRect(176+i*40+(i%2?0:20),286,20,40);
+    ctx.fillStyle='#f2efe6'; ctx.fillRect(182,272,60,20);
+    ctx.fillStyle='#050506'; ctx.fillRect(176,362,404,20);
+    ctx.fillStyle='#e7e4dc'; ctx.beginPath(); ctx.arc(620,140,40,0,7); ctx.fill(); ctx.fillStyle='#141416'; ctx.beginPath(); ctx.arc(620,140,33,0,7); ctx.fill();
+    ctx.strokeStyle='#e7e4dc'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(620,140); ctx.lineTo(620,116); ctx.moveTo(620,140); ctx.lineTo(636,148); ctx.stroke();
+    if(st.clockOpen){ ctx.fillStyle='#3fbf7f'; ctx.font='12px '+SANS; }
+  }
+  if(view===3){ // window + safe + rug
+    ctx.fillStyle='#e7e4dc'; ctx.fillRect(190,80,220,190); ctx.fillStyle='#0b1530'; ctx.fillRect(200,90,200,170);
+    ctx.fillStyle='#f6f1d8'; ctx.beginPath(); ctx.arc(330,140,18,0,7); ctx.fill(); ctx.fillStyle='#0b1530'; ctx.beginPath(); ctx.arc(338,134,16,0,7); ctx.fill();
+    ctx.fillStyle='#e7e4dc'; ctx.fillRect(298,90,4,170); ctx.fillRect(200,174,200,4); ctx.fillRect(184,264,232,10);
+    if(!st.stone1&&st.curtain){ ctx.fillStyle='#f2f0ea'; ctx.beginPath(); ctx.ellipse(250,262,13,6,0,0,7); ctx.fill(); }
+    ctx.fillStyle='#8a1f2a';
+    if(st.curtain){ ctx.fillRect(176,70,24,206); ctx.fillRect(400,70,24,206); }
+    else { ctx.fillRect(176,70,248,206); ctx.fillStyle='rgba(0,0,0,.25)'; for(let x=190;x<424;x+=28) ctx.fillRect(x,70,8,206); }
+    ctx.fillStyle='#141416'; ctx.fillRect(480,262,140,120); ctx.fillStyle='#25252b'; ctx.fillRect(490,272,120,100);
+    for(let k=0;k<9;k++){ disc(520+(k%3)*30,292+Math.floor(k/3)*30,10,st.safe[k]?'B':'W'); }
+    if(st.safeOpen){ ctx.fillStyle='#000'; ctx.fillRect(490,272,120,100); if(!st.driver) txt('?',550,322,20,'#d4a72c'); }
+    poly([250,400,550,400,600,460,200,460],'#2b2420'); ctx.strokeStyle='#5a4a3e'; ctx.lineWidth=2; ctx.stroke();
+  }
+  arrows(); txt(DIRNAME[view]+'の壁',400,22,13,'#77746c');
+}
+function drawZoom(){
+  ctx.fillStyle='#121214'; ctx.fillRect(0,0,W,H);
+  const z=zoom;
+  if(z==='door'){
+    ctx.fillStyle='#0b0b0c'; ctx.fillRect(200,30,400,420);
+    txt('ふたつの石で、すべてを黒に',400,58,18,'#e7e4dc',SERIF);
+    const bx=250,by=90,c=60; ctx.fillStyle='#1d6b45'; ctx.fillRect(bx,by,300,300); ctx.strokeStyle='#0d3a24'; ctx.lineWidth=3;
+    for(let i=0;i<=5;i++){ ctx.beginPath(); ctx.moveTo(bx+i*c,by); ctx.lineTo(bx+i*c,by+300); ctx.stroke(); ctx.beginPath(); ctx.moveTo(bx,by+i*c); ctx.lineTo(bx+300,by+i*c); ctx.stroke(); }
+    for(let j=0;j<5;j++) for(let i=0;i<5;i++){ let v=st.door[j][i]; const cx=bx+i*c+c/2,cy=by+j*c+c/2;
+      if(v==='.'){ ctx.fillStyle='#08240f'; ctx.beginPath(); ctx.arc(cx,cy,22,0,7); ctx.fill(); ctx.strokeStyle='rgba(255,255,255,.15)'; ctx.lineWidth=2; ctx.stroke(); continue; }
+      let sx=1; const a=st.fa.get(j*5+i); if(a){ const p=(now-a.t0)/.35; if(p<1){ sx=Math.abs(1-2*p); if(p<.5) v=a.from; } else st.fa.delete(j*5+i); }
+      disc(cx,cy,24,v,sx); }
+    ctx.fillStyle='#2a2a30'; ctx.fillRect(580,320,70,60); txt('もどす',615,350,13,'#bdbab2');
+    if(st.cleared) txt('— 解錠 —',400,420,18,'#3fbf7f',SERIF);
+  }
+  if(z==='pic'){
+    ctx.fillStyle='#e7e4dc'; ctx.fillRect(230,40,340,370); miniBoard(260,70,280,PIC,[3,0]);
+    txt('★に黒が打ったあと、黒と白はいくつ？',400,380,16,'#222',SERIF);
+  }
+  if(z==='drawer'){
+    ctx.fillStyle='#d8d4ca'; ctx.fillRect(120,90,560,300);
+    if(!st.drawer){
+      for(const[k,lab,x] of [['dialB','●',300],['dialW','○',500]]){ ctx.fillStyle='#1b1b1f'; ctx.fillRect(x-60,170,120,120);
+        txt(lab,x,150,26,lab==='●'?'#111':'#fff'); if(lab==='○'){ ctx.strokeStyle='#111'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(x,150,10,0,7); ctx.stroke(); }
+        txt('▲',x,190,20,'#bdbab2'); txt(String(st[k]),x,232,40,'#3fbf7f','ui-monospace,monospace'); txt('▼',x,272,20,'#bdbab2'); }
+      ctx.fillStyle='#555'; ctx.fillRect(360,320,80,22); txt('引く',400,331,12,'#eee');
+    } else {
+      ctx.fillStyle='#0d0d0f'; ctx.fillRect(140,110,520,260); txt('引き出しは開いている',400,140,14,'#77746c');
+      if(!st.uv) drawItem(ctx,{id:'uv'},400,250,1.8);
+    }
+  }
+  if(z==='clock'){
+    ctx.fillStyle='#e7e4dc'; ctx.beginPath(); ctx.arc(400,230,170,0,7); ctx.fill();
+    if(!st.clockOpen){ ctx.fillStyle='#141416'; ctx.beginPath(); ctx.arc(400,230,150,0,7); ctx.fill();
+      for(let h=0;h<12;h++){ const a=h/12*6.283-1.571; disc(400+Math.cos(a)*125,230+Math.sin(a)*125,9,h%2?'W':'B'); }
+      ctx.strokeStyle='#e7e4dc'; ctx.lineWidth=6; ctx.beginPath(); ctx.moveTo(400,230); ctx.lineTo(400,140); ctx.moveTo(400,230); ctx.lineTo(460,262); ctx.stroke();
+      for(const[x,y] of [[400,92],[400,368],[262,230],[538,230]]){ ctx.fillStyle='#aaa'; ctx.beginPath(); ctx.arc(x,y,6,0,7); ctx.fill(); ctx.strokeStyle='#555'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x-4,y); ctx.lineTo(x+4,y); ctx.moveTo(x,y-4); ctx.lineTo(x,y+4); ctx.stroke(); }
+      txt('止まった時計。四隅がネジで留まっている',400,440,14,'#bdbab2');
+    } else { ctx.fillStyle='#060607'; ctx.beginPath(); ctx.arc(400,230,150,0,7); ctx.fill(); ctx.strokeStyle='#5a5a60'; ctx.lineWidth=2; for(let r=40;r<150;r+=30){ ctx.beginPath(); ctx.arc(400,230,r,0,7); ctx.stroke(); }
+      if(!st.stone2) drawItem(ctx,{id:'stone',side:'W'},400,230,1.4); txt('文字盤の裏の空洞',400,440,14,'#bdbab2'); }
+  }
+  if(z==='bed'){
+    ctx.fillStyle='#050506'; ctx.fillRect(0,0,W,H); ctx.fillStyle='#141416'; ctx.fillRect(0,0,W,90);
+    ctx.fillStyle='#0c0c0e'; ctx.fillRect(0,380,W,120);
+    if(!st.memo){ ctx.save(); ctx.translate(520,330); ctx.rotate(.2); ctx.fillStyle='#bdb7a6'; ctx.fillRect(-40,-28,80,56); ctx.restore(); }
+    txt('ベッドの下。ほこりっぽい。',400,450,14,'#77746c');
+  }
+  if(z==='window'){
+    ctx.fillStyle='#0b1530'; ctx.fillRect(140,40,520,330); ctx.fillStyle='#e7e4dc'; ctx.fillRect(140,370,520,40); ctx.fillRect(396,40,8,330);
+    for(let i=0;i<40;i++){ ctx.fillStyle='rgba(255,255,255,'+(.2+.5*((i*37)%10)/10)+')'; ctx.fillRect(150+(i*131)%500,50+(i*71)%300,2,2); }
+    if(!st.stone1) drawItem(ctx,{id:'stone',side:'W'},260,360,1.1);
+    txt('窓ははめ殺しで開かない',400,440,14,'#77746c');
+  }
+  if(z==='safe'){
+    ctx.fillStyle='#1b1b1f'; ctx.fillRect(220,40,360,380); ctx.fillStyle='#25252b'; ctx.fillRect(240,60,320,340);
+    if(!st.safeOpen){ for(let k=0;k<9;k++){ const x=310+(k%3)*90,y=130+Math.floor(k/3)*90; let sx=1,c=st.safe[k]?'B':'W'; const a=st.fa.get('s'+k); if(a){ const p=(now-a.t0)/.3; if(p<1){ sx=Math.abs(1-2*p); if(p<.5) c=a.from; } else st.fa.delete('s'+k); } disc(x,y,34,c,sx); }
+      txt('押すと、その石と上下左右が裏返る',400,400,13,'#9a9890'); }
+    else { ctx.fillStyle='#050506'; ctx.fillRect(250,70,300,320); if(!st.driver) drawItem(ctx,{id:'driver'},400,230,1.8); txt('金庫は開いている',400,400,13,'#9a9890'); }
+  }
+  if(z==='rug'){
+    ctx.fillStyle='#2b2420'; ctx.fillRect(100,40,600,400); ctx.strokeStyle='#5a4a3e'; ctx.lineWidth=6; ctx.strokeRect(110,50,580,380);
+    for(let j=0;j<6;j++) for(let i=0;i<9;i++){ if((i+j)%2) { ctx.fillStyle='#352c26'; ctx.fillRect(130+i*60,70+j*58,60,58);} }
+    if(sel&&sel.id==='uv'){ ctx.fillStyle='rgba(120,70,255,.28)'; ctx.fillRect(100,40,600,400);
+      for(let k=0;k<9;k++){ const x=310+(k%3)*90,y=150+Math.floor(k/3)*80; ctx.strokeStyle='rgba(190,160,255,.9)'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(x,y,26,0,7); ctx.stroke();
+        if(SAFE_T[k]){ ctx.fillStyle='rgba(220,200,255,.95)'; ctx.shadowColor='#b18cff'; ctx.shadowBlur=18; ctx.beginPath(); ctx.arc(x,y,18,0,7); ctx.fill(); ctx.shadowBlur=0; } }
+      txt('●',400,410,14,'#d8c8ff'); txt('光る印 ＝ 黒',440,410,13,'#d8c8ff'); }
+    else txt('市松模様のラグ。何の変哲もない……ように見える',400,410,14,'#9a9890');
+  }
+  backBtn();
+}
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  if(!st){ room(); return; }
+  if(zoom) drawZoom(); else drawView();
+  if(sel){ ctx.fillStyle='rgba(63,191,127,.15)'; ctx.fillRect(0,0,W,4); }
+}
+
+/* ---------- hotspots ---------- */
+function hs(){
+  const L=[];
+  const add=(x,y,w,h,f)=>L.push({x,y,w,h,f});
+  if(zoom){ add(330,460,140,40,()=>{ zoom=null; sfx.click(); say(''); });
+    if(zoom==='door'){ for(let j=0;j<5;j++) for(let i=0;i<5;i++) add(250+i*60,90+j*60,60,60,()=>doorCell(i,j)); add(580,320,70,60,doorReset); }
+    if(zoom==='pic') add(230,40,340,370,()=>say('額に入った盤面。★の位置に黒を打つと、どうなるだろう。'));
+    if(zoom==='drawer'){ if(!st.drawer){ for(const[k,x] of [['dialB',300],['dialW',500]]){ add(x-60,170,120,50,()=>{ st[k]=(st[k]+1)%17; sfx.click(); }); add(x-60,240,120,50,()=>{ st[k]=(st[k]+16)%17; sfx.click(); }); } add(360,315,80,32,tryDrawer); }
+      else if(!st.uv) add(320,200,160,100,()=>{ st.uv=true; addItem({id:'uv'}); say('<b>ブラックライト</b>を手に入れた。'); }); }
+    if(zoom==='clock') add(230,60,340,340,clockClick);
+    if(zoom==='bed'&&!st.memo) add(460,290,120,90,()=>{ st.memo=true; addItem({id:'memo'}); say('ベッドの下に<b>メモ</b>が落ちていた。持ち物から「調べる」で読める。'); });
+    if(zoom==='window'&&!st.stone1) add(200,330,120,60,()=>{ st.stone1=true; addItem({id:'stone',side:'W'}); say('窓辺に<b>オセロの石</b>が置いてあった。'); });
+    if(zoom==='safe'){ if(!st.safeOpen) for(let k=0;k<9;k++) add(310+(k%3)*90-40,130+Math.floor(k/3)*90-40,80,80,()=>safePress(k));
+      else if(!st.driver) add(320,170,160,120,()=>{ st.driver=true; addItem({id:'driver'}); say('金庫の中に<b>ドライバー</b>があった。'); }); }
+    if(zoom==='rug') add(100,40,600,400,()=>{ if(sel&&sel.id==='uv') say('ブラックライトで照らすと、9つの円と、そのうちいくつかの<b>光る印</b>が浮かび上がった。'); else say('ただのラグだ。……暗い光なら、何か見えるだろうか。'); });
+    return L; }
+  add(0,200,50,100,()=>{ view=(view+3)%4; sfx.click(); say(''); });
+  add(750,200,50,100,()=>{ view=(view+1)%4; sfx.click(); say(''); });
+  if(view===0){ add(330,120,140,262,()=>{ if(st.cleared){ escape(); return; } zoom='door'; say('扉に5×5の盤がはめこまれている。空いたくぼみが<b>2つ</b>。'); });
+    add(520,170,96,60,()=>say('プレート：「ふたつの石で、すべてを黒に」')); }
+  if(view===1){ add(312,80,136,136,()=>{ zoom='pic'; say(''); }); add(300,282,200,52,()=>{ zoom='drawer'; say(st.drawer?'':'引き出しにダイヤルが2つ。●と○。'); });
+    add(500,206,48,56,()=>say('デスクライト。白い光しか出ない。')); }
+  if(view===2){ add(176,362,404,26,()=>{ zoom='bed'; say(''); }); add(150,250,430,112,()=>say('白黒しまのベッド。下に何か落ちていないか見てみよう。'));
+    add(580,100,80,80,()=>{ zoom='clock'; say(''); }); }
+  if(view===3){ add(176,70,248,206,()=>{ if(!st.curtain){ st.curtain=true; sfx.click(); say('カーテンを開けた。窓辺に何かある。'); } else { zoom='window'; say(''); } });
+    add(480,262,140,120,()=>{ zoom='safe'; say(st.safeOpen?'':'金庫の扉に、石が3×3に並んでいる。'); });
+    add(200,400,400,60,()=>{ zoom='rug'; if(sel&&sel.id==='uv') say('ブラックライトで照らしてみた……！'); else say(''); }); }
+  return L;
+}
+
+/* ---------- puzzle logic ---------- */
+function tryDrawer(){
+  if(st.dialB===10&&st.dialW===6){ st.drawer=true; sfx.open(); say('カチッ。<b>引き出しが開いた</b>。'); }
+  else { sfx.no(); say('ガタッ……開かない。●と○の数が違うようだ。'); }
+}
+function safePress(k){
+  const x=k%3,y=Math.floor(k/3);
+  for(const[dx,dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){ const i=x+dx,j=y+dy; if(i<0||i>2||j<0||j>2) continue; const q=j*3+i; st.fa.set('s'+q,{t0:now,from:st.safe[q]?'B':'W'}); st.safe[q]^=1; }
+  sfx.flip();
+  if(st.safe.every((v,i)=>v===SAFE_T[i])){ setTimeout(()=>{ st.safeOpen=true; sfx.open(); say('石の模様がそろって、<b>金庫が開いた</b>！'); },450); }
+}
+function clockClick(){
+  if(!st.clockOpen){ if(sel&&sel.id==='driver'){ st.clockOpen=true; sfx.open(); say('ドライバーでネジを外し、<b>文字盤を外した</b>。奥に空洞がある。'); }
+    else say('止まった時計。文字盤のまわりに白と黒の石。四隅がネジで留まっている。'); return; }
+  if(!st.stone2){ st.stone2=true; addItem({id:'stone',side:'W'}); say('時計の奥から<b>オセロの石</b>が出てきた。'); }
+}
+function doorCell(i,j){
+  if(st.cleared||st.busy) return;
+  if(st.door[j][i]!=='.'){ say('はめこまれた石は動かない。'); return; }
+  if(!sel||sel.id!=='stone'){ say('丸いくぼみ。石がちょうどはまりそうだ。'); return; }
+  const c=sel.side,f=flipsOn(st.door,5,i,j,c);
+  if(!f.length){ sfx.no(); say((c==='W'?'白':'黒')+'の面を上にしてはめてみたが、何も裏返らずにはじかれた。'); return; }
+  const it=sel; st.door[j][i]=c; st.doorUsed.push({it,i,j}); removeItem(it);
+  f.forEach(([x,y],n)=>{ st.fa.set(y*5+x,{t0:now+n*.05,from:st.door[y][x]}); st.door[y][x]=c; }); sfx.flip();
+  say((c==='W'?'白':'黒')+'の石をはめた。'+f.length+'枚が裏返った。');
+  if(!st.door.some(r=>r.includes('.'))){
+    st.busy=true;
+    setTimeout(()=>{ st.busy=false;
+      if(st.door.every(r=>r.every(v=>v==='B'))){ st.cleared=true; sfx.win(); say('盤がすべて黒に染まった――<b>カチャリ、扉の鍵が開いた</b>！'); }
+      else { doorReset(true); }
+    },900);
+  }
+}
+function doorReset(failed){
+  if(st.cleared||!st.doorUsed.length){ if(failed!==true) say('レバーを引いたが、何も起きない。'); return; }
+  st.door=DOOR0.map(r=>r.split('')); st.fa.clear();
+  st.doorUsed.forEach(u=>items.push(u.it)); st.doorUsed=[]; renderInv(); sfx.no();
+  say(failed===true?'白が残っている……。ガタン、と盤が元に戻り、石が手元に戻ってきた。':'レバーを引くと、盤が元に戻り石が返ってきた。');
+}
+function escape(){
+  state='end'; const sec=Math.round((performance.now()-t0)/1000);
+  $('endText').innerHTML='扉の向こうには、朝の光。<br>脱出時間 <b>'+Math.floor(sec/60)+'分'+String(sec%60).padStart(2,'0')+'秒</b>／クリック '+clicks+' 回<br>ヒント '+hintN+' 回';
+  $('ovEnd').hidden=false; sfx.win();
+}
+
+/* ---------- hints ---------- */
+function hint(){
+  if(state!=='play') return; hintN++;
+  let h;
+  if(!st.curtain||!st.stone1) h='西の壁。カーテンの向こうを見てみよう。';
+  else if(!st.drawer) h='東の壁の額。★に黒を打つと、はさまれた白が黒になる（縦・横・ななめ全部）。打ったあとの黒と白の数を、引き出しの●と○に。';
+  else if(!st.uv) h='開いた引き出しの中を見てみよう。';
+  else if(!st.safeOpen) h='ブラックライトを手に持ったまま、西の壁の床のラグを見てみよう。光る印が黒になるよう金庫の石を押す。';
+  else if(!st.driver) h='金庫の中を取ろう。';
+  else if(!st.clockOpen||!st.stone2) h='ドライバーを手に持って、南の壁の時計を調べよう。';
+  else if(!st.memo) h='南の壁、ベッドの下に何か落ちていないか？';
+  else h='扉の盤は、黒2つでは解けない。石を「調べる」→「裏返す」で白にできる。まず白をはめて、次の黒で一気に裏返そう（白はどこにはめると「何かを裏返せる」？）。';
+  say('<b>ヒント</b>：'+h);
+}
+
+/* ---------- loop / input ---------- */
+function loop(t){ now=t/1000; draw(); requestAnimationFrame(loop); }
+function pos(e){ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]; }
+cv.addEventListener('click',e=>{ if(state!=='play') return; const[x,y]=pos(e); clicks++;
+  const L=hs(); for(let i=L.length-1;i>=0;i--){ const h=L[i]; if(x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h){ h.f(); return; } } });
+cv.addEventListener('mousemove',e=>{ if(state!=='play'){ cv.style.cursor='default'; return; } const[x,y]=pos(e); cv.style.cursor=hs().some(h=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h)?'pointer':'default'; });
+function start(){ reset(); state='play'; $('ovTitle').hidden=true; $('ovEnd').hidden=true; say('……白と黒の部屋。床がオセロ盤のようだ。まずは周りを調べてみよう。'); }
+$('startBtn').onclick=start; $('againBtn').onclick=start; $('hintBtn').onclick=hint;
+$('muteBtn').onclick=()=>{ muted=!muted; $('muteBtn').textContent='音：'+(muted?'オフ':'オン'); };
+renderInv(); requestAnimationFrame(loop);
+</script>
+
+</body></html>

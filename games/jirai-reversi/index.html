@@ -1,0 +1,342 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>地雷リバーシ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: one-screen app. Score row with a mine counter in the middle, square board below, status + flag toggle under it. Single-theme: a retro desktop window, raised unopened tiles on a slate field, classic number colors on the discs. */
+:root{
+  --desk:#1d2430;
+  --panel:#283141;
+  --edge:#3f4b60;
+  --text:#eef2f8;
+  --muted:#a8b3c7;
+  --tile:#9fb8a6;
+  --tile-hi:#c9dccd;
+  --tile-lo:#5f7a68;
+  --felt:#2f7a52;
+  --red:#ff5b4f;
+  --font-display:"Silkscreen","Courier New",monospace;
+  --font-body:"BIZ UDPGothic","Hiragino Sans","Noto Sans JP",sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--desk);color:var(--text);font-family:var(--font-body);overflow:hidden}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.app{height:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:10px;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.top h1{margin:0;font-size:22px;font-weight:700;letter-spacing:.04em;line-height:1}
+.ctrls{display:flex;gap:6px;flex-wrap:wrap}
+.seg{display:flex;border:1px solid var(--edge);border-radius:8px;overflow:hidden}
+.seg button{appearance:none;border:0;background:var(--panel);color:var(--text);padding:7px 10px;font:700 12px var(--font-body);cursor:pointer;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--edge)}
+.seg button[aria-pressed="true"]{background:var(--text);color:var(--desk)}
+.btn{appearance:none;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:8px;padding:7px 12px;font:700 12px var(--font-body);cursor:pointer}
+.score{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}
+.pl{display:flex;align-items:center;gap:10px;background:var(--panel);border:2px solid var(--edge);border-radius:10px;padding:6px 12px;min-width:0}
+.pl.r{flex-direction:row-reverse;text-align:right}
+.pl.turn{border-color:#ffd166;box-shadow:0 0 0 3px rgba(255,209,102,.15)}
+.chip{width:26px;height:26px;border-radius:50%;flex:0 0 auto}
+.chip.b{background:radial-gradient(circle at 35% 30%,#5a5a5a,#111 62%)}
+.chip.w{background:radial-gradient(circle at 35% 30%,#fff,#d4cec2 70%)}
+.pi{display:flex;flex-direction:column;min-width:0}
+.pn{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc{font-family:var(--font-display);font-weight:700;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
+.mines{background:#111;border:2px solid #000;border-radius:6px;padding:4px 10px;font-family:var(--font-display);font-weight:700;font-size:24px;color:var(--red);text-align:center;line-height:1.05;min-width:76px}
+.mines small{display:block;font-family:var(--font-body);font-size:10px;color:#c98;font-weight:400}
+
+.stage{position:relative;flex:1;min-height:0;container-type:size;display:grid;place-items:center}
+.board{width:min(100cqw,100cqh);height:min(100cqw,100cqh);display:grid;gap:3px;padding:6px;background:#1a4d34;border-radius:10px;box-shadow:0 0 0 3px #10301f,0 16px 40px rgba(0,0,0,.45)}
+.cell{position:relative;border:0;padding:0;border-radius:4px;background:var(--felt);cursor:default;font-family:var(--font-display);min-width:0;min-height:0}
+.cell.closed{background:var(--tile);box-shadow:inset 3px 3px 0 var(--tile-hi),inset -3px -3px 0 var(--tile-lo)}
+.cell.closed.legal{cursor:pointer;background:#b5ceb9}
+.cell.closed.legal::after{content:"";position:absolute;inset:40%;border-radius:50%;background:rgba(20,50,30,.35)}
+.cell.closed.legal:hover,.cell.closed.legal:focus-visible{background:#d7ebd9;outline:none}
+.cell .d{position:absolute;inset:9%;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:calc(var(--cs)*.42);line-height:1}
+.cell .d.b{background:radial-gradient(circle at 35% 30%,#5c5c5c,#141414 62%);box-shadow:0 2px 0 rgba(0,0,0,.4)}
+.cell .d.w{background:radial-gradient(circle at 35% 30%,#fff,#d8d2c5 70%);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.cell .d.flip{animation:flip .35s ease}
+@keyframes flip{50%{transform:scaleX(.05)}}
+.n1{color:#4a8dff}.n2{color:#3fbf5f}.n3{color:#ff4b4b}.n4{color:#9b6bff}.n5{color:#ff9f1c}.n6{color:#19c6c6}.n7{color:#e8e8e8}.n8{color:#9aa0a6}
+.d.w.n1{color:#1f4fd1}.d.w.n2{color:#16803a}.d.w.n3{color:#d21f1f}.d.w.n4{color:#2a1a8a}.d.w.n5{color:#8a3a00}.d.w.n6{color:#007c7c}.d.w.n7{color:#111}.d.w.n8{color:#555}
+.cell.crater{background:#2a1d1d;box-shadow:inset 0 0 0 2px #4a2525}
+.cell.crater::before,.cell .mine{content:"";position:absolute;inset:26%;border-radius:50%;background:radial-gradient(circle at 35% 35%,#666,#000 65%);box-shadow:0 0 0 3px rgba(255,91,79,.35)}
+.cell .mine{display:block}
+.cell.flag::before{content:"";position:absolute;left:34%;top:20%;width:0;height:0;border-left:calc(var(--cs)*.32) solid var(--red);border-top:calc(var(--cs)*.16) solid transparent;border-bottom:calc(var(--cs)*.16) solid transparent}
+.cell.flag::after{content:"";position:absolute;left:32%;top:20%;width:3px;height:56%;background:#222;border-radius:0}
+.cell.last{box-shadow:inset 0 0 0 3px #ffd166}
+.cell.boom{animation:boom .5s ease}
+@keyframes boom{0%{background:#ffec80}40%{background:var(--red)}100%{background:#2a1d1d}}
+.cell.pv .d{box-shadow:0 0 0 3px #ffd166}
+
+.foot{display:flex;gap:8px;align-items:stretch}
+.status{flex:1;min-height:44px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:7px 14px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;line-height:1.5}
+.status b{color:#ffd166}
+.status .x{color:var(--red)}
+.flagbtn{appearance:none;border:2px solid var(--edge);background:var(--panel);color:var(--text);border-radius:10px;padding:0 12px;font:700 13px var(--font-body);cursor:pointer;white-space:nowrap}
+.flagbtn[aria-pressed="true"]{border-color:var(--red);background:#4a2424}
+
+.overlay.ended{background:rgba(12,16,22,.25);backdrop-filter:none;place-items:end center}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;padding:12px;background:rgba(12,16,22,.74);backdrop-filter:blur(3px);z-index:5}
+.card{width:100%;max-width:440px;background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.eyebrow{margin:0;font-family:var(--font-display);font-size:12px;letter-spacing:.16em;color:#ffd166}
+.card h2{margin:0;font-size:36px;font-weight:700;line-height:1.15}
+.lede{margin:0;line-height:1.75}
+.rules{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:5px;line-height:1.6;color:var(--muted);font-size:13px}
+.rules b{color:var(--text)}
+.go{appearance:none;border:0;border-radius:999px;background:#ffd166;color:#2a2105;font:700 16px var(--font-body);padding:12px 26px;cursor:pointer;align-self:flex-start}
+.final{display:flex;align-items:center;justify-content:center;gap:16px;font-family:var(--font-display);font-weight:700;font-size:34px;font-variant-numeric:tabular-nums}
+.final span{display:flex;align-items:center;gap:8px}
+button:focus-visible{outline:2px solid #ffd166;outline-offset:2px}
+@media (max-width:520px){.top h1{font-size:19px}.pc{font-size:20px}.chip{width:20px;height:20px}.pl{padding:5px 8px;gap:6px}.mines{font-size:20px;min-width:60px}.card h2{font-size:30px}}
+@media (prefers-reduced-motion:reduce){.cell .d.flip,.cell.boom{animation:none}.overlay{backdrop-filter:none}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <h1>地雷リバーシ</h1>
+    <div class="ctrls">
+      <div class="seg" id="mineSeg" aria-label="地雷の数"><button data-v="6">地雷 6</button><button data-v="10" aria-pressed="true">10</button><button data-v="14">14</button></div>
+      <div class="seg" id="modeSeg" aria-label="対戦相手"><button data-v="cpu" aria-pressed="true">CPU</button><button data-v="pvp">2人</button></div>
+      <button class="btn" id="newBtn">新しく始める</button>
+    </div>
+  </header>
+  <div class="score">
+    <div class="pl" id="p0"><span class="chip b"></span><div class="pi"><span class="pn" id="n0">あなた（黒）</span><span class="pc" id="c0">2</span></div></div>
+    <div class="mines" aria-label="残りの地雷"><span id="mleft">10</span><small>のこり地雷</small></div>
+    <div class="pl r" id="p1"><span class="chip w"></span><div class="pi"><span class="pn" id="n1">CPU（白）</span><span class="pc" id="c1">2</span></div></div>
+  </div>
+  <div class="stage" id="stage">
+    <div class="board" id="board" role="grid" aria-label="盤面"></div>
+    <div class="overlay" id="overlay">
+      <section class="card" id="ovTitle">
+        <p class="eyebrow">REVERSI × MINESWEEPER</p>
+        <h2>地雷リバーシ</h2>
+        <p class="lede">空きマスのどこかに地雷が隠れたリバーシ。置いた石には、<b>周りの8マスにある地雷の数</b>が表示されます。</p>
+        <ul class="rules">
+          <li>ふつうのリバーシと同じく、相手の石をはさめるマスに置く。</li>
+          <li>石の数字は、まわりの空きマスに埋まっている地雷の数。0なら周りは安全、数字が大きいほど危険。</li>
+          <li>地雷を踏むと<b>どかん</b>。石は置けず、そのマスは穴になり、<b>周りの自分の石が相手の色</b>に変わる。手番も終わり。</li>
+          <li>穴は石を置けず、はさむ線も途切れる。右クリック（スマホは旗ボタン）で、あやしいマスに旗を立てられる。</li>
+        </ul>
+        <button class="go" id="startBtn">はじめる</button>
+      </section>
+      <section class="card" id="ovEnd" hidden>
+        <p class="eyebrow">GAME OVER</p>
+        <h2 id="endTitle">あなたの勝ち</h2>
+        <div class="final" style="font-size:28px"><span><i class="chip b"></i><b id="f0">0</b></span><span style="color:var(--muted)">–</span><span><b id="f1">0</b><i class="chip w"></i></span></div>
+        <p class="lede" id="endText"></p>
+        <button class="go" id="againBtn">もう一局</button>
+      </section>
+    </div>
+  </div>
+  <div class="foot">
+    <div class="status" id="status" aria-live="polite">数字を読んで、地雷をよけながら置こう</div>
+    <button class="flagbtn" id="flagBtn" aria-pressed="false">旗モード</button>
+  </div>
+</div>
+
+<script>
+(()=>{
+const N=8;
+const D8=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+const $=id=>document.getElementById(id);
+const boardEl=$('board');
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let board=[], mines=[], flags=[], cur=0, mode='cpu', mineN=10, over=true, busy=false, lastMove=-1, booms=[0,0], flagMode=false;
+const NAMES=()=>mode==='cpu'?['あなた','CPU']:['黒','白'];
+const COL=['黒','白'];
+
+/* ---------- audio ---------- */
+let actx=null, muted=false;
+function initAudio(){ if(actx) return; try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+function tone(f,d,type,v,when){ if(!actx||muted) return; try{ const t=actx.currentTime+(when||0), o=actx.createOscillator(), g=actx.createGain(); o.type=type||'triangle'; o.frequency.setValueAtTime(f,t); g.gain.setValueAtTime(v||0.08,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+d+0.02);}catch(e){} }
+function boomSnd(){ if(!actx||muted) return; try{ const len=actx.sampleRate*0.6, buf=actx.createBuffer(1,len,actx.sampleRate), d=buf.getChannelData(0); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.5); const s=actx.createBufferSource(); s.buffer=buf; const f=actx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=700; const g=actx.createGain(); g.gain.value=0.5; s.connect(f); f.connect(g); g.connect(actx.destination); s.start(); }catch(e){} }
+const sfx={ place:()=>tone(520,0.07,'triangle',0.1), flip:k=>tone(660+k*45,0.05,'square',0.03,k*0.04), flag:()=>tone(1000,0.04,'square',0.04), boom:boomSnd, end:()=>[523,659,784,1046].forEach((f,i)=>tone(f,0.22,'triangle',0.09,i*0.11)) };
+
+/* ---------- board ---------- */
+const els=[];
+for(let i=0;i<N*N;i++){
+  const b=document.createElement('button'); b.type='button'; b.className='cell'; b.setAttribute('role','gridcell'); b.tabIndex=-1;
+  b.innerHTML='<span class="d"></span>';
+  b.addEventListener('click',()=>{ initAudio(); flagMode?toggleFlag(i):humanMove(i); });
+  b.addEventListener('contextmenu',e=>{ e.preventDefault(); toggleFlag(i); });
+  b.addEventListener('pointerenter',()=>preview(i)); b.addEventListener('pointerleave',()=>preview(-1));
+  b.addEventListener('keydown',e=>{ const r=Math.floor(i/N), c=i%N; let j=null;
+    if(e.key==='ArrowRight') j=r*N+Math.min(N-1,c+1); else if(e.key==='ArrowLeft') j=r*N+Math.max(0,c-1); else if(e.key==='ArrowDown') j=Math.min(N-1,r+1)*N+c; else if(e.key==='ArrowUp') j=Math.max(0,r-1)*N+c;
+    else if(e.key==='f'||e.key==='F'){ e.preventDefault(); toggleFlag(i); }
+    if(j!==null){ e.preventDefault(); els[j].tabIndex=0; els[j].focus(); } });
+  boardEl.appendChild(b); els.push(b);
+}
+boardEl.style.gridTemplateColumns='repeat('+N+',1fr)';
+function sizeVar(){ const w=boardEl.getBoundingClientRect().width; boardEl.style.setProperty('--cs',((w-12-3*(N-1))/N)+'px'); }
+new ResizeObserver(sizeVar).observe(boardEl);
+
+function newGame(){
+  board=new Array(N*N).fill(-1); flags=new Array(N*N).fill(false); mines=new Array(N*N).fill(false);
+  board[27]=1; board[36]=1; board[28]=0; board[35]=0;
+  const pool=[]; for(let i=0;i<N*N;i++) if(board[i]===-1) pool.push(i);
+  for(let k=0;k<mineN;k++){ const j=Math.random()*pool.length|0; mines[pool.splice(j,1)[0]]=true; }
+  cur=0; over=false; busy=false; lastMove=-1; booms=[0,0];
+  ['ovTitle','ovEnd'].forEach(k=>$(k).hidden=true); $('overlay').hidden=true; $('overlay').classList.remove('ended');
+  render(); say(turnMsg());
+}
+const idx=(r,c)=>r*N+c;
+function neighbors(i){ const r=Math.floor(i/N), c=i%N, out=[]; for(const [dr,dc] of D8){ const rr=r+dr, cc=c+dc; if(rr>=0&&rr<N&&cc>=0&&cc<N) out.push(idx(rr,cc)); } return out; }
+function number(i){ return neighbors(i).reduce((a,j)=>a+(mines[j]?1:0),0); }
+function flipsFor(i,p){
+  if(board[i]!==-1) return [];
+  const r=Math.floor(i/N), c=i%N, out=[];
+  for(const [dr,dc] of D8){ const line=[]; let rr=r+dr, cc=c+dc;
+    while(rr>=0&&rr<N&&cc>=0&&cc<N&&board[idx(rr,cc)]===1-p){ line.push(idx(rr,cc)); rr+=dr; cc+=dc; }
+    if(line.length&&rr>=0&&rr<N&&cc>=0&&cc<N&&board[idx(rr,cc)]===p) out.push(...line); }
+  return out;
+}
+function legal(p){ const L=[]; for(let i=0;i<N*N;i++){ const f=flipsFor(i,p); if(f.length) L.push({i,f}); } return L; }
+const count=p=>board.reduce((a,x)=>a+(x===p),0);
+
+/* ---------- render ---------- */
+let legalNow=[];
+function render(flipped){
+  legalNow=(!over&&!busy&&(mode==='pvp'||cur===0))?legal(cur):[];
+  const L=new Set(legalNow.map(m=>m.i)), F=new Set(flipped||[]);
+  let firstTab=false;
+  for(let i=0;i<N*N;i++){
+    const b=els[i], d=b.firstChild, v=board[i];
+    b.className='cell';
+    d.className='d'; d.textContent=''; b.querySelector('.mine')?.remove();
+    if(v===-1){
+      b.classList.add('closed');
+      if(L.has(i)) b.classList.add('legal');
+      if(flags[i]) b.classList.add('flag');
+      if(over&&mines[i]){ const m=document.createElement('span'); m.className='mine'; b.appendChild(m); }
+    } else if(v===2){ b.classList.add('crater'); }
+    else {
+      d.classList.add(v===0?'b':'w'); const n=number(i); d.textContent=n?String(n):''; if(n) d.classList.add('n'+n);
+      if(F.has(i)&&!reduceMotion){ void d.offsetWidth; d.classList.add('flip'); }
+    }
+    if(i===lastMove) b.classList.add('last');
+    const lbl=v===-1?(flags[i]?'旗のあるマス':'空きマス')+(L.has(i)?'（置ける）':''):v===2?'穴':COL[v]+'の石、周りの地雷 '+number(i);
+    b.setAttribute('aria-label',lbl);
+    b.tabIndex=(L.has(i)&&!firstTab)?(firstTab=true,0):-1;
+  }
+  $('c0').textContent=count(0); $('c1').textContent=count(1);
+  $('mleft').textContent=String(mines.filter(Boolean).length).padStart(3,'0');
+  $('n0').textContent=NAMES()[0]+'（黒）'; $('n1').textContent=NAMES()[1]+'（白）';
+  $('p0').classList.toggle('turn',!over&&cur===0); $('p1').classList.toggle('turn',!over&&cur===1);
+}
+function preview(i){
+  for(const e of els) e.classList.remove('pv');
+  if(i<0||over||busy||flagMode) return;
+  const m=legalNow.find(m=>m.i===i); if(!m) return;
+  for(const j of m.f) els[j].classList.add('pv');
+}
+function say(h){ $('status').innerHTML=h; }
+function turnMsg(){ if(mode==='cpu'&&cur===1) return 'CPUが数字を読んでいます…'; return '<b>'+NAMES()[cur]+'（'+COL[cur]+'）</b>の番。点のあるマスに置ける'; }
+
+/* ---------- moves ---------- */
+function toggleFlag(i){ if(over||board[i]!==-1) return; flags[i]=!flags[i]; sfx.flag(); render(); }
+function play(i,f){
+  const p=cur; lastMove=i;
+  if(mines[i]){
+    mines[i]=false; board[i]=2; flags[i]=false; booms[p]++;
+    const hit=neighbors(i).filter(j=>board[j]===p);
+    for(const j of hit) board[j]=1-p;
+    sfx.boom(); render(hit);
+    els[i].classList.add('boom');
+    say('<span class="x">どかん！</span>　'+NAMES()[p]+'が地雷を踏んだ。周りの石 '+hit.length+'個が'+COL[1-p]+'に');
+  } else {
+    board[i]=p; for(const j of f) board[j]=p; flags[i]=false;
+    sfx.place(); f.slice(0,6).forEach((_,k)=>sfx.flip(k));
+    render(f);
+    const n=number(i);
+    say(NAMES()[p]+'が置いて '+f.length+'個返した。この石の周りの地雷は <b>'+n+'</b>');
+  }
+}
+function humanMove(i){
+  if(over||busy||(mode==='cpu'&&cur!==0)) return;
+  const m=legalNow.find(m=>m.i===i); if(!m) return;
+  if(flags[i]){ say('旗を立てたマスです。置くなら先に旗を外してください（右クリック／旗モード）'); return; }
+  busy=true; play(i,m.f); setTimeout(advance,mines[i]===false&&board[i]===2?900:250);
+}
+function advance(){
+  busy=false;
+  const np=1-cur;
+  if(legal(np).length){ cur=np; }
+  else if(legal(cur).length){ render(); say('<b>'+NAMES()[np]+'</b>は置ける場所がないのでパス'); if(mode==='cpu'&&cur===1) setTimeout(cpuMove,800); return; }
+  else { finish(); return; }
+  render();
+  setTimeout(()=>{ if(!over&&!(mode==='cpu'&&cur===1)) say(turnMsg()); },1400);
+  if(mode==='cpu'&&cur===1){ say(turnMsg()); setTimeout(cpuMove,900); }
+}
+
+/* ---------- CPU: reads the numbers ---------- */
+function mineProb(){
+  const prob=new Array(N*N).fill(null);
+  const unknown=[]; for(let i=0;i<N*N;i++) if(board[i]===-1) unknown.push(i);
+  const remain=mines.filter(Boolean).length;
+  const base=unknown.length?remain/unknown.length:0;
+  const safe=new Set(), sure=new Set(), local=new Array(N*N).fill(0);
+  for(let i=0;i<N*N;i++){
+    if(board[i]!==0&&board[i]!==1) continue;
+    const E=neighbors(i).filter(j=>board[j]===-1); if(!E.length) continue;
+    const n=number(i);
+    if(n===0) E.forEach(j=>safe.add(j));
+    else if(n===E.length) E.forEach(j=>sure.add(j));
+    else E.forEach(j=>{ local[j]=Math.max(local[j],n/E.length); });
+  }
+  for(const i of unknown) prob[i]=safe.has(i)?0:sure.has(i)?1:(local[i]||base);
+  return prob;
+}
+function cpuMove(){
+  if(over) return;
+  busy=true;
+  const ms=legal(1), P=mineProb();
+  const corner=i=>{ const r=Math.floor(i/N), c=i%N; return (r===0||r===N-1)&&(c===0||c===N-1); };
+  const xsq=i=>{ const r=Math.floor(i/N), c=i%N; return (r===1||r===N-2)&&(c===1||c===N-2); };
+  let best=null, bv=-1e9;
+  for(const m of ms){
+    const p=P[m.i]||0;
+    const r=Math.floor(m.i/N), c=m.i%N, edge=(r===0||r===N-1||c===0||c===N-1);
+    const sv=board.slice(); board[m.i]=1; for(const j of m.f) board[j]=1; const oppMob=legal(0).length; board=sv;
+    let gain=m.f.length*0.4+(corner(m.i)?12:0)-(xsq(m.i)?6:0)+(edge?1.5:0)-oppMob*0.7;
+    const loss=6+neighbors(m.i).filter(j=>board[j]===1).length*2;
+    const v=(1-p)*gain-p*(loss+Math.max(0,gain))+Math.random()*0.5;
+    if(v>bv){ bv=v; best=m; }
+  }
+  if(!best){ advance(); return; }
+  play(best.i,best.f);
+  setTimeout(advance,board[best.i]===2?1000:350);
+}
+
+/* ---------- end ---------- */
+function finish(){
+  over=true; render(); sfx.end();
+  const a=count(0), b=count(1);
+  $('f0').textContent=a; $('f1').textContent=b;
+  $('endTitle').textContent=a===b?'引き分け':mode==='cpu'?(a>b?'あなたの勝ち':'CPUの勝ち'):(a>b?'黒':'白')+'の勝ち';
+  $('endText').textContent='踏んだ地雷　'+NAMES()[0]+' '+booms[0]+'回・'+NAMES()[1]+' '+booms[1]+'回。残っていた地雷は盤面に表示しています。';
+  $('ovEnd').hidden=false; $('ovTitle').hidden=true; $('overlay').classList.add('ended'); $('overlay').hidden=false;
+  say('終局　黒 '+a+' – '+b+' 白');
+}
+
+/* ---------- controls ---------- */
+function segInit(id,fn){ const seg=$(id); seg.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); fn(b.dataset.v); })); }
+segInit('mineSeg',v=>{ mineN=+v; newGame(); });
+segInit('modeSeg',v=>{ mode=v; newGame(); });
+$('newBtn').addEventListener('click',newGame);
+$('startBtn').addEventListener('click',()=>{ initAudio(); newGame(); });
+$('againBtn').addEventListener('click',newGame);
+$('flagBtn').addEventListener('click',()=>{ flagMode=!flagMode; $('flagBtn').setAttribute('aria-pressed',String(flagMode)); say(flagMode?'旗モード：タップしたマスに旗を立てる／外す':turnMsg()); });
+
+/* ---------- boot: a sample game behind the title ---------- */
+board=new Array(N*N).fill(-1); flags=new Array(N*N).fill(false); mines=new Array(N*N).fill(false);
+[[19,0],[20,0],[26,1],[27,1],[28,0],[35,0],[36,1],[37,1],[44,0],[29,0],[43,2]].forEach(([i,v])=>board[i]=v);
+[18,21,45,38,11].forEach(i=>mines[i]=true); flags[18]=true;
+over=false; render(); over=true;
+})();
+</script>
+
+</body></html>

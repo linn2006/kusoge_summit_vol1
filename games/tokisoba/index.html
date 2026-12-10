@@ -1,0 +1,341 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>時そば</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#0b0d16;--panel:#151826;--line:#2c3046;--ink:#f3ecd9;--mute:#a59f8e;--acc:#f0b84a;--red:#c8463b;--good:#8fd18f;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
+.app{max-width:860px;margin:0 auto;padding:10px max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:8px}
+header{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h1{margin:0;font-size:24px;letter-spacing:.2em;color:var(--acc)}
+header small{color:var(--mute);font-size:12px}
+header .sp{flex:1}
+.chip{font-family:system-ui,"Hiragino Sans",sans-serif;font-size:12px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.chip b{color:var(--acc)}
+.stage{position:relative}
+canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:8px;border:1px solid var(--line);background:#000}
+#talk{margin:0;min-height:4.4em;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:16px;line-height:1.6}
+#talk b{color:var(--acc)}
+#talk .v{color:#f6c58a}
+#talk .me{color:#a8d0ff}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{font:inherit;font-size:15px;color:var(--ink);background:#1f2336;border:1px solid var(--line);border-radius:10px;padding:10px 16px;cursor:pointer;touch-action:manipulation}
+button:hover{background:#2a2f47}
+button:disabled{opacity:.35;cursor:default}
+button.main{background:#4a3414;border-color:#a8822a;font-size:18px;padding:12px 22px}
+button.ask{background:#3b1d24;border-color:#c8463b;font-size:18px;padding:12px 22px}
+button.pick{font-size:14px;text-align:left}
+button.pick.on{background:#2d3d2a;border-color:#8fd18f}
+.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,6,12,.86);border-radius:8px;padding:12px}
+.card{max-width:560px;max-height:100%;overflow:auto;background:var(--panel);border:1px solid #6a5a3a;border-radius:12px;padding:18px 22px;text-align:center}
+.card h2{margin:0 0 6px;font-size:30px;letter-spacing:.3em;color:var(--acc)}
+.card p{font-size:14px;line-height:1.8;color:#ddd5c0;margin:6px 0}
+.card .big{font-size:34px;color:var(--acc)}
+.keys{font-family:system-ui,sans-serif;color:var(--mute);font-size:12px;text-align:center;margin:0}
+</style>
+<div class="app">
+  <header><h1>時そば</h1><small>ひい、ふう、みい……今なんどきだい？</small><span class="sp"></span>
+    <span class="chip">夜 <b id="hNight">-</b>/7</span><span class="chip">浮かせた銭 <b id="hSaved">0</b>文</span><button id="muteBtn" style="font-size:12px;padding:4px 10px">音：オン</button></header>
+  <div class="stage">
+    <canvas id="cv"></canvas>
+    <div class="ov" id="ovTitle"><div class="card">
+      <h2>時そば</h2>
+      <p>江戸の夜。屋台のそばは一杯<b>十六文</b>。<br>銭を一文ずつ数えながら払い、途中で「<b>今なんどきだい？</b>」と聞く。<br>親父が答えた刻の数の<b>続きから数えれば</b>、一文浮く――。</p>
+      <p style="font-size:13px;color:#a59f8e">① 鐘の音を数えて、今の刻を知る<br>② 親父の屋台をほめて、ごきげんをとる（うそのお世辞は逆効果）<br>③ 調子よく銭を払い、ちょうどいいところで刻を聞く<br>七晩で、いくら浮かせられるか。</p>
+      <button class="main" id="startBtn">一席うかがいます</button>
+    </div></div>
+    <div class="ov" id="ovEnd" hidden><div class="card">
+      <h2>おあとが</h2><p>七晩の勘定</p><div class="big" id="endSaved"></div><p id="endText"></p>
+      <button class="main" id="againBtn">もう一席</button>
+    </div></div>
+  </div>
+  <p id="talk">　</p>
+  <div class="acts" id="acts"></div>
+  <p class="keys" id="keys"></p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const W=800,H=450,cv=$('cv'),ctx=cv.getContext('2d');const DPR=Math.min(2,window.devicePixelRatio||1);cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);
+const SERIF='"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif';
+const rand=(a,b)=>a+Math.random()*(b-a);
+
+/* ---------- sound ---------- */
+let AC=null,muted=false;
+function ac(){ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); return AC; }
+function tone(f,d,type='sine',v=.08,delay=0){ if(muted) return; try{ const a=ac(),t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain(); o.type=type; o.frequency.setValueAtTime(f,t); g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g).connect(a.destination); o.start(t); o.stop(t+d+.05);}catch(e){} }
+function bell(){ [[98,.22,4],[196.5,.08,3],[247,.06,2.5],[392,.03,1.6],[523,.02,1]].forEach(([f,v,d])=>tone(f,d,'sine',v)); }
+function clack(){ if(muted) return; try{ const a=ac(),t=a.currentTime,b=a.createBuffer(1,a.sampleRate*.05,a.sampleRate),d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.exp(-i/(a.sampleRate*.006)); const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain(); s.buffer=b; f.type='bandpass'; f.frequency.value=2400; f.Q.value=6; g.gain.value=.5; s.connect(f).connect(g).connect(a.destination); s.start(t);}catch(e){} }
+const sfx={coin:()=>{tone(2600,.12,'triangle',.05);tone(3900,.08,'sine',.03,.01)},good:()=>{tone(660,.15,'sine',.06);tone(880,.2,'sine',.06,.1)},bad:()=>tone(150,.3,'square',.04),slurp:()=>{ if(muted) return; try{ const a=ac(),t=a.currentTime,b=a.createBuffer(1,a.sampleRate*.5,a.sampleRate),d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.sin(i/d.length*Math.PI)*.6; const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain(); s.buffer=b; f.type='bandpass'; f.frequency.setValueAtTime(800,t); f.frequency.linearRampToValueAtTime(2500,t+.5); g.gain.value=.25; s.connect(f).connect(g).connect(a.destination); s.start(t);}catch(e){} }};
+
+/* ---------- data ---------- */
+const COUNT=['ひい','ふう','みい','よう','いつ','むう','なな','やあ','ここのつ','とお','十一','十二','十三','十四','十五','十六'];
+const KOKU={4:'四つ',5:'五つ',6:'六つ',7:'七つ',8:'八つ',9:'九つ'};
+const NIGHTS=[
+  {N:9,sute:false,intro:'第一夜。夜も更けた。どこからか鐘の音が聞こえる……'},
+  {N:8,sute:false,intro:'第二夜。今夜は少し遅い時分。鐘が鳴る……'},
+  {N:5,sute:false,intro:'第三夜。まだ宵の口。鐘が鳴る……'},
+  {N:9,sute:true,intro:'第四夜。江戸の時の鐘は、はじめに<b>捨て鐘を三つ</b>打ってから刻の数を打つ。耳をすませ……'},
+  {N:4,sute:true,intro:'第五夜。人通りもまだある。鐘が鳴る……'},
+  {N:7,sute:true,intro:'第六夜。夜明けが近いか。鐘が鳴る……'},
+  {N:6,sute:true,intro:'第七夜、千秋楽。鐘が鳴る……'}
+];
+const TRAITS=[
+  {k:'sign',praise:'「当たり屋」たぁ、縁起のいい看板だねえ',good:'行灯の看板に「当たり屋」の文字と的の絵',bad:'行灯の看板は字がかすれて読めない'},
+  {k:'hashi',praise:'割り箸が割ってねえ。こいつは清潔だ',good:'割り箸はまだ割っていない、まっさらなもの',bad:'割り箸は……もう割れている。誰か使ったか？'},
+  {k:'bowl',praise:'器がいいねえ。いい器で食うと うまさが違う',good:'丼は塗りのきれいな器',bad:'丼のふちが欠けている'},
+  {k:'dashi',praise:'だしが効いてるねえ。鰹節をおごってるな',good:'つゆは澄んだ琥珀色、いい香り',bad:'つゆは黒くにごって、やけにしょっぱそう'},
+  {k:'men',praise:'細くてコシのある、いい麺だ',good:'麺は細くてつやがある',bad:'麺は太くて、ぐにゃっとのびている'},
+  {k:'chikuwa',praise:'竹輪が厚いねえ。こいつは本物だ',good:'竹輪が厚切りで二切れ',bad:'竹輪……いや、ぺらっと薄い。これは麩じゃないか？'}
+];
+const VENDORS=['二八そば 当たり屋','夜鷹そば 長兵衛','風鈴そば 辰つぁん','二八そば 熊五郎','夜鷹そば 源さん','風鈴そば 与平','二八そば 当たり屋'];
+
+/* ---------- state ---------- */
+let night=0,saved=0,phase='title',st=null,now=0,anims=[],bellFx=[];
+function say(h){ $('talk').innerHTML=h; }
+function acts(list,keys=''){ const box=$('acts'); box.innerHTML=''; for(const a of list){ const b=document.createElement('button'); b.textContent=a.t; if(a.cls) b.className=a.cls; if(a.dis) b.disabled=true; b.onclick=a.f; if(a.id) b.id=a.id; box.appendChild(b); } $('keys').textContent=keys; }
+function hud(){ $('hNight').textContent=phase==='title'?'-':night+1; $('hSaved').textContent=saved; }
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- flow ---------- */
+function startGame(){ night=0; saved=0; $('ovTitle').hidden=true; $('ovEnd').hidden=true; beginNight(); }
+function beginNight(){
+  const cfg=NIGHTS[night];
+  const good={}; const ks=TRAITS.map(t=>t.k).sort(()=>Math.random()-.5); const ng=2+Math.floor(Math.random()*3); ks.forEach((k,i)=>good[k]=i<ng);
+  if(night===0) TRAITS.forEach(t=>good[t.k]=['sign','hashi','dashi','chikuwa'].includes(t.k));
+  st={cfg,good,mood:0,picks:new Set(),paid:0,counted:0,asked:false,hes:0,last:0,word:'',wordT:0,vword:'',vwordT:0,coinsInHand:0,result:null,bellCount:0,ate:false,eatT:0,vendor:VENDORS[night],look:0};
+  phase='bell'; hud(); playBell();
+}
+async function playBell(){
+  const cfg=st.cfg; acts([]); say(cfg.intro+(night===0?'<br><span style="font-size:13px;color:#a59f8e">鐘の数が、今の刻（とき）。よく数えておこう。</span>':''));
+  await wait(1500);
+  if(cfg.sute){ for(let i=0;i<3;i++){ ring(); await wait(900); } await wait(1400); }
+  for(let i=0;i<cfg.N;i++){ ring(); await wait(1700); }
+  await wait(600);
+  if(phase!=='bell') return;
+  say('……鐘が鳴りやんだ。腹がへった。<br>おや、向こうに屋台のそば屋の灯りが見える。');
+  acts([{t:'そば屋に寄る',cls:'main',f:order}],'');
+}
+function ring(){ bell(); bellFx.push({t0:now}); }
+function order(){
+  phase='praise'; st.look=now;
+  say('<span class="me">「おう、そば屋。何ができる？　しっぽくか。じゃ、しっぽくを一つ。熱くしてくんな」</span><br><span class="v">「へい、お待ちどう」</span>　――さて、まずは屋台をほめて、親父のごきげんをとろう。');
+  renderPraise();
+}
+function renderPraise(){
+  const L=TRAITS.map(t=>({t:(st.picks.has(t.k)?'✓ ':'')+t.praise,cls:'pick'+(st.picks.has(t.k)?' on':''),f:()=>{ if(st.picks.has(t.k)) st.picks.delete(t.k); else if(st.picks.size<3) st.picks.add(t.k); renderPraise(); }}));
+  L.push({t:st.picks.size?'これでほめる（'+st.picks.size+'つ）':'ほめずに食べる',cls:'main',f:doPraise});
+  acts(L,'ほめ言葉を3つまで選ぼう。屋台と丼をよく見て。うそのお世辞は見抜かれる');
+}
+async function doPraise(){
+  phase='praising'; acts([]);
+  const lines=[];
+  for(const k of st.picks){ const t=TRAITS.find(x=>x.k===k);
+    if(st.good[k]){ st.mood++; sfx.good(); say('<span class="me">「'+t.praise+'」</span><br><span class="v">「へへ、旦那、わかりますかい。うれしいねえ」</span>'); }
+    else { st.mood--; sfx.bad(); say('<span class="me">「'+t.praise+'」</span><br><span class="v">「……旦那、そいつぁ本気で言ってなさるんで？」</span>　（親父がいぶかしげにこちらを見る）'); }
+    await wait(1900); }
+  if(!st.picks.size){ say('<span class="v">「……」</span>　（親父は黙ってそばを出した）'); await wait(1000); }
+  phase='eat'; st.eatT=now; sfx.slurp(); setTimeout(()=>sfx.slurp(),700); setTimeout(()=>sfx.slurp(),1400);
+  say('ずず……ずずっ。<span class="me">「うん、うめえ」</span>');
+  await wait(2300);
+  startPay();
+}
+function allowed(){ return (st.mood>=3?2:1)-(st.hes>=2?1:0)-(st.mood<=-2?1:0); }
+function startPay(){
+  phase='pay'; st.ate=true; st.last=0;
+  say('<span class="me">「親父、いくらだい？」</span><span class="v">「へい、十六文で」</span><br><span class="me">「銭が細けえんだ。手ぇ出してくんな。数えながら渡すぜ」</span>'+(night===0?'<br><span style="font-size:13px;color:#a59f8e">調子よく一文ずつ払い、ちょうどいいところで刻を聞こう。手が止まると怪しまれる。</span>':''));
+  renderPay();
+}
+function renderPay(){
+  acts([{t:'一文払う',cls:'main',f:payCoin,id:'payBtn'},{t:'今なんどきだい？',cls:'ask',f:askTime,dis:st.asked||st.paid===0,id:'askBtn'}],'スペース＝一文払う　T（またはEnter）＝今なんどきだい？');
+}
+function noteHes(){
+  if(st.last&&now-st.last>2.3){ st.hes++; st.vword=st.hes>=2?'……旦那？':'……？'; st.vwordT=now; }
+  st.last=now;
+}
+function payCoin(){
+  if(phase!=='pay') return;
+  noteHes(); st.paid++; st.counted++; st.coinsInHand++; sfx.coin(); clack();
+  st.word=COUNT[st.counted-1]; st.wordT=now; anims.push({t0:now});
+  if(st.counted>=16) finishPay();
+  else if(!st.asked) $('askBtn').disabled=false;
+}
+async function askTime(){
+  if(phase!=='pay'||st.asked||st.paid===0) return;
+  noteHes(); st.asked=true; $('askBtn').disabled=true;
+  st.word='今なんどきだい？'; st.wordT=now; st.vword='';
+  const N=st.cfg.N, skip=N-st.counted;
+  phase='answer'; $('payBtn').disabled=true;
+  await wait(700);
+  st.vword='へい、'+KOKU[N]+'で'; st.vwordT=now; tone(440,.08,'triangle',.03);
+  await wait(900);
+  if(skip>allowed()){
+    st.vword='ちょいと待ちな！'; st.vwordT=now; sfx.bad();
+    say('<span class="v">「ちょいと待ちな、旦那。今 '+COUNT[st.counted-1]+' のあとに '+KOKU[N]+' ……数が飛んでるじゃねえか！」</span>'+(st.hes>=2?'<br>（手が止まってばかりで、はなから怪しまれていた）':st.mood<=-2?'<br>（見えすいたお世辞のせいで、はなから怪しまれていた）':skip>=2&&st.mood>=3?'<br>（ごきげんでも、さすがに'+skip+'文とばしは見逃せなかった）':''));
+    st.result={kind:'caught',paid:18};
+    await wait(2200); return endNight();
+  }
+  st.counted=N; phase='pay'; $('payBtn').disabled=false; st.last=now;
+  if(skip<=0) say('<span class="v">「へい、'+KOKU[N]+'で」</span>　<span class="me">「……'+COUNT[N]+'、」</span>　（あれ？ 数が戻った……？）');
+  else say('<span class="v">「へい、'+KOKU[N]+'で」</span>　<span class="me">「'+COUNT[N]+'、」</span>　――しめた、続きを数えよう');
+}
+async function finishPay(){
+  phase='done'; acts([]);
+  await wait(500);
+  st.result={kind:'ok',paid:st.paid};
+  endNight();
+}
+async function endNight(){
+  phase='result'; acts([]);
+  const r=st.result, d=16-r.paid; saved+=d; hud();
+  let msg;
+  if(r.kind==='caught'){ msg='<span class="v">「ふざけた真似をしやがって。十六文と、迷惑賃に二文だ！」</span><br>結局 <b>十八文</b> 払うはめに。（'+d+'文）'; }
+  else if(d>=2){ msg='<span class="me">「あばよ」</span>　……<b>'+d+'文</b>浮かせた！ 親父はごきげんで気づかない。大もうけ！'; sfx.good(); }
+  else if(d===1){ msg='<span class="me">「十六っと。じゃあな」</span>　……見事 <b>一文</b> 浮かせた！'; sfx.good(); }
+  else if(d===0){ msg='きっちり十六文払った。'+(st.asked?'（聞きどきが合わなかった……）':'（刻を聞きそびれた）'); }
+  else { msg='<span class="me">「……十五、十六……あれ？」</span>　'+(-d)+'文 よけいに払ってしまった。まるで与太郎だ……'; sfx.bad(); }
+  const N=st.cfg.N;
+  msg+='<br><span style="font-size:13px;color:#a59f8e">今夜の刻は '+KOKU[N]+'（鐘'+N+'つ'+(st.cfg.sute?'＋捨て鐘3つ':'')+'）。「'+COUNT[N-2]+'」まで払ったところで聞くのが正解。親父のごきげん '+(st.mood>0?'+':'')+st.mood+(st.hes?'、手が止まった回数 '+st.hes:'')+'</span>';
+  say(msg);
+  acts([{t:night<6?'次の夜へ':'勘定をしめる',cls:'main',f:()=>{ night++; if(night>=7) finale(); else beginNight(); }}],'Enterで次へ');
+}
+function finale(){
+  phase='end';
+  const rank=saved>=10?'時そば名人':saved>=6?'粋な江戸っ子':saved>=3?'なかなかの手練れ':saved>=1?'駆け出し':saved===0?'正直者':'与太郎';
+  $('endSaved').textContent=(saved>0?'+':'')+saved+' 文';
+  $('endText').innerHTML='七晩で '+(saved>=0?saved+'文 浮かせた。':(-saved)+'文 損をした。')+'<br>称号：<b style="color:#f0b84a">'+rank+'</b><br><span style="font-size:12px;color:#a59f8e">（親父をほめちぎって ごきげん3にすると、2文とばしも見逃してもらえる。うそのお世辞で ごきげんを下げすぎると、1文でも見破られる）</span>';
+  $('ovEnd').hidden=false; acts([]); hud();
+}
+
+/* ---------- drawing ---------- */
+function draw(){
+  const N=st?st.cfg.N:9;
+  // sky
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#070914'); g.addColorStop(1,'#1a1d33'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  for(let i=0;i<60;i++){ ctx.fillStyle='rgba(255,255,240,'+(.3+.4*Math.abs(Math.sin(now*.7+i)))+')'; ctx.fillRect((i*137)%W,(i*71)%200,1.5,1.5); }
+  const mx=120+(9-Math.min(9,N))*40; ctx.fillStyle='#f6edc8'; ctx.beginPath(); ctx.arc(mx,70,22,0,7); ctx.fill(); ctx.fillStyle='#070914'; ctx.beginPath(); ctx.arc(mx+9,64,20,0,7); ctx.fill();
+  // town silhouette
+  ctx.fillStyle='#0c0e1a'; for(let i=0;i<9;i++){ const x=i*95-20,h=90+((i*53)%50); ctx.fillRect(x,300-h,90,h); ctx.beginPath(); ctx.moveTo(x-10,300-h); ctx.lineTo(x+45,300-h-28); ctx.lineTo(x+100,300-h); ctx.fill(); }
+  ctx.fillStyle='#1d1a22'; ctx.fillRect(0,300,W,150);
+  // bell rings
+  for(const b of bellFx){ const p=(now-b.t0)/2.2; if(p>1) continue; ctx.strokeStyle='rgba(240,184,74,'+(1-p)*.6+')'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(680,90,20+p*120,0,7); ctx.stroke(); ctx.globalAlpha=1-p; txt('ゴーン……',680,90-p*20,22,'#f0b84a'); ctx.globalAlpha=1; }
+  bellFx=bellFx.filter(b=>now-b.t0<2.2);
+  ctx.fillStyle='#0f1120'; ctx.fillRect(650,150,60,150); ctx.beginPath(); ctx.moveTo(630,150); ctx.lineTo(680,110); ctx.lineTo(730,150); ctx.fill();
+  if(!st||phase==='bell'){ return; }
+  drawStall(); drawCustomer(); drawVendor(); if(phase!=='bell') drawBowl();
+  drawWords();
+}
+function txt(s,x,y,size,col,align='center',font=SERIF){ ctx.font='bold '+size+'px '+font; ctx.fillStyle=col; ctx.textAlign=align; ctx.textBaseline='middle'; ctx.fillText(s,x,y); }
+function drawStall(){
+  // stall body
+  ctx.fillStyle='#5a3a22'; ctx.fillRect(330,200,330,130); ctx.fillStyle='#6e4a2c'; ctx.fillRect(320,270,350,16);
+  ctx.fillStyle='#3a2414'; ctx.fillRect(330,120,10,150); ctx.fillRect(650,120,10,150);
+  ctx.fillStyle='#2a1a10'; ctx.beginPath(); ctx.moveTo(300,125); ctx.lineTo(495,95); ctx.lineTo(690,125); ctx.lineTo(690,135); ctx.lineTo(300,135); ctx.fill();
+  ctx.fillStyle='#d9cfb3'; for(let i=0;i<6;i++) ctx.fillRect(345+i*52,135,46,30); ctx.fillStyle='#1a1d33'; ctx.font='bold 16px '+SERIF; ctx.textAlign='center'; ctx.textBaseline='middle'; ['そ','ば','御','膳','二','八'].forEach((c,i)=>ctx.fillText(c,368+i*52,151));
+  // wheels
+  ctx.strokeStyle='#2a1a10'; ctx.lineWidth=6; ctx.beginPath(); ctx.arc(380,345,26,0,7); ctx.arc(610,345,26,0,7); ctx.stroke();
+  // lantern (sign)
+  const sw=Math.sin(now*1.5)*.05; ctx.save(); ctx.translate(345,175); ctx.rotate(sw);
+  ctx.fillStyle='rgba(255,180,90,.18)'; ctx.beginPath(); ctx.arc(0,30,60,0,7); ctx.fill();
+  ctx.fillStyle='#f3d9a0'; ctx.beginPath(); ctx.roundRect(-24,0,48,64,10); ctx.fill(); ctx.fillStyle='#2a1a10'; ctx.fillRect(-26,-4,52,6); ctx.fillRect(-26,62,52,6);
+  if(st.good.sign){ ctx.strokeStyle='#c8463b'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(0,18,9,0,7); ctx.stroke(); ctx.beginPath(); ctx.arc(0,18,3,0,7); ctx.stroke(); ctx.strokeStyle='#2a1a10'; ctx.beginPath(); ctx.moveTo(14,6); ctx.lineTo(2,17); ctx.stroke(); ctx.font='bold 11px '+SERIF; ctx.fillStyle='#1a1a1a'; ctx.textAlign='center'; ctx.fillText('当たり屋',0,44); }
+  else { ctx.fillStyle='rgba(40,30,20,.35)'; ctx.fillRect(-12,12,6,30); ctx.fillRect(4,20,8,20); ctx.fillRect(-8,46,16,4); }
+  ctx.restore();
+  // pot & steam
+  ctx.fillStyle='#2b2b2b'; ctx.fillRect(560,236,70,34); for(let i=0;i<3;i++){ ctx.strokeStyle='rgba(255,255,255,'+(.15+.1*Math.sin(now*2+i))+')'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(575+i*20,232); ctx.quadraticCurveTo(565+i*20+Math.sin(now*2+i)*8,210,580+i*20,190); ctx.stroke(); }
+}
+function drawVendor(){
+  const bob=Math.sin(now*2)*1.5;
+  ctx.fillStyle='#2e4a6e'; ctx.fillRect(470,190+bob,70,80); ctx.fillStyle='#e8c49a'; ctx.beginPath(); ctx.arc(505,170+bob,24,0,7); ctx.fill();
+  ctx.fillStyle='#eee'; ctx.fillRect(480,152+bob,50,7); ctx.fillStyle='#222'; ctx.fillRect(482,146+bob,46,7);
+  const sus=st.hes>=2||st.mood<0; ctx.fillStyle='#111';
+  if(sus){ ctx.fillRect(494,168+bob,7,2); ctx.fillRect(510,168+bob,7,2); } else { ctx.beginPath(); ctx.arc(497,170+bob,2.5,0,7); ctx.arc(513,170+bob,2.5,0,7); ctx.fill(); }
+  ctx.strokeStyle='#5a3a22'; ctx.lineWidth=2; ctx.beginPath(); if(st.mood>=2) ctx.arc(505,178+bob,7,.2,2.9); else if(st.mood<0) ctx.arc(505,188+bob,7,3.5,5.9); else { ctx.moveTo(499,182+bob); ctx.lineTo(511,182+bob); } ctx.stroke();
+  // hand (during pay)
+  if(phase==='pay'||phase==='answer'||phase==='done'||phase==='result'){ ctx.fillStyle='#e8c49a'; ctx.fillRect(420,250,60,14); ctx.beginPath(); ctx.ellipse(415,254,20,11,0,0,7); ctx.fill();
+    for(let i=0;i<Math.min(st.coinsInHand,16);i++) coin(408+(i%4)*5,246-Math.floor(i/4)*5-i%2,7); }
+  // mood meter
+  if(phase!=='bell'){ ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(560,20,220,34); txt('親父のごきげん',570,37,13,'#f3ecd9','left'); for(let i=-3;i<=3;i++){ ctx.fillStyle=i===0?'#555':i<=st.mood&&i>0?'#f0b84a':i>=st.mood&&i<0?'#c8463b':'#2a2a2a'; ctx.fillRect(722+i*12-5,30,10,14); } }
+  txt(st.vendor,495,105,13,'#d9cfb3');
+}
+function coin(x,y,r){ ctx.fillStyle='#b8862e'; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill(); ctx.strokeStyle='#7a5418'; ctx.lineWidth=1; ctx.stroke(); ctx.fillStyle='#3a2a14'; ctx.fillRect(x-r*.3,y-r*.3,r*.6,r*.6); }
+function drawCustomer(){
+  ctx.fillStyle='#4a2a2a'; ctx.fillRect(170,330,60,10); ctx.fillRect(176,340,8,40); ctx.fillRect(216,340,8,40);
+  const eating=phase==='eat'&&now-st.eatT<2.2; const bob=eating?Math.sin(now*14)*2:0;
+  ctx.fillStyle='#6b5a3a'; ctx.beginPath(); ctx.moveTo(170,330); ctx.lineTo(180,230); ctx.lineTo(250,230); ctx.lineTo(262,330); ctx.fill();
+  ctx.fillStyle='#e8c49a'; ctx.beginPath(); ctx.arc(225+bob,205,24,0,7); ctx.fill(); ctx.fillStyle='#222'; ctx.beginPath(); ctx.arc(220+bob,197,24,3.3,5.6); ctx.fill(); ctx.fillRect(208+bob,178,10,10);
+  ctx.fillStyle='#111'; ctx.beginPath(); ctx.arc(238+bob,205,2.5,0,7); ctx.fill();
+  // arm toward counter
+  ctx.strokeStyle='#6b5a3a'; ctx.lineWidth=14; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(240,250); ctx.lineTo(300,268); ctx.stroke(); ctx.lineCap='butt';
+  // wallet coins remaining
+  if(phase==='pay'||phase==='answer'){ const left=16-st.paid; txt('財布の銭',130,395,12,'#a59f8e'); for(let i=0;i<Math.min(left,18);i++) coin(70+(i%9)*15,412+Math.floor(i/9)*16,6); }
+  // flying coins
+  for(const a of anims){ const p=(now-a.t0)/.35; if(p>1) continue; const x=300+(410-300)*p, y=262-Math.sin(p*Math.PI)*50; coin(x,y,7); }
+  anims=anims.filter(a=>now-a.t0<.4);
+}
+function drawBowl(){
+  const show=phase==='praise'||phase==='praising'||phase==='eat';
+  // small bowl on counter
+  ctx.fillStyle=st.good.bowl?'#7a1c1c':'#5a3a2a'; ctx.beginPath(); ctx.ellipse(300,268,22,8,0,0,7); ctx.fill(); ctx.fillRect(282,268,36,10);
+  if(!show) return;
+  // zoom panel
+  const x=22,y=18,w=270,h=170; ctx.fillStyle='rgba(10,10,18,.9)'; ctx.strokeStyle='#6a5a3a'; ctx.lineWidth=2; ctx.beginPath(); ctx.roundRect(x,y,w,h,10); ctx.fill(); ctx.stroke();
+  txt('しっぽく（十六文）',x+12,y+16,13,'#f0b84a','left');
+  const cx=x+110,cy=y+105;
+  // bowl
+  ctx.fillStyle=st.good.bowl?'#8a1f1f':'#5c4436'; ctx.beginPath(); ctx.moveTo(cx-70,cy-20); ctx.quadraticCurveTo(cx,cy+70,cx+70,cy-20); ctx.fill();
+  ctx.fillStyle=st.good.bowl?'#1a1a1a':'#3d2e26'; ctx.beginPath(); ctx.ellipse(cx,cy-20,70,20,0,0,7); ctx.fill();
+  if(!st.good.bowl){ ctx.fillStyle='rgba(10,10,18,1)'; ctx.beginPath(); ctx.moveTo(cx+38,cy-38); ctx.lineTo(cx+48,cy-28); ctx.lineTo(cx+58,cy-37); ctx.fill(); }
+  // soup
+  const eaten=phase==='eat'?Math.min(1,(now-st.eatT)/2):0;
+  ctx.fillStyle=st.good.dashi?'#b5782a':'#3a2410'; ctx.beginPath(); ctx.ellipse(cx,cy-20,62,16,0,0,7); ctx.fill();
+  // noodles
+  ctx.strokeStyle='#efe2b8'; ctx.lineWidth=st.good.men?1.6:4.5; const n=st.good.men?14:6;
+  for(let i=0;i<n*(1-eaten);i++){ ctx.beginPath(); const yy=cy-30+i*(20/n); ctx.moveTo(cx-50,yy); ctx.quadraticCurveTo(cx,yy+(st.good.men?4:8)*Math.sin(i),cx+50,yy+2); ctx.stroke(); }
+  // chikuwa
+  if(eaten<.6){ if(st.good.chikuwa){ for(const dx of [-22,8]){ ctx.fillStyle='#d9a35a'; ctx.beginPath(); ctx.ellipse(cx+dx,cy-24,11,7,0,0,7); ctx.fill(); ctx.fillStyle='#f5ead0'; ctx.beginPath(); ctx.ellipse(cx+dx,cy-24,5,3,0,0,7); ctx.fill(); ctx.strokeStyle='#8a5a2a'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.ellipse(cx+dx,cy-24,11,7,0,0,7); ctx.stroke(); } }
+    else { ctx.fillStyle='#efe6cf'; ctx.beginPath(); ctx.ellipse(cx-10,cy-24,12,3,0,0,7); ctx.fill(); } }
+  // chopsticks
+  ctx.save(); ctx.translate(cx+92,cy-10); ctx.rotate(-1.2);
+  ctx.fillStyle='#e8d9a8'; if(st.good.hashi){ ctx.fillRect(-4,-60,8,110); ctx.fillStyle='#b8a878'; ctx.fillRect(-.5,-20,1,70); } else { ctx.fillRect(-9,-60,4,110); ctx.rotate(.15); ctx.fillRect(4,-60,4,110); ctx.fillStyle='#8a6a3a'; ctx.fillRect(4,30,4,20); }
+  ctx.restore();
+  if(phase==='eat'&&eaten<1){ txt('ずずっ',cx+40,cy-60+Math.sin(now*10)*3,20,'#fff'); }
+  // description list
+  if(phase==='praise'||phase==='praising'){
+    const bx=22,by=196; ctx.fillStyle='rgba(10,10,18,.85)'; ctx.beginPath(); ctx.roundRect(bx,by,270,110,8); ctx.fill();
+    TRAITS.forEach((t,i)=>{ ctx.font='11px '+SERIF; ctx.fillStyle='#ddd5c0'; ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillText('・'+(st.good[t.k]?t.good:t.bad),bx+8,by+12+i*17); });
+  }
+}
+function drawWords(){
+  if(st.word&&now-st.wordT<1.4){ const p=(now-st.wordT); const a=Math.min(1,1.4-p); ctx.globalAlpha=a; bubble(170,150,st.word,st.word.length>4?26:40,'#a8d0ff'); ctx.globalAlpha=1; }
+  if(st.vword&&now-st.vwordT<1.8){ const a=Math.min(1,1.8-(now-st.vwordT)); ctx.globalAlpha=a; bubble(560,92,st.vword,26,'#f6c58a'); ctx.globalAlpha=1; }
+  if(phase==='pay'||phase==='answer'){
+    // rhythm clapper
+    const beat=(now*1.25)%1; ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(22,20,190,46); txt('拍子',40,43,13,'#a59f8e','left');
+    for(let i=0;i<4;i++){ ctx.fillStyle=Math.floor(now*1.25)%4===i?'#f0b84a':'#3a3a3a'; ctx.beginPath(); ctx.arc(95+i*28,43,8,0,7); ctx.fill(); }
+    txt('払った '+st.paid+'文 ／ 数えた「'+(st.counted?COUNT[st.counted-1]:'—')+'」',22,82,14,'#f3ecd9','left');
+    if(st.hes) txt('手が止まった ×'+st.hes,22,104,13,'#c8463b','left');
+  }
+}
+function bubble(x,y,s,size,col){
+  ctx.font='bold '+size+'px '+SERIF; const w=ctx.measureText(s).width+36,h=size+28;
+  ctx.fillStyle='rgba(250,245,230,.95)'; ctx.beginPath(); ctx.roundRect(x-w/2,y-h/2,w,h,16); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x-8,y+h/2-2); ctx.lineTo(x+(x<400?40:-40),y+h/2+22); ctx.lineTo(x+14,y+h/2-2); ctx.fill();
+  txt(s,x,y+2,size,'#1a1a2a');
+}
+
+/* ---------- loop / input ---------- */
+let last=performance.now();
+function frame(t){ now+=(t-last)/1000; last=t; draw(); requestAnimationFrame(frame); }
+window.addEventListener('keydown',e=>{
+  if(e.repeat) return;
+  if(phase==='pay'){ if(e.key===' '){ e.preventDefault(); payCoin(); } else if(e.key==='t'||e.key==='T'||e.key==='Enter'){ e.preventDefault(); askTime(); } }
+  else if(phase==='result'&&e.key==='Enter'){ e.preventDefault(); const b=$('acts').querySelector('button'); if(b) b.click(); }
+});
+document.addEventListener('keydown',e=>{ if(e.key===' '&&e.target.tagName==='BUTTON') e.preventDefault(); },true);
+$('startBtn').onclick=startGame; $('againBtn').onclick=startGame;
+$('muteBtn').onclick=()=>{ muted=!muted; $('muteBtn').textContent='音：'+(muted?'オフ':'オン'); };
+requestAnimationFrame(frame);
+</script>
+
+</body></html>

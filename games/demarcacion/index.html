@@ -1,0 +1,353 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>デマルカシオン</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#1c140c;--panel:#2a1f14;--line:#5a4428;--ink:#f3e6c8;--mute:#bba888;--acc:#e8b84a;--pt:#2f8a4a;--es:#c0352a;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:radial-gradient(1000px 500px at 50% 0,#3a2a18,transparent),var(--bg);color:var(--ink);font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
+.app{max-width:1200px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-right)) 20px max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:10px}
+header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:24px;letter-spacing:.15em;color:var(--acc)}
+header small{color:var(--mute);font-size:13px}
+header .sp{flex:1}
+button{font:inherit;font-family:system-ui,"Hiragino Sans",sans-serif;font-size:13px;font-weight:700;color:var(--ink);background:#3a2a18;border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;touch-action:manipulation}
+button:hover:not(:disabled){border-color:#a07a40}
+button:disabled{opacity:.4;cursor:default}
+button.main{background:linear-gradient(180deg,#8a5a20,#6a4014);border-color:#c08a40;font-size:15px}
+.wrap{display:grid;grid-template-columns:1fr 290px;gap:10px;align-items:start}
+@media (max-width:900px){ .wrap{grid-template-columns:1fr} }
+.mapbox{position:relative;border:6px double #8a6a3a;border-radius:6px;background:#000;overflow:hidden}
+canvas{display:block;width:100%;aspect-ratio:2/1;touch-action:manipulation;cursor:pointer}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;font-family:system-ui,"Hiragino Sans",sans-serif;font-size:13px}
+.year{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:26px;color:var(--acc);text-align:center;letter-spacing:.1em}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.who div{border-radius:8px;padding:6px 8px;border:1px solid var(--line);background:#20170e}
+.who b{font-size:16px}
+.who .pt{border-left:5px solid var(--pt)} .who .es{border-left:5px solid var(--es)}
+.who .me{box-shadow:0 0 0 1px var(--acc) inset}
+.sel{background:#20170e;border:1px solid var(--line);border-radius:8px;padding:8px;min-height:60px;line-height:1.6}
+.sel b{color:var(--acc)}
+.acts{display:flex;flex-direction:column;gap:6px}
+.log{max-height:220px;overflow:auto;background:#160f08;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.55}
+.log p{margin:0 0 4px}
+.log .h{color:var(--acc)}
+.legend{font-size:11px;color:var(--mute);line-height:1.6}
+.ov{position:fixed;inset:0;background:rgba(10,6,2,.86);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.card{max-width:640px;width:100%;max-height:92vh;overflow:auto;background:#efe0bc;color:#2a1c0c;border-radius:6px;padding:20px 24px;border:8px double #8a6a3a;box-shadow:0 10px 40px #000}
+.card h2{margin:0 0 6px;font-size:26px;letter-spacing:.12em;text-align:center}
+.card h3{margin:10px 0 4px}
+.card p{line-height:1.85;font-size:15px;margin:6px 0}
+.card .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.card button{color:#2a1c0c;background:#e0cc9c;border-color:#8a6a3a;font-size:14px}
+.card button.pt{background:#cfe8d4;border-color:var(--pt)} .card button.es{background:#f0d0c8;border-color:var(--es)}
+.card .note{font-size:12px;color:#6a5030}
+</style>
+<div class="app">
+  <header><h1>デマルカシオン</h1><small>世界二分割 ─ トルデシリャス条約の海へ</small><span class="sp"></span><button id="helpBtn">遊び方</button><button id="muteBtn">音：オン</button></header>
+  <div class="wrap">
+    <div class="mapbox"><canvas id="cv"></canvas></div>
+    <div class="side">
+      <div class="year" id="year">1494年</div>
+      <div class="who"><div class="pt" id="ptBox"></div><div class="es" id="esBox"></div></div>
+      <div class="sel" id="sel">船をクリックして選ぶと、1ターンに5マスまで動かせる。</div>
+      <div class="acts" id="acts"></div>
+      <button class="main" id="endBtn">ターン終了（4年すすむ）</button>
+      <div class="log" id="log"></div>
+      <div class="legend">赤い点線＝デマルカシオン線（西がスペイン・東がポルトガル）。斜線の帯＝地球の裏側の係争域。<br>漢字の丸＝産地（香＝香料　胡＝胡椒　桂＝肉桂　金・銀・糖・絹・中＝中継港）。旗＝商館。</div>
+    </div>
+  </div>
+</div>
+<div class="ov" id="ov" hidden><div class="card" id="card"></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const rnd=n=>Math.random()*n|0;
+/* ---------- sound ---------- */
+let AC=null,muted=false;
+function tone(f,d=.1,type='triangle',v=.05,delay=0){ if(muted) return; try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain(); o.type=type; o.frequency.value=f; g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t+d+.02);}catch(e){} }
+const sfx={sail:()=>tone(330,.15),build:()=>[523,659,784].forEach((f,i)=>tone(f,.15,'triangle',.05,i*.08)),bad:()=>tone(150,.3,'square',.04),bell:()=>[392,523].forEach((f,i)=>tone(f,.6,'sine',.06,i*.25)),coin:()=>tone(1200,.08,'triangle',.04),disc:()=>[659,880,1046].forEach((f,i)=>tone(f,.2,'sine',.05,i*.1))};
+
+/* ---------- world map (coarse continents, lon/lat) ---------- */
+const COLS=72,ROWS=36,DEG=5;
+const POLY=[
+ [[-168,66],[-160,70],[-140,70],[-120,72],[-95,72],[-80,73],[-70,67],[-62,60],[-56,52],[-60,46],[-66,44],[-70,41],[-75,38],[-76,35],[-81,31],[-80,25],[-82,27],[-84,30],[-89,30],[-94,29],[-97,26],[-97,21],[-95,18],[-91,18],[-87,21],[-88,16],[-84,15],[-83,10],[-79,9],[-77,8],[-80,7],[-85,10],[-87,13],[-92,15],[-96,16],[-105,20],[-106,23],[-110,24],[-112,29],[-114,31],[-117,32],[-120,34],[-124,40],[-124,48],[-130,54],[-140,60],[-150,60],[-158,57],[-165,60]],
+ [[-77,8],[-72,12],[-62,11],[-52,5],[-50,0],[-44,-3],[-35,-5],[-35,-9],[-39,-14],[-40,-22],[-48,-27],[-53,-34],[-58,-38],[-62,-40],[-65,-45],[-68,-50],[-69,-53],[-72,-53],[-75,-46],[-73,-38],[-71,-30],[-70,-18],[-76,-14],[-81,-6],[-80,0],[-77,4]],
+ [[-17,21],[-17,15],[-15,11],[-12,7],[-8,4],[-2,5],[6,4],[9,4],[10,0],[12,-6],[13,-12],[12,-17],[15,-27],[18,-34],[22,-34],[28,-32],[33,-26],[35,-22],[40,-15],[40,-10],[42,-1],[48,5],[51,11],[44,11],[43,13],[39,16],[36,22],[33,28],[32,31],[25,32],[20,31],[15,33],[10,37],[0,36],[-6,36],[-10,30],[-13,27]],
+ [[-9,37],[-9,43],[-1,46],[-4,48],[2,51],[8,54],[9,57],[12,56],[18,55],[21,57],[24,60],[21,61],[18,63],[14,66],[22,70],[30,70],[40,67],[44,68],[58,69],[70,73],[82,72],[100,77],[113,74],[130,71],[150,71],[170,70],[180,66],[178,62],[165,60],[162,56],[157,51],[155,57],[150,59],[142,59],[136,54],[140,48],[135,43],[130,42],[129,36],[126,35],[126,38],[122,39],[118,38],[121,32],[121,28],[117,23],[110,21],[106,21],[108,16],[109,12],[106,9],[104,10],[101,13],[99,10],[100,6],[103,2],[104,1.5],[101,3],[98,8],[98,16],[94,17],[94,20],[92,22],[88,22],[86,20],[81,16],[80,12],[79,8],[77,8],[74,14],[72,20],[70,22],[67,24],[62,25],[57,25.5],[56,24],[59,22],[57,18],[52,16],[45,13],[43,13],[40,17],[38,22],[35,28],[34,31],[35,34],[36,36],[30,36],[26,38],[26,40],[23,38],[21,39],[19,42],[16,41],[18,40],[15,38],[12,42],[9,44],[4,43],[0,40],[-1,37],[-5,36]],
+ [[114,-22],[122,-18],[130,-12],[136,-12],[137,-16],[142,-11],[146,-19],[153,-25],[151,-34],[146,-39],[140,-38],[135,-35],[130,-32],[124,-34],[116,-35],[114,-26]],
+ [[-45,60],[-40,65],[-22,70],[-20,80],[-50,83],[-70,78],[-55,70],[-50,64]],
+ [[-5,50],[1,51],[2,53],[-2,57],[-3,59],[-6,58],[-5,55],[-3,54]],
+ [[130,31],[132,34],[136,35],[140,36],[141,41],[142,44],[145,44],[141,45],[140,40],[139,37],[136,37],[131,35]],
+ [[44,-25],[47,-25],[50,-15],[49,-12],[44,-17]],
+ [[95,5],[98,4],[104,-2],[106,-6],[101,-3]],[[109,1],[117,7],[119,5],[117,0],[116,-4],[110,-3]],[[105,-6],[114,-7],[114,-8.5],[105,-7.5]],
+ [[131,-1],[138,-2],[147,-6],[150,-10],[142,-9],[138,-8],[134,-4]],[[120,18],[122,18],[124,12],[126,7],[122,7],[120,12]],
+ [[-85,22],[-80,23],[-74,20],[-78,20]],[[-74,20],[-69,19.5],[-68.5,18.3],[-74,18]],[[80,10],[82,7],[81,6],[79.8,7]],[[-24,64],[-14,65],[-15,66.5],[-22,66.5]],
+ [[119,-1],[121,1],[125,1],[122,-5],[120,-5]],[[172,-34],[178,-38],[174,-41],[167,-46],[171,-44]]
+];
+function inPoly(x,y,P){ let c=false; for(let i=0,j=P.length-1;i<P.length;j=i++){ const[xi,yi]=P[i],[xj,yj]=P[j]; if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi)) c=!c; } return c; }
+const land=[]; for(let j=0;j<ROWS;j++){ land.push([]); for(let i=0;i<COLS;i++){ const lon=-180+i*DEG+DEG/2, lat=90-j*DEG-DEG/2; land[j][i]=lat<-62||POLY.some(P=>inPoly(lon,lat,P)); } }
+for(const P of POLY){ const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]); if(Math.max(...xs)-Math.min(...xs)<14&&Math.max(...ys)-Math.min(...ys)<14){ for(const[lon,lat] of P){ const i=tx(lon),j=ty(lat); if(land[j]) land[j][i]=true; } } }
+function tx(lon){ return Math.floor(((lon+180)%360+360)%360/DEG); }
+function ty(lat){ return clampI(Math.floor((90-lat)/DEG),0,ROWS-1); }
+function clampI(v,a,b){ return Math.max(a,Math.min(b,v)); }
+const wrapX=i=>(i%COLS+COLS)%COLS;
+const isSea=(i,j)=>j>=2&&j<ROWS-2&&!land[j][wrapX(i)];
+
+/* ---------- sites (産地) ---------- */
+const SITES=[
+ {n:'エルミナ（黄金海岸）',lon:-2,lat:5,g:'金',v:3,note:'ギニア湾の「黄金海岸」。ポルトガルが早くから城塞を築いた。'},
+ {n:'カーボベルデ',lon:-24,lat:15,g:'中',v:1,note:'デマルカシオン線は、この島々の「西370レグア」を基準に引かれた。'},
+ {n:'ルアンダ',lon:13,lat:-9,g:'中',v:2,note:'アフリカ西岸の港町。'},
+ {n:'喜望峰',lon:18,lat:-34,g:'中',v:1,note:'1488年、ディアスが到達した「嵐の岬」。インド航路の入口。'},
+ {n:'モザンビーク',lon:40,lat:-15,g:'金',v:2,note:'インド洋航路の中継地。内陸から金が運ばれた。'},
+ {n:'ホルムズ',lon:56,lat:27,g:'中',v:3,note:'ペルシア湾の入口をおさえる交易の要。'},
+ {n:'カリカット',lon:76,lat:11,g:'胡',v:4,note:'1498年、ヴァスコ・ダ・ガマがアフリカを回って到達。胡椒の産地。'},
+ {n:'ゴア',lon:74,lat:15,g:'胡',v:4,note:'ポルトガル領インドの中心地となった港。'},
+ {n:'セイロン',lon:80,lat:7,g:'桂',v:3,note:'シナモン（肉桂）の島。'},
+ {n:'マラッカ',lon:102,lat:2,g:'中',v:4,note:'東西交易の結節点。1511年、ポルトガルが占領。'},
+ {n:'モルッカ（香料諸島）',lon:127,lat:1,g:'香',v:6,note:'丁子・ナツメグの島々。地球の裏側の線が決まらず、両国が争った。',zone:true},
+ {n:'マニラ',lon:121,lat:14,g:'中',v:4,note:'1571年、スペインの拠点に。メキシコとガレオン船で結ばれた。',zone:true},
+ {n:'マカオ',lon:113,lat:22,g:'絹',v:4,note:'中国の生糸・絹の取引拠点。'},
+ {n:'長崎（日本）',lon:130,lat:33,g:'銀',v:5,note:'1543年に種子島へ鉄砲が伝来し、1549年にザビエルが来日。日本の銀は世界をめぐった。日本は係争域にあった。',zone:true},
+ {n:'ペルナンブーコ（ブラジル）',lon:-35,lat:-8,g:'糖',v:3,note:'1500年、カブラルの艦隊がブラジルに到達。砂糖の大産地に。'},
+ {n:'バイーア（ブラジル）',lon:-39,lat:-13,g:'糖',v:3,note:'ブラジルボク（染料の木）と砂糖。'},
+ {n:'イスパニョーラ',lon:-70,lat:19,g:'糖',v:2,note:'1492年、コロンブスが到達した島。'},
+ {n:'ハバナ（キューバ）',lon:-82,lat:23,g:'中',v:2,note:'新大陸からの船団が集まる港。'},
+ {n:'ベラクルス（メキシコ）',lon:-96,lat:19,g:'銀',v:5,note:'1521年アステカ征服。メキシコの銀が積み出された。'},
+ {n:'アカプルコ',lon:-100,lat:17,g:'中',v:3,note:'太平洋側の港。マニラとガレオン船で結ばれた。'},
+ {n:'リマ（ペルー）',lon:-77,lat:-12,g:'銀',v:6,note:'1545年、ポトシ銀山が発見され、莫大な銀が流れ出した。'},
+ {n:'ラプラタ',lon:-58,lat:-35,g:'中',v:1,note:'「銀の川」と名づけられた大河の河口。'},
+ {n:'ニューファンドランド',lon:-53,lat:48,g:'魚',v:1,note:'タラの好漁場。線の東か西か、当時の人には判別が難しかった。'},
+ {n:'マゼラン海峡',lon:-70,lat:-53,g:'中',v:1,note:'1520年、マゼランが通過した大西洋と太平洋をつなぐ海峡。'}
+];
+for(const s of SITES){ s.i=tx(s.lon); s.j=ty(s.lat); land[s.j][s.i]=true; s.owner=null; s.known=[false,false]; }
+// make sure every site touches the sea
+for(const s of SITES){ if(!neighbors8(s.i,s.j).some(([i,j])=>isSea(i,j))){ const[i,j]=neighbors8(s.i,s.j).find(([i,j])=>j>=2&&j<ROWS-2)||[s.i+1,s.j]; land[j][wrapX(i)]=false; } }
+function neighbors8(i,j){ const r=[]; for(let dj=-1;dj<=1;dj++) for(let di=-1;di<=1;di++){ if(!di&&!dj) continue; const jj=j+dj; if(jj<0||jj>=ROWS) continue; r.push([wrapX(i+di),jj]); } return r; }
+
+/* ---------- state ---------- */
+const NAMES=['ポルトガル','スペイン'], COLORS=['#2f8a4a','#c0352a'];
+const ZONE=[120,150]; // 地球の裏側の係争域（経度）
+let line=-46.6; // デマルカシオン線（経度）
+let me=0, turn=0, year=1494, P=[], ships=[], selected=null, reach=null, zaragoza=null, over=false, logs=[];
+const END_YEAR=1580, BUILD=20, SHIP=40, MOVE=5;
+function sideOf(lon){ // 0 = Portugal side, 1 = Spain side, 2 = disputed
+  if(zaragoza==='sold'){ if(lon>=ZONE[0]&&lon<145) return 0; if(lon>=145||lon<line) return 1; return 0; }
+  if(lon>=ZONE[0]&&lon<=ZONE[1]) return 2; if(lon>line&&lon<ZONE[0]) return 0; return 1;
+}
+function homeTile(p){ return p===0?[33,10]:[34,11]; }
+function initGame(side){
+  me=side; turn=0; year=1494; over=false; logs=[]; zaragoza=null; selected=null; reach=null;
+  P=[0,1].map(i=>({gold:50,rep:3,known:Array.from({length:ROWS},()=>Array(COLS).fill(false)),lost:0,built:0}));
+  for(const s of SITES){ s.owner=null; s.known=[false,false]; s.illegal=false; }
+  ships=[];
+  for(let p=0;p<2;p++){ for(let k=0;k<2;k++){ const[i,j]=findSeaNear(...homeTile(p),k); ships.push({p,i,j,moved:false,id:Math.random()}); }
+    // known world: Europe, Mediterranean, NW Africa
+    for(let j=6;j<18;j++) for(let i=30;i<42;i++) P[p].known[j][i]=true; }
+  // Spain already knows the Caribbean (Columbus 1492), Portugal the Guinea coast
+  for(let j=13;j<16;j++) for(let i=19;i<27;i++) P[1].known[j][i]=true;
+  for(let j=14;j<20;j++) for(let i=30;i<38;i++) P[0].known[j][i]=true;
+  reveal();
+}
+function findSeaNear(i,j,skip=0){ for(let r=0;r<6;r++) for(let dj=-r;dj<=r;dj++) for(let di=-r;di<=r;di++){ const ii=wrapX(i+di),jj=j+dj; if(isSea(ii,jj)&&!ships.some(s=>s.i===ii&&s.j===jj)){ if(skip--<=0) return [ii,jj]; } } return [i,j]; }
+function reveal(){ for(const s of ships){ for(let dj=-2;dj<=2;dj++) for(let di=-2;di<=2;di++){ const j=s.j+dj; if(j<0||j>=ROWS) continue; P[s.p].known[j][wrapX(s.i+di)]=true; } }
+  for(const s of SITES) for(let p=0;p<2;p++) if(!s.known[p]&&P[p].known[s.j][s.i]){ s.known[p]=true; if(p===me){ log('<span class="h">発見</span>：'+s.n+'（'+s.g+'）— '+s.note); sfx.disc(); } } }
+function lonOf(i){ return -180+i*DEG+DEG/2; }
+function siteLon(s){ return s.lon; }
+
+/* ---------- movement ---------- */
+function bfs(sx,sy,range){ const dist=new Map(),key=(i,j)=>i+','+j; dist.set(key(sx,sy),0); const q=[[sx,sy]];
+  while(q.length){ const[i,j]=q.shift(), d=dist.get(key(i,j)); if(d>=range) continue; for(const[ni,nj] of neighbors8(i,j)){ if(!isSea(ni,nj)) continue; const k=key(ni,nj); if(dist.has(k)) continue; dist.set(k,d+1); q.push([ni,nj]); } }
+  return dist; }
+function pathTo(sx,sy,gx,gy){ // full BFS for AI
+  const prev=new Map(),key=(i,j)=>i+','+j; prev.set(key(sx,sy),null); const q=[[sx,sy]];
+  while(q.length){ const[i,j]=q.shift(); if(i===gx&&j===gy) break; for(const[ni,nj] of neighbors8(i,j)){ if(!isSea(ni,nj)) continue; const k=key(ni,nj); if(prev.has(k)) continue; prev.set(k,[i,j]); q.push([ni,nj]); } }
+  if(!prev.has(key(gx,gy))) return null; const path=[]; let cur=[gx,gy]; while(cur){ path.unshift(cur); cur=prev.get(key(cur[0],cur[1])); } return path; }
+function adjSites(s){ return SITES.filter(t=>neighbors8(t.i,t.j).some(([i,j])=>i===s.i&&j===s.j)); }
+
+/* ---------- player actions ---------- */
+function selectShip(s){ selected=s; reach=s.moved?null:bfs(s.i,s.j,MOVE); renderSide(); draw(); }
+function moveShip(s,i,j){ s.i=i; s.j=j; s.moved=true; sfx.sail(); reveal(); }
+function build(p,site){
+  const pl=P[p]; if(pl.gold<BUILD||site.owner!==null) return false;
+  pl.gold-=BUILD; site.owner=p; pl.built++; const side=sideOf(site.lon); site.illegal=side!==2&&side!==p;
+  if(site.illegal){ pl.rep--; if(p===me){ sfx.bad(); log('<span class="h">条約違反</span>：'+site.n+'は'+NAMES[1-p]+'の領分。教皇の信頼が下がった。'); } else log(NAMES[p]+'が <b>'+site.n+'</b> に商館を建てた（条約違反！）'); }
+  else { if(p===me) sfx.build(); log((p===me?'':NAMES[p]+'が ')+'<b>'+site.n+'</b> に商館を建てた'+(p===me?'（収入+'+site.v+'）':'')); }
+  return true;
+}
+function buyShip(p){ const pl=P[p]; if(pl.gold<SHIP) return false; if(ships.filter(s=>s.p===p).length>=6) return false; pl.gold-=SHIP; const[i,j]=findSeaNear(...homeTile(p)); ships.push({p,i,j,moved:true,id:Math.random()}); if(p===me) sfx.coin(); log((p===me?'':NAMES[p]+'が ')+'新しいキャラック船を建造した'); reveal(); return true; }
+function income(p){ let v=0; for(const s of SITES) if(s.owner===p) v+=s.v; if(P[p].rep<=0) v=Math.floor(v*.7); return v; }
+
+/* ---------- AI ---------- */
+function aiTurn(p){
+  const pl=P[p], mine=ships.filter(s=>s.p===p);
+  const taken=new Set();
+  for(const s of mine){
+    // build if adjacent
+    for(const t of adjSites(s)){ if(t.owner===null&&pl.gold>=BUILD){ const side=sideOf(t.lon); if(side===p||side===2||Math.random()<.15) build(p,t); } }
+    // choose target
+    let best=null,bd=1e9;
+    for(const t of SITES){ if(t.owner!==null||taken.has(t)) continue; const side=sideOf(t.lon); if(side!==p&&side!==2&&Math.random()>.08) continue;
+      const d=Math.min(Math.abs(t.i-s.i),COLS-Math.abs(t.i-s.i))+Math.abs(t.j-s.j); const score=d-t.v*3; if(score<bd){ bd=score; best=t; } }
+    if(!best) continue; taken.add(best);
+    const goal=neighbors8(best.i,best.j).filter(([i,j])=>isSea(i,j)).sort((a,b)=>(Math.abs(a[0]-s.i)+Math.abs(a[1]-s.j))-(Math.abs(b[0]-s.i)+Math.abs(b[1]-s.j)))[0];
+    if(!goal) continue; const path=pathTo(s.i,s.j,goal[0],goal[1]); if(!path) continue;
+    const step=path[Math.min(MOVE,path.length-1)]; if(!ships.some(o=>o!==s&&o.i===step[0]&&o.j===step[1])){ s.i=step[0]; s.j=step[1]; }
+    for(const t of adjSites(s)){ if(t.owner===null&&pl.gold>=BUILD){ const side=sideOf(t.lon); if(side===p||side===2) build(p,t); } }
+  }
+  if(pl.gold>=SHIP+BUILD&&mine.length<5) buyShip(p);
+  reveal();
+}
+
+/* ---------- turn flow ---------- */
+async function endTurn(){
+  if(over) return; $('endBtn').disabled=true; selected=null; reach=null;
+  aiTurn(1-me); draw(); await wait(300);
+  // income
+  for(let p=0;p<2;p++){ const v=income(p); P[p].gold+=v; }
+  log('<span class="h">収入</span>　'+NAMES[me]+' +'+income(me)+'　／　'+NAMES[1-me]+' +'+income(1-me));
+  // storms
+  for(const s of ships.slice()){ const far=Math.abs(lonOf(s.i))>40||s.j>18; if(far&&Math.random()<.03){ ships.splice(ships.indexOf(s),1); P[s.p].lost++; log((s.p===me?'<span class="h">遭難</span>：わが船が嵐に沈んだ……':NAMES[s.p]+'の船が嵐で沈んだ')); if(s.p===me) sfx.bad(); } }
+  // papal rulings
+  for(const st of SITES){ if(st.illegal&&st.owner!==null&&Math.random()<.14){ const o=st.owner; P[o].gold=Math.max(0,P[o].gold-15); log('<span class="h">教皇の裁定</span>：'+NAMES[o]+'の <b>'+st.n+'</b> の商館は条約違反として没収（罰金15）'); st.owner=null; st.illegal=false; if(o===me) sfx.bad(); } }
+  // Zaragoza conflict when unresolved
+  if(zaragoza==='kept'&&Math.random()<.18){ const zs=SITES.filter(s=>s.zone&&s.owner!==null); if(zs.length){ const t=zs[rnd(zs.length)]; log('<span class="h">衝突</span>：係争域の <b>'+t.n+'</b> で両国の船がぶつかり、商館が焼けた'); t.owner=null; sfx.bad(); } }
+  turn++; year=Math.min(END_YEAR,1494+turn*4);
+  for(const s of ships) s.moved=false;
+  draw(); renderSide();
+  await historyEvents();
+  if(year>=END_YEAR) return finale();
+  $('endBtn').disabled=false; renderSide();
+}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const DONE=new Set();
+async function historyEvents(){
+  const ev=(y,id,fn)=>{ if(year>=y&&!DONE.has(id)){ DONE.add(id); return fn(); } };
+  await ev(1498,'gama',()=>note('1498年 ─ インド航路','ヴァスコ・ダ・ガマの船団が、アフリカ南端を回ってインドのカリカットに到達した。<br>香辛料を求める航路が、海の上に開かれた。'));
+  await ev(1522,'magellan',()=>note('1522年 ─ 世界一周','マゼランの船団の生き残り18人が、西回りで世界を一周してスペインに帰りついた。<br>「地球の裏側では、線はどこにあるのか？」――新たな争いの種が生まれた。'));
+  await ev(1530,'zaragoza',zaragozaEvent);
+  await ev(1543,'tanegashima',()=>note('1543年 ─ 種子島','ポルトガル人を乗せた船が種子島に漂着し、日本に鉄砲が伝わった。<br>日本もまた、どちらの線の内側か あいまいな「係争域」にある。'));
+  await ev(1546,'potosi',()=>note('1545年 ─ ポトシ銀山','南米のポトシで巨大な銀山が見つかった。<br>新大陸の銀が、世界の経済を大きく動かしはじめる。'));
+}
+function note(t,h){ return new Promise(r=>{ sfx.bell(); openCard('<h2>'+t+'</h2><p>'+h+'</p><div class="btns"><button id="okB">つづける</button></div>'); $('okB').onclick=()=>{ closeCard(); r(); }; }); }
+function zaragozaEvent(){
+  return new Promise(r=>{ sfx.bell();
+    const body='<h2>1529年 ─ サラゴサ条約</h2><p>地球の裏側でデマルカシオン線がどこを通るのか、だれにも正確にはわからない。<br>当時は<b>経度を正しく測る方法がなかった</b>のだ。<br>香料諸島（モルッカ）をめぐる両国の争いに、決着をつける時が来た。</p>';
+    if(me===1){ openCard(body+'<p>スペイン王は、モルッカの権利をポルトガルに<b>35（35万ドゥカード）</b>で売りわたすこともできる。</p><div class="btns"><button class="es" id="zA">売却する（史実）<br><small>+35、係争域の西側はポルトガル領に</small></button><button class="es" id="zB">権利を守る<br><small>係争域は争いのまま（衝突あり）</small></button></div>');
+      $('zA').onclick=()=>{ P[1].gold+=35; P[0].gold=Math.max(0,P[0].gold-35); resolveZone(); closeCard(); r(); }; $('zB').onclick=()=>{ zaragoza='kept'; log('<span class="h">サラゴサ</span>：スペインは権利を手放さなかった。係争域で争いが続く'); closeCard(); r(); }; }
+    else { const cpuSell=Math.random()<.75; openCard(body+'<p>'+(cpuSell?'スペインは モルッカの権利を<b>35（35万ドゥカード）</b>で売ると言ってきた。':'スペインは 権利を譲らないつもりらしい……。')+'</p><div class="btns">'+(cpuSell?'<button class="pt" id="zA">買いとる（史実）<br><small>−35、係争域の西側はポルトガル領に</small></button><button class="pt" id="zB">断る<br><small>係争域は争いのまま（衝突あり）</small></button>':'<button class="pt" id="zB">やむをえない</button>')+'</div>');
+      if(cpuSell) $('zA').onclick=()=>{ if(P[0].gold<35){ log('資金が足りず、借金をして買いとった'); } P[0].gold-=35; P[1].gold+=35; resolveZone(); closeCard(); r(); };
+      $('zB').onclick=()=>{ zaragoza='kept'; log('<span class="h">サラゴサ</span>：話はまとまらず、係争域で争いが続く'); closeCard(); r(); }; }
+  });
+}
+function resolveZone(){ zaragoza='sold'; for(const s of SITES){ if(s.zone&&s.lon<145&&s.owner===1&&s.n.indexOf('マニラ')<0){ s.owner=0; } if(s.owner!==null){ const sd=sideOf(s.lon); s.illegal=sd!==2&&sd!==s.owner&&!(s.n.indexOf('マニラ')>=0); } }
+  log('<span class="h">サラゴサ条約</span>：モルッカの東、およそ東経145度に「裏側の線」が引かれた（ただしスペインはのちにフィリピンを領有した）'); sfx.coin(); }
+function wealth(p){ return P[p].gold+SITES.filter(s=>s.owner===p).reduce((a,s)=>a+s.v*6,0); }
+function finale(){
+  over=true; const a=wealth(me),b=wealth(1-me), win=a>b;
+  sfx.bell();
+  openCard('<h2>1580年 ─ 同君連合</h2><p>ポルトガル王家が途絶え、スペイン王フェリペ2世がポルトガル王位も継いだ。<br>二つの王冠が一人の王のもとに重なり、デマルカシオン線は しばらく意味を失う。</p>'+
+   '<h3 style="text-align:center">'+(win?NAMES[me]+'の王冠が より豊かだった！':a===b?'まったくの互角':NAMES[1-me]+'の王冠が より豊かだった……')+'</h3>'+
+   '<p style="text-align:center">'+NAMES[me]+'（あなた） <b>'+a+'</b>　対　'+NAMES[1-me]+' <b>'+b+'</b><br><span class="note">富＝所持金＋商館の価値（収入×6）</span></p>'+
+   '<p class="note">商館 '+SITES.filter(s=>s.owner===me).length+'　発見した産地 '+SITES.filter(s=>s.known[me]).length+'/'+SITES.length+'　遭難 '+P[me].lost+'隻　教皇の信頼 '+P[me].rep+'</p>'+
+   '<div class="btns"><button class="pt" id="rP">ポルトガルでもう一度</button><button class="es" id="rS">スペインでもう一度</button></div>');
+  $('rP').onclick=()=>{ closeCard(); startAs(0); }; $('rS').onclick=()=>{ closeCard(); startAs(1); };
+}
+
+/* ---------- start: treaty negotiation ---------- */
+function titleCard(){
+  openCard('<h2>デマルカシオン</h2><p>1494年、スペインとポルトガルは<b>トルデシリャス条約</b>を結び、大西洋の上に一本の線を引いた。<br>線の<b>西</b>で見つけた土地はスペインのもの、<b>東</b>はポルトガルのもの――世界を二つに分ける「<b>デマルカシオン（境界画定）</b>」である。</p><p>あなたはどちらの王に仕える？ 船を走らせて産地を見つけ、商館を建てて富を集めよう。<br>1580年、二つの王冠が一つになるとき、より豊かだったのはどちらか。</p><div class="btns"><button class="pt" id="sP">🟩 ポルトガルに仕える<br><small>アフリカ回りでインド・香料へ</small></button><button class="es" id="sS">🟥 スペインに仕える<br><small>新大陸の銀、太平洋の先へ</small></button></div>');
+  $('sP').onclick=()=>negotiate(0); $('sS').onclick=()=>negotiate(1);
+}
+function negotiate(side){
+  const opts=side===0?[['370レグア（史実）',-46.6,0,'線を西へ押しだし、ブラジルの海岸がポルトガル側に入る。'],['470レグア（強気）',-51,-1,'さらに西へ。南米の東端をもっと広く。教皇の信頼 −1']]:[['370レグア（史実）',-46.6,0,'ポルトガルの要求をのむ。'],['100レグア（強気）',-29.5,-1,'1493年の教皇勅書どおりの線を主張。ブラジルもスペイン側に。教皇の信頼 −1']];
+  openCard('<h2>トルデシリャスの交渉</h2><p>線を、カーボベルデ諸島の西 何レグアに引くか。<br><span class="note">（1レグア ≒ 約6km。線が西に寄るほどポルトガル側が広くなる）</span></p><div class="btns">'+opts.map((o,i)=>'<button class="'+(side?'es':'pt')+'" id="n'+i+'">'+o[0]+'<br><small>'+o[3]+'</small></button>').join('')+'</div>');
+  opts.forEach((o,i)=>$('n'+i).onclick=()=>{ line=o[1]; closeCard(); startAs(side,o[2]); });
+}
+function startAs(side,repDelta=0){ DONE.clear(); initGame(side); P[side].rep+=repDelta; $('endBtn').disabled=false; log('<span class="h">'+year+'年</span>　デマルカシオン線は 西経'+Math.abs(line).toFixed(1)+'度。あなたは '+NAMES[side]+' の航海長だ。'); renderSide(); draw(); }
+function openCard(h){ $('card').innerHTML=h; $('ov').hidden=false; }
+function closeCard(){ $('ov').hidden=true; }
+
+/* ---------- rendering ---------- */
+const cv=$('cv'),ctx=cv.getContext('2d'); const TW=15,MW=COLS*TW,MH=ROWS*TW; const DPR=Math.min(2,window.devicePixelRatio||1); cv.width=MW*DPR; cv.height=MH*DPR; ctx.setTransform(DPR,0,0,DPR,0,0);
+const xOfLon=lon=>(lon+180)/360*MW;
+let t0=performance.now();
+function draw(){
+  const now=(performance.now()-t0)/1000;
+  // sea
+  const g=ctx.createLinearGradient(0,0,0,MH); g.addColorStop(0,'#b8cfc0'); g.addColorStop(.5,'#c8dcc8'); g.addColorStop(1,'#b8cfc0'); ctx.fillStyle=g; ctx.fillRect(0,0,MW,MH);
+  // rhumb lines from compass roses
+  ctx.strokeStyle='rgba(120,90,50,.18)'; ctx.lineWidth=.8; for(const[cx,cy] of [[xOfLon(-35),MH*.42],[xOfLon(75),MH*.6]]) for(let k=0;k<16;k++){ const a=k/16*Math.PI*2; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+Math.cos(a)*900,cy+Math.sin(a)*900); ctx.stroke(); }
+  const K=P[me]?P[me].known:null;
+  // land
+  for(let j=0;j<ROWS;j++) for(let i=0;i<COLS;i++){ if(!land[j][i]) continue; const x=i*TW,y=j*TW; ctx.fillStyle=j>=ROWS-3?'#e8e4da':((i*7+j*3)%5?'#dcc79a':'#d6bf90'); ctx.fillRect(x,y,TW+.5,TW+.5);
+    // coast shading
+    ctx.fillStyle='rgba(110,80,40,.35)'; if(j>0&&!land[j-1][i]) ctx.fillRect(x,y,TW,2); if(j<ROWS-1&&!land[j+1][i]) ctx.fillRect(x,y+TW-2,TW,2); if(!land[j][wrapX(i-1)]) ctx.fillRect(x,y,2,TW); if(!land[j][wrapX(i+1)]) ctx.fillRect(x+TW-2,y,2,TW); }
+  // zone band & demarcation line
+  ctx.save(); ctx.beginPath(); const zx0=xOfLon(zaragoza==='sold'?144:ZONE[0]), zx1=xOfLon(zaragoza==='sold'?146:ZONE[1]); ctx.rect(zx0,0,zx1-zx0,MH); ctx.clip(); ctx.strokeStyle='rgba(160,60,40,.35)'; ctx.lineWidth=2; for(let k=-MH;k<MW;k+=10){ ctx.beginPath(); ctx.moveTo(k,0); ctx.lineTo(k+MH,MH); ctx.stroke(); } ctx.restore();
+  ctx.strokeStyle='#b0281e'; ctx.lineWidth=2.5; ctx.setLineDash([8,6]); const lx=xOfLon(line); ctx.beginPath(); ctx.moveTo(lx,0); ctx.lineTo(lx,MH); ctx.stroke(); ctx.setLineDash([]);
+  ctx.save(); ctx.translate(lx-6,MH*.18); ctx.rotate(-Math.PI/2); ctx.font='bold 13px "Hiragino Mincho ProN","Yu Mincho",serif'; ctx.fillStyle='#8a1e14'; ctx.textAlign='center'; ctx.fillText('デマルカシオン線',0,0); ctx.restore();
+  ctx.font='bold 12px serif'; ctx.fillStyle='rgba(30,90,50,.8)'; ctx.textAlign='left'; ctx.fillText('ポルトガルの領分 →',lx+8,MH-30); ctx.textAlign='right'; ctx.fillStyle='rgba(150,30,20,.8)'; ctx.fillText('← スペインの領分',lx-8,MH-30);
+  ctx.fillStyle='rgba(120,40,30,.85)'; ctx.textAlign='center'; ctx.fillText(zaragoza==='sold'?'サラゴサの線':'係争域',(zx0+zx1)/2,MH-30);
+  // fog
+  if(K){ for(let j=0;j<ROWS;j++) for(let i=0;i<COLS;i++) if(!K[j][i]){ ctx.fillStyle='rgba(52,38,22,.88)'; ctx.fillRect(i*TW,j*TW,TW+.5,TW+.5); } }
+  // reachable
+  if(reach){ ctx.fillStyle='rgba(255,230,140,.35)'; for(const k of reach.keys()){ const[i,j]=k.split(',').map(Number); ctx.fillRect(i*TW+1,j*TW+1,TW-2,TW-2); } }
+  // sites
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  for(const s of SITES){ if(!s.known[me]) continue; const x=s.i*TW+TW/2,y=s.j*TW+TW/2;
+    if(s.owner!==null){ ctx.strokeStyle='#3a2a14'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(x-3,y+7); ctx.lineTo(x-3,y-9); ctx.stroke(); ctx.fillStyle=COLORS[s.owner]; ctx.beginPath(); ctx.moveTo(x-3,y-9); ctx.lineTo(x+8,y-5); ctx.lineTo(x-3,y-1); ctx.fill(); if(s.illegal){ ctx.fillStyle='#ffde5a'; ctx.font='bold 10px sans-serif'; ctx.fillText('!',x+6,y+5); } }
+    else { ctx.fillStyle='#fff6dc'; ctx.beginPath(); ctx.arc(x,y,7,0,7); ctx.fill(); ctx.strokeStyle='#6a4a1a'; ctx.lineWidth=1.2; ctx.stroke(); ctx.fillStyle='#4a2a0a'; ctx.font='bold 9px "Hiragino Mincho ProN",serif'; ctx.fillText(s.g,x,y+.5); } }
+  // ships
+  for(const s of ships){ if(!K[s.j][s.i]&&s.p!==me) continue; const x=s.i*TW+TW/2,y=s.j*TW+TW/2+Math.sin(now*2+s.id*10)*1.2; ship(x,y,s.p,s===selected,s.p===me&&!s.moved); }
+  // compass rose
+  rose(xOfLon(-35),MH*.42,22);
+  ctx.textBaseline='alphabetic';
+}
+function ship(x,y,p,sel,ready){
+  if(sel){ ctx.strokeStyle='#ffde5a'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(x,y,11,0,7); ctx.stroke(); }
+  ctx.fillStyle='#5a3a1a'; ctx.beginPath(); ctx.moveTo(x-8,y+3); ctx.lineTo(x+8,y+3); ctx.lineTo(x+5,y+7); ctx.lineTo(x-5,y+7); ctx.fill();
+  ctx.fillStyle='#fbf6ea'; ctx.fillRect(x-5,y-8,10,10); ctx.strokeStyle='#3a2a14'; ctx.lineWidth=.8; ctx.strokeRect(x-5,y-8,10,10);
+  ctx.strokeStyle=p===0?'#c0352a':'#c0352a'; ctx.lineWidth=1.8; ctx.beginPath();
+  if(p===0){ ctx.moveTo(x,y-7); ctx.lineTo(x,y+1); ctx.moveTo(x-4,y-3); ctx.lineTo(x+4,y-3); } else { ctx.moveTo(x-4,y-7); ctx.lineTo(x+4,y+1); ctx.moveTo(x+4,y-7); ctx.lineTo(x-4,y+1); }
+  ctx.stroke(); ctx.fillStyle=COLORS[p]; ctx.beginPath(); ctx.moveTo(x,y-12); ctx.lineTo(x+6,y-10); ctx.lineTo(x,y-8); ctx.fill();
+  if(ready){ ctx.fillStyle='#ffde5a'; ctx.beginPath(); ctx.arc(x+8,y-9,2.2,0,7); ctx.fill(); }
+}
+function rose(x,y,r){ ctx.save(); ctx.translate(x,y); ctx.globalAlpha=.75; for(let k=0;k<8;k++){ ctx.rotate(Math.PI/4); ctx.fillStyle=k%2?'#c8a868':'#8a5a2a'; ctx.beginPath(); ctx.moveTo(0,-r*(k%2?.6:1)); ctx.lineTo(4,0); ctx.lineTo(-4,0); ctx.fill(); } ctx.fillStyle='#8a1e14'; ctx.font='bold 10px serif'; ctx.textAlign='center'; ctx.fillText('N',0,-r-4); ctx.restore(); }
+function loop(){ if(P.length) draw(); requestAnimationFrame(loop); }
+
+/* ---------- side panel ---------- */
+function renderSide(){
+  if(!P.length) return;
+  $('year').textContent=year+'年';
+  const box=(p)=>'<div>'+(p===0?'🟩':'🟥')+' <b>'+NAMES[p]+'</b>'+(p===me?'（あなた）':'')+'<br>資金 <b>'+P[p].gold+'</b>　収入 +'+income(p)+'<br>商館 '+SITES.filter(s=>s.owner===p).length+'　船 '+ships.filter(s=>s.p===p).length+'<br>教皇の信頼 '+'✝'.repeat(Math.max(0,P[p].rep))+(P[p].rep<=0?'<span style="color:#ff8a7a">破門の危機（収入−30%）</span>':'')+'</div>';
+  $('ptBox').innerHTML=box(0).replace(/^<div>|<\/div>$/g,''); $('esBox').innerHTML=box(1).replace(/^<div>|<\/div>$/g,'');
+  $('ptBox').classList.toggle('me',me===0); $('esBox').classList.toggle('me',me===1);
+  const acts=$('acts'); acts.innerHTML='';
+  const s=selected;
+  if(s){ const adj=adjSites(s).filter(t=>t.known[me]);
+    $('sel').innerHTML='<b>'+NAMES[s.p]+'の船</b>　'+(s.moved?'このターンは移動ずみ':'光るマスへ移動できる（5マス）')+(adj.length?'<br>近くの産地：'+adj.map(t=>t.n+'（'+t.g+'・収入'+t.v+'）'+(t.owner!==null?' ― '+NAMES[t.owner]+'の商館':'')).join('、'):'');
+    for(const t of adj){ if(t.owner!==null) continue; const side=sideOf(t.lon); const b=document.createElement('button'); b.textContent='🏰 '+t.n+' に商館（−'+BUILD+'）'+(side===2?'　係争域':side!==me?'　⚠️条約違反':''); b.disabled=P[me].gold<BUILD; b.onclick=()=>{ build(me,t); selectShip(s); }; acts.appendChild(b); }
+  } else $('sel').innerHTML='船をクリックして選ぶと、1ターンに5マスまで動かせる。黄色い点＝まだ動ける船。<br>産地の隣の海で「商館」を建てよう。';
+  const nb=document.createElement('button'); nb.textContent='⚓ '+(me===0?'リスボン':'セビーリャ')+'で船を造る（−'+SHIP+'）'; nb.disabled=P[me].gold<SHIP||ships.filter(x=>x.p===me).length>=6; nb.onclick=()=>{ buyShip(me); renderSide(); }; acts.appendChild(nb);
+  $('log').innerHTML=logs.slice(-40).map(l=>'<p>'+l+'</p>').join(''); $('log').scrollTop=1e9;
+}
+function log(h){ logs.push(h); const l=$('log'); if(l){ l.innerHTML=logs.slice(-40).map(x=>'<p>'+x+'</p>').join(''); l.scrollTop=1e9; } }
+
+/* ---------- input ---------- */
+cv.addEventListener('click',e=>{
+  if(over||!P.length) return; const r=cv.getBoundingClientRect(); const x=(e.clientX-r.left)*MW/r.width, y=(e.clientY-r.top)*MH/r.height; const i=Math.floor(x/TW), j=Math.floor(y/TW);
+  const sh=ships.find(s=>s.p===me&&s.i===i&&s.j===j);
+  if(sh){ selectShip(sh); return; }
+  if(selected&&reach&&reach.has(i+','+j)&&!ships.some(s=>s.i===i&&s.j===j)){ moveShip(selected,i,j); selectShip(selected); return; }
+  const st=SITES.find(s=>s.i===i&&s.j===j&&s.known[me]);
+  if(st){ $('sel').innerHTML='<b>'+st.n+'</b>（'+st.g+'・収入'+st.v+'）<br>'+st.note+'<br>'+(st.owner!==null?NAMES[st.owner]+'の商館'+(st.illegal?'（条約違反）':''):'未開拓')+'　／　'+['ポルトガルの領分','スペインの領分','係争域'][sideOf(st.lon)]; return; }
+  selected=null; reach=null; renderSide();
+});
+$('endBtn').onclick=endTurn;
+$('helpBtn').onclick=()=>{ openCard('<h2>遊び方</h2><p>・自分の船をクリック → 光ったマスをクリックで移動（1ターン5マス）。<br>・産地（漢字の丸）の隣の海に船がいると、「商館を建てる」ボタンが出る（−20）。商館は毎ターン収入を生む。<br>・リスボン／セビーリャで新しい船を造れる（−40）。船は嵐で沈むこともある。<br>・<b>デマルカシオン線</b>の向こう側（相手の領分）に建てると条約違反。教皇の信頼が下がり、毎ターン没収されるおそれがある。信頼が0になると収入−30%。<br>・地球の裏側の<b>係争域</b>（モルッカ・マニラ・日本）は、サラゴサ条約までは どちらも建ててよい。<br>・ターン終了で4年すすむ。1580年に、所持金＋商館の価値で勝敗が決まる。</p><div class="btns"><button id="okB">閉じる</button></div>'); $('okB').onclick=closeCard; };
+$('muteBtn').onclick=()=>{ muted=!muted; $('muteBtn').textContent='音：'+(muted?'オフ':'オン'); };
+titleCard(); loop();
+</script>
+
+</body></html>

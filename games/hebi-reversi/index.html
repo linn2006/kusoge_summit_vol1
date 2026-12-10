@@ -1,0 +1,371 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>へびリバーシ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: one-screen app. Score bar with timer in the middle, square board below, D-pad on touch devices. Single-theme: an arcade cabinet, felt board under a dark navy bezel. */
+:root{
+  --bezel:#0e1226;
+  --panel:#171d3a;
+  --edge:#2d3768;
+  --text:#eef1ff;
+  --muted:#a3abd6;
+  --gold:#ffcf4a;
+  --cpu:#ff6b6b;
+  --font-display:"DotGothic16","Osaka-Mono",monospace;
+  --font-body:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--bezel);color:var(--text);font-family:var(--font-body);overflow:hidden}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.app{height:100%;max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:10px;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top h1{margin:0;font-family:var(--font-display);font-weight:400;font-size:26px;line-height:1;letter-spacing:.04em}
+.tools{display:flex;gap:6px}
+.iconbtn{appearance:none;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:8px;height:36px;padding:0 12px;font:500 13px var(--font-body);cursor:pointer}
+.bar{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}
+.pl{display:flex;align-items:center;gap:10px;background:var(--panel);border:2px solid var(--edge);border-radius:12px;padding:8px 12px;min-width:0}
+.pl.r{flex-direction:row-reverse;text-align:right}
+.pl.me{border-color:var(--gold)}
+.pl.cpu{border-color:var(--cpu)}
+.chip{width:28px;height:28px;border-radius:50%;flex:0 0 auto}
+.chip.b{background:radial-gradient(circle at 35% 30%,#5a5a5a,#111 62%)}
+.chip.w{background:radial-gradient(circle at 35% 30%,#fff,#d4cec2 70%)}
+.pi{display:flex;flex-direction:column;min-width:0}
+.pn{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc{font-family:var(--font-display);font-size:28px;line-height:1.05;font-variant-numeric:tabular-nums}
+.timer{font-family:var(--font-display);font-size:28px;text-align:center;font-variant-numeric:tabular-nums;min-width:3ch}
+.timer small{display:block;font-family:var(--font-body);font-size:10px;color:var(--muted)}
+.timer.low{color:var(--cpu)}
+.stage{position:relative;flex:1;min-height:0;container-type:size;display:grid;place-items:center}
+canvas#board{display:block;width:min(100cqw,100cqh);height:min(100cqw,100cqh);touch-action:none;border-radius:10px;box-shadow:0 0 0 3px var(--edge),0 16px 40px rgba(0,0,0,.5)}
+.status{min-height:40px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:8px 14px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;line-height:1.5}
+.status b{color:var(--gold)}
+.pad{display:none;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,48px);gap:6px;justify-content:center}
+.pad button{appearance:none;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:10px;font:800 18px var(--font-body);touch-action:none;user-select:none;-webkit-user-select:none}
+.pad button:active{background:var(--edge)}
+.pad .u{grid-column:2;grid-row:1}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .rr{grid-column:3;grid-row:2}
+@media (pointer:coarse){.pad{display:grid}}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;padding:12px;background:rgba(8,10,24,.75);backdrop-filter:blur(3px);z-index:5}
+.card{width:100%;max-width:440px;background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.eyebrow{margin:0;font-family:var(--font-display);font-size:13px;letter-spacing:.2em;color:var(--gold)}
+.card h2{margin:0;font-family:var(--font-display);font-weight:400;font-size:40px;line-height:1.1}
+.lede{margin:0;line-height:1.75}
+.rules{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:5px;line-height:1.6;color:var(--muted);font-size:13px}
+.rules b{color:var(--text)}
+.opt{display:flex;flex-direction:column;gap:6px}
+.opt .lbl{font-size:12px;color:var(--muted)}
+.seg{display:flex;gap:6px}
+.seg button{appearance:none;flex:1;border:1px solid var(--edge);background:var(--bezel);color:var(--text);border-radius:8px;padding:8px 6px;font:500 13px var(--font-body);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#221a05}
+.btn{appearance:none;border:0;border-radius:999px;background:var(--gold);color:#221a05;font:800 16px var(--font-body);padding:12px 26px;cursor:pointer;align-self:flex-start}
+.small{margin:0;font-size:12px;color:var(--muted);line-height:1.7}
+.final{display:flex;align-items:center;justify-content:center;gap:16px;font-family:var(--font-display);font-size:34px;font-variant-numeric:tabular-nums}
+.final span{display:flex;align-items:center;gap:8px}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (max-width:520px){.top h1{font-size:21px}.pc,.timer{font-size:22px}.chip{width:22px;height:22px}.pl{padding:6px 8px;gap:6px}.card h2{font-size:32px}}
+@media (prefers-reduced-motion:reduce){.overlay{backdrop-filter:none}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <h1>へびリバーシ</h1>
+    <div class="tools"><button class="iconbtn" id="muteBtn">音：オン</button><button class="iconbtn" id="pauseBtn" aria-label="一時停止">II</button></div>
+  </header>
+  <div class="bar">
+    <div class="pl me"><span class="chip b"></span><div class="pi"><span class="pn" id="n0">あなた（黒）</span><span class="pc" id="c0">0</span></div></div>
+    <div class="timer" id="timer">90<small>びょう</small></div>
+    <div class="pl r cpu"><span class="chip w"></span><div class="pi"><span class="pn" id="n1">CPU（白）</span><span class="pc" id="c1">0</span></div></div>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="board" aria-label="へびリバーシの盤面"></canvas>
+    <div class="overlay" id="overlay">
+      <section class="card" id="ovTitle">
+        <p class="eyebrow">SNAKE × REVERSI</p>
+        <h2>へびリバーシ</h2>
+        <p class="lede">へびが通ったマスには自分の石が置かれる。頭の位置から、たて・よこ・ななめに相手の石をはさむとまとめて返せます。</p>
+        <ul class="rules">
+          <li>へびは止まらない。<b>壁・自分の体・相手の体</b>にぶつかるとアウト。</li>
+          <li>アウトになると、<b>体の下の石が相手の色に崩れる</b>。少しして復活する。</li>
+          <li>りんごを食べると体が2マス伸びる。長い体は相手の通り道をふさげるけど、自分もぶつかりやすくなる。</li>
+          <li>90秒たったら終わり。<b>盤面の石が多いほうが勝ち</b>。</li>
+        </ul>
+        <div class="opt"><span class="lbl">対戦相手</span><div class="seg" id="modeSeg"><button data-v="cpu" aria-pressed="true">CPU</button><button data-v="pvp" aria-pressed="false">2人（キーボード）</button></div></div>
+        <div class="opt"><span class="lbl">はやさ</span><div class="seg" id="spdSeg"><button data-v="0" aria-pressed="false">ゆっくり</button><button data-v="1" aria-pressed="true">ふつう</button><button data-v="2" aria-pressed="false">はやい</button></div></div>
+        <button class="btn" id="startBtn">スタート</button>
+        <p class="small">操作：矢印キー・WASD／スマホは盤面をスワイプか下のボタン<br>2人対戦：黒は WASD、白は矢印キー</p>
+      </section>
+      <section class="card" id="ovPause" hidden><p class="eyebrow">PAUSE</p><h2>一時停止中</h2><button class="btn" id="resumeBtn">つづける</button></section>
+      <section class="card" id="ovEnd" hidden>
+        <p class="eyebrow">TIME UP</p>
+        <h2 id="endTitle">あなたの勝ち！</h2>
+        <div class="final"><span><i class="chip b"></i><b id="f0">0</b></span><span style="color:var(--muted)">–</span><span><b id="f1">0</b><i class="chip w"></i></span></div>
+        <p class="lede" id="endText"></p>
+        <button class="btn" id="againBtn">もう一回</button>
+      </section>
+    </div>
+  </div>
+  <div class="status" id="status" aria-live="polite">相手の石をはさんで、盤面を自分の色にしよう</div>
+  <div class="pad" aria-label="方向ボタン"><button class="u" data-d="0" aria-label="上">▲</button><button class="l" data-d="3" aria-label="左">◀</button><button class="d" data-d="2" aria-label="下">▼</button><button class="rr" data-d="1" aria-label="右">▶</button></div>
+</div>
+
+<script>
+(()=>{
+const N=16, TIME=90;
+const DR=[-1,0,1,0], DC=[0,1,0,-1];
+const D8=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+const $=id=>document.getElementById(id);
+const canvas=$('board'), ctx=canvas.getContext('2d'), stage=$('stage');
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let board=new Int8Array(N*N).fill(-1), flipT=new Float32Array(N*N).fill(-9), flipFrom=new Int8Array(N*N).fill(-1);
+let snakes=[], apples=[], floats=[], state='title', mode='cpu', spdLv=1, timeLeft=TIME, acc=0, now=0, stepK=0;
+const NAMES=()=>mode==='cpu'?['あなた','CPU']:['黒','白'];
+const tickSec=()=>[0.17,0.13,0.095][spdLv];
+
+/* ---------- audio ---------- */
+let actx=null, muted=false;
+function initAudio(){ if(actx) return; try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+function tone(f,d,type,v,when){ if(!actx||muted) return; try{ const t=actx.currentTime+(when||0), o=actx.createOscillator(), g=actx.createGain(); o.type=type||'square'; o.frequency.setValueAtTime(f,t); g.gain.setValueAtTime(v||0.05,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+d+0.02);}catch(e){} }
+const sfx={
+  cap:n=>{ for(let i=0;i<Math.min(n,6);i++) tone(600+i*90,0.06,'square',0.04,i*0.04); },
+  apple:()=>{ tone(880,0.07,'triangle',0.09); tone(1320,0.1,'triangle',0.07,0.06); },
+  crash:()=>{ tone(160,0.3,'sawtooth',0.07); tone(80,0.35,'square',0.05,0.05); },
+  end:()=>[523,659,784,1046].forEach((f,i)=>tone(f,0.22,'triangle',0.09,i*0.11))
+};
+
+/* ---------- setup ---------- */
+function makeSnake(color,r,c,dir){
+  const body=[]; for(let i=0;i<3;i++) body.push({r:r-DR[dir]*i,c:c-DC[dir]*i});
+  return {color,body,dir,queue:[],len:3,alive:true,respawn:0,crashes:0,caps:0};
+}
+function reset(){
+  board.fill(-1); flipT.fill(-9);
+  snakes=[makeSnake(0,12,3,1),makeSnake(1,3,12,3)];
+  for(const s of snakes) for(const b of s.body) board[b.r*N+b.c]=s.color;
+  apples=[]; floats=[]; timeLeft=TIME; acc=0;
+  spawnApple(); spawnApple();
+}
+function occupied(r,c){ for(const s of snakes) if(s.alive) for(const b of s.body) if(b.r===r&&b.c===c) return true; return false; }
+function spawnApple(){
+  for(let k=0;k<200;k++){ const r=Math.random()*N|0, c=Math.random()*N|0; if(!occupied(r,c)&&!apples.some(a=>a.r===r&&a.c===c)){ apples.push({r,c,t:now}); return; } }
+}
+
+/* ---------- rules ---------- */
+function capturesAt(r,c,p){
+  const out=[];
+  for(const [dr,dc] of D8){
+    const line=[]; let rr=r+dr, cc=c+dc;
+    while(rr>=0&&rr<N&&cc>=0&&cc<N&&board[rr*N+cc]===1-p){ line.push(rr*N+cc); rr+=dr; cc+=dc; }
+    if(line.length&&rr>=0&&rr<N&&cc>=0&&cc<N&&board[rr*N+cc]===p) out.push(...line);
+  }
+  return out;
+}
+function setStone(i,p,delay){ if(board[i]===p) return; flipFrom[i]=board[i]; board[i]=p; flipT[i]=now+(delay||0); }
+function blocked(r,c,self){
+  if(r<0||r>=N||c<0||c>=N) return true;
+  for(const s of snakes){ if(!s.alive) continue; const L=s.body.length;
+    for(let i=0;i<L;i++){ const b=s.body[i]; if(b.r===r&&b.c===c){ if(s===self&&i===L-1&&s.body.length>=s.len) continue; return true; } } }
+  return false;
+}
+function crash(s,why){
+  s.alive=false; s.respawn=1.6; s.crashes++; sfx.crash();
+  let lost=0;
+  s.body.forEach((b,k)=>{ const i=b.r*N+b.c; if(board[i]===s.color){ setStone(i,1-s.color,k*0.03); lost++; } });
+  floats.push({text:'アウト！ -'+lost,r:s.body[0].r,c:s.body[0].c,t:now,color:'#ff8a8a'});
+  say('<b>'+NAMES()[s.color]+'</b>が'+why+'にぶつかった。体の下の石 '+lost+'個が崩れた');
+}
+function respawn(s){
+  let best=null, bv=-1;
+  for(let k=0;k<60;k++){
+    const r=2+Math.random()*(N-4)|0, c=2+Math.random()*(N-4)|0, dir=Math.random()*4|0;
+    let ok=true; for(let i=0;i<4;i++){ const rr=r+DR[dir]*i, cc=c+DC[dir]*i; if(blocked(rr,cc,null)) ok=false; }
+    for(let i=1;i<3;i++){ if(blocked(r-DR[dir]*i,c-DC[dir]*i,null)) ok=false; }
+    if(!ok) continue;
+    const o=snakes[1-s.color]; const d=o.alive?Math.abs(o.body[0].r-r)+Math.abs(o.body[0].c-c):10;
+    if(d>bv){ bv=d; best={r,c,dir}; }
+  }
+  if(!best){ s.respawn=0.5; return; }
+  const ns=makeSnake(s.color,best.r,best.c,best.dir); ns.crashes=s.crashes; ns.caps=s.caps;
+  Object.assign(s,ns);
+  for(const b of s.body) setStone(b.r*N+b.c,s.color);
+}
+function step(){
+  stepK++;
+  for(const s of snakes){ if(s.alive&&s.queue.length){ const d=s.queue.shift(); if((d+2)%4!==s.dir) s.dir=d; } }
+  if(mode==='cpu'&&snakes[1].alive) cpuSteer(snakes[1]);
+  const heads=snakes.map(s=>s.alive?{r:s.body[0].r+DR[s.dir],c:s.body[0].c+DC[s.dir]}:null);
+  const dead=[false,false];
+  snakes.forEach((s,k)=>{ if(!s.alive) return; const h=heads[k]; if(h.r<0||h.r>=N||h.c<0||h.c>=N){ dead[k]='壁'; return; } if(blocked(h.r,h.c,s)) dead[k]=snakes[1-k].body.some(b=>b.r===h.r&&b.c===h.c)&&snakes[1-k].alive?'相手の体':'自分の体'; });
+  if(heads[0]&&heads[1]&&heads[0].r===heads[1].r&&heads[0].c===heads[1].c){ dead[0]=dead[0]||'相手の頭'; dead[1]=dead[1]||'相手の頭'; }
+  snakes.forEach((s,k)=>{ if(dead[k]) crash(s,dead[k]); });
+  snakes.forEach((s,k)=>{
+    if(!s.alive||dead[k]) return;
+    const h=heads[k]; s.body.unshift(h); while(s.body.length>s.len) s.body.pop();
+    const i=h.r*N+h.c;
+    setStone(i,s.color);
+    const caps=capturesAt(h.r,h.c,s.color);
+    caps.forEach((j,n)=>setStone(j,s.color,0.03*n));
+    if(caps.length){ s.caps+=caps.length; sfx.cap(caps.length); floats.push({text:'+'+caps.length,r:h.r,c:h.c,t:now,color:s.color?'#ffffff':'#ffcf4a'}); if(caps.length>=4) say('<b>'+NAMES()[s.color]+'</b>が '+caps.length+'個まとめて返した！'); }
+    const a=apples.findIndex(a=>a.r===h.r&&a.c===h.c);
+    if(a>=0){ apples.splice(a,1); s.len+=2; sfx.apple(); spawnApple(); }
+  });
+  hud();
+}
+
+/* ---------- CPU ---------- */
+function flood(sr,sc,self,cap){
+  const seen=new Uint8Array(N*N), q=[[sr,sc]]; seen[sr*N+sc]=1; let n=0;
+  while(q.length&&n<cap){ const [r,c]=q.shift(); n++;
+    for(let d=0;d<4;d++){ const rr=r+DR[d], cc=c+DC[d]; if(rr<0||rr>=N||cc<0||cc>=N||seen[rr*N+cc]) continue; seen[rr*N+cc]=1; if(blocked(rr,cc,self)) continue; q.push([rr,cc]); } }
+  return n;
+}
+function cpuSteer(s){
+  const h=s.body[0]; let best=s.dir, bv=-1e9;
+  const sense=[0.65,0.85,1][spdLv];
+  for(let d=0;d<4;d++){
+    if((d+2)%4===s.dir) continue;
+    const r=h.r+DR[d], c=h.c+DC[d];
+    if(blocked(r,c,s)) continue;
+    const o=snakes[0];
+    let v=Math.min(flood(r,c,s,80),60)*1.2;
+    if(o.alive){ const oh={r:o.body[0].r+DR[o.dir],c:o.body[0].c+DC[o.dir]}; if(oh.r===r&&oh.c===c) v-=60; }
+    v+=capturesAt(r,c,s.color).length*5*sense;
+    if(board[r*N+c]!==s.color) v+=2;
+    let ad=99; for(const a of apples) ad=Math.min(ad,Math.abs(a.r-r)+Math.abs(a.c-c)); v-=ad*0.35;
+    v+=Math.random()*3;
+    if(Math.random()<[0.1,0.04,0.015][spdLv]) v+=Math.random()*40;
+    if(d===s.dir) v+=0.5;
+    if(v>bv){ bv=v; best=d; }
+  }
+  s.dir=best;
+}
+
+/* ---------- update ---------- */
+function update(dt){
+  timeLeft-=dt; if(timeLeft<=0){ timeLeft=0; finish(); return; }
+  acc+=dt;
+  while(acc>=tickSec()){ acc-=tickSec(); step(); if(state!=='play') return; }
+  for(const s of snakes){ if(!s.alive){ s.respawn-=dt; if(s.respawn<=0){ respawn(s); } } }
+  floats=floats.filter(f=>now-f.t<1);
+  const t=$('timer'); t.firstChild.nodeValue=String(Math.ceil(timeLeft)); t.classList.toggle('low',timeLeft<=10);
+}
+
+/* ---------- draw ---------- */
+let S=500, dpr=1, cs=30;
+function fit(){ const r=canvas.getBoundingClientRect(); S=Math.max(200,r.width); dpr=Math.min(2,window.devicePixelRatio||1); canvas.width=Math.round(S*dpr); canvas.height=Math.round(S*dpr); cs=S/N; }
+new ResizeObserver(fit).observe(stage); fit();
+function disc(x,y,p,sx,R){
+  ctx.save(); ctx.translate(x,y); ctx.scale(Math.max(0.05,sx),1);
+  const g=ctx.createRadialGradient(-R*0.35,-R*0.4,R*0.1,0,0,R);
+  if(p===0){ g.addColorStop(0,'#5e5e5e'); g.addColorStop(0.65,'#141414'); g.addColorStop(1,'#050505'); } else { g.addColorStop(0,'#ffffff'); g.addColorStop(0.7,'#e4ddcf'); g.addColorStop(1,'#b9b1a1'); }
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,R,0,Math.PI*2); ctx.fill(); ctx.restore();
+}
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle='#1d7a4c'; ctx.fillRect(0,0,S,S);
+  ctx.fillStyle='#1a7046'; for(let r=0;r<N;r++) for(let c=0;c<N;c++) if((r+c)%2) ctx.fillRect(c*cs,r*cs,cs,cs);
+  ctx.strokeStyle='rgba(0,0,0,0.22)'; ctx.lineWidth=1; ctx.beginPath(); for(let k=1;k<N;k++){ ctx.moveTo(k*cs,0); ctx.lineTo(k*cs,S); ctx.moveTo(0,k*cs); ctx.lineTo(S,k*cs); } ctx.stroke();
+  // stones
+  for(let i=0;i<N*N;i++){
+    if(board[i]<0&&!(now-flipT[i]<0.25)) continue;
+    const r=Math.floor(i/N), c=i%N; let p=board[i], sx=1;
+    const k=(now-flipT[i])/0.25;
+    if(k<0){ p=flipFrom[i]; } else if(k<1){ sx=Math.abs(Math.cos(k*Math.PI)); if(k<0.5) p=flipFrom[i]; if(p<0){ p=board[i]; sx=Math.min(1,k*2); } }
+    if(p<0) continue;
+    disc((c+0.5)*cs,(r+0.5)*cs,p,sx,cs*0.38);
+  }
+  // apples
+  for(const a of apples){ const x=(a.c+0.5)*cs, y=(a.r+0.5)*cs, R=cs*0.3*(1+0.06*Math.sin(now*6));
+    ctx.fillStyle='#e8343a'; ctx.beginPath(); ctx.arc(x,y+1,R,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.arc(x-R*0.35,y-R*0.3,R*0.25,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#4caf50'; ctx.beginPath(); ctx.ellipse(x+R*0.3,y-R*1.05,R*0.4,R*0.18,-0.5,0,Math.PI*2); ctx.fill(); }
+  // snakes
+  const prog=state==='play'?Math.min(1,acc/tickSec()):1;
+  snakes.forEach(s=>{
+    const col=s.color===0?'#ffcf4a':'#ff6b6b';
+    if(!s.alive){ if(Math.floor(now*8)%2) return; }
+    ctx.strokeStyle=col; ctx.lineWidth=cs*0.16; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.globalAlpha=s.alive?0.95:0.4;
+    ctx.beginPath(); s.body.forEach((b,i)=>{ const x=(b.c+0.5)*cs, y=(b.r+0.5)*cs; if(i) ctx.lineTo(x,y); else ctx.moveTo(x,y); }); ctx.stroke();
+    s.body.forEach((b,i)=>{ if(!i) return; ctx.strokeStyle=col; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc((b.c+0.5)*cs,(b.r+0.5)*cs,cs*0.42,0,Math.PI*2); ctx.stroke(); });
+    const h=s.body[0], hx=(h.c+0.5)*cs, hy=(h.r+0.5)*cs;
+    ctx.fillStyle=col; ctx.beginPath(); ctx.arc(hx,hy,cs*0.46,0,Math.PI*2); ctx.fill();
+    disc(hx,hy,s.color,1,cs*0.34);
+    const ex=DC[s.dir], ey=DR[s.dir], px=-ey, py=ex;
+    for(const side of [-1,1]){ const x=hx+ex*cs*0.14+px*side*cs*0.15, y=hy+ey*cs*0.14+py*side*cs*0.15;
+      ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(x,y,cs*0.1,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#111'; ctx.beginPath(); ctx.arc(x+ex*cs*0.035,y+ey*cs*0.035,cs*0.05,0,Math.PI*2); ctx.fill(); }
+    if(s.alive){ ctx.strokeStyle='#e8343a'; ctx.lineWidth=2; const tx=hx+ex*cs*0.5, ty=hy+ey*cs*0.5; ctx.beginPath(); ctx.moveTo(tx,ty); ctx.lineTo(tx+ex*cs*0.18*(0.5+0.5*Math.sin(now*20)),ty+ey*cs*0.18*(0.5+0.5*Math.sin(now*20))); ctx.stroke(); }
+    ctx.globalAlpha=1;
+  });
+  for(const f of floats){ const k=(now-f.t); ctx.globalAlpha=Math.max(0,1-k); ctx.font='400 '+(cs*0.8)+'px "DotGothic16",monospace'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineWidth=4; ctx.strokeStyle='rgba(10,14,30,0.85)'; const x=Math.min(S-cs*1.5,Math.max(cs*1.5,(f.c+0.5)*cs)), y=(f.r+0.5)*cs-cs*0.8-k*cs; ctx.strokeText(f.text,x,y); ctx.fillStyle=f.color; ctx.fillText(f.text,x,y); }
+  ctx.globalAlpha=1;
+  if(state==='ready'){ ctx.fillStyle='rgba(10,14,30,0.5)'; ctx.fillRect(0,S/2-cs*1.6,S,cs*3.2); ctx.font='400 '+(cs*2)+'px "DotGothic16",monospace'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#fff'; ctx.fillText(readyT>0.4?String(Math.ceil(readyT-0.4)):'GO!',S/2,S/2); }
+}
+
+/* ---------- HUD & flow ---------- */
+function hud(){ let a=0,b=0; for(let i=0;i<N*N;i++){ if(board[i]===0) a++; else if(board[i]===1) b++; } $('c0').textContent=a; $('c1').textContent=b; $('n0').textContent=NAMES()[0]+'（黒）'; $('n1').textContent=NAMES()[1]+'（白）'; return [a,b]; }
+let sayT=null; function say(h){ $('status').innerHTML=h; clearTimeout(sayT); sayT=setTimeout(()=>{ if(state==='play') $('status').innerHTML='相手の石をはさんで、盤面を自分の色にしよう'; },2600); }
+function showOverlay(id){ ['ovTitle','ovPause','ovEnd'].forEach(k=>$(k).hidden=k!==id); $('overlay').hidden=!id; }
+let readyT=0;
+function start(){ reset(); state='ready'; readyT=2.4; showOverlay(null); hud(); say('3秒後にスタート。<b>黒</b>は左下、<b>白</b>は右上から'); if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }
+function finish(){
+  state='over'; sfx.end(); const [a,b]=hud(); $('f0').textContent=a; $('f1').textContent=b;
+  const n=NAMES();
+  $('endTitle').textContent=a===b?'引き分け':mode==='cpu'?(a>b?'あなたの勝ち！':'CPUの勝ち'):(a>b?'黒':'白')+'の勝ち！';
+  $('endText').textContent='はさんで返した石　黒 '+snakes[0].caps+'・白 '+snakes[1].caps+'。アウト　黒 '+snakes[0].crashes+'回・白 '+snakes[1].crashes+'回。';
+  showOverlay('ovEnd');
+}
+let prevState='play';
+function pause(){ if(state==='play'||state==='ready'){ prevState=state; state='pause'; showOverlay('ovPause'); } }
+function resume(){ if(state==='pause'){ state=prevState; showOverlay(null); } }
+
+/* ---------- input ---------- */
+function turn(k,d){ const s=snakes[k]; if(!s||!s.alive) return; const lastD=s.queue.length?s.queue[s.queue.length-1]:s.dir; if(d===lastD||(d+2)%4===lastD) return; if(s.queue.length<3) s.queue.push(d); }
+const K1={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3}, K2={w:0,d:1,s:2,a:3,W:0,D:1,S:2,A:3};
+addEventListener('keydown',e=>{
+  initAudio(); const k=e.key;
+  if(k in K1||k===' ') e.preventDefault();
+  if(state==='title'||state==='over'){ if(k==='Enter') start(); return; }
+  if(k==='p'||k==='P'||k==='Escape'){ state==='pause'?resume():pause(); return; }
+  if(state!=='play'&&state!=='ready') return;
+  if(mode==='pvp'){ if(k in K2) turn(0,K2[k]); else if(k in K1) turn(1,K1[k]); }
+  else { if(k in K1) turn(0,K1[k]); else if(k in K2) turn(0,K2[k]); }
+});
+let sw=null;
+canvas.addEventListener('pointerdown',e=>{ initAudio(); sw={x:e.clientX,y:e.clientY}; try{canvas.setPointerCapture(e.pointerId);}catch(_){} });
+canvas.addEventListener('pointermove',e=>{ if(!sw) return; const dx=e.clientX-sw.x, dy=e.clientY-sw.y; if(Math.hypot(dx,dy)>22){ turn(0,Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0)); sw={x:e.clientX,y:e.clientY}; } });
+canvas.addEventListener('pointerup',()=>{ sw=null; }); canvas.addEventListener('pointercancel',()=>{ sw=null; });
+document.querySelectorAll('.pad button').forEach(b=>b.addEventListener('pointerdown',e=>{ e.preventDefault(); initAudio(); turn(0,+b.dataset.d); }));
+function segInit(id,fn){ const seg=$(id); seg.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); fn(b.dataset.v); })); }
+segInit('modeSeg',v=>{ mode=v; hud(); });
+segInit('spdSeg',v=>{ spdLv=+v; });
+$('startBtn').addEventListener('click',()=>{ initAudio(); start(); });
+$('againBtn').addEventListener('click',()=>showOverlay('ovTitle'));
+$('resumeBtn').addEventListener('click',resume);
+$('pauseBtn').addEventListener('click',()=>{ state==='pause'?resume():pause(); });
+$('muteBtn').addEventListener('click',()=>{ muted=!muted; $('muteBtn').textContent=muted?'音：オフ':'音：オン'; });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) pause(); });
+
+/* ---------- boot: a sample board behind the title ---------- */
+reset();
+for(let k=0;k<70;k++){ const r=Math.random()*N|0, c=Math.random()*N|0; board[r*N+c]=(r+c<N)?0:1; }
+snakes[0].body=[{r:9,c:6},{r:9,c:5},{r:10,c:5},{r:11,c:5},{r:11,c:4}]; snakes[0].dir=1;
+snakes[1].body=[{r:5,c:9},{r:5,c:10},{r:4,c:10},{r:3,c:10}]; snakes[1].dir=3;
+hud();
+let last=performance.now();
+function frame(ts){
+  const dt=Math.min(0.05,Math.max(0,(ts-last)/1000)); last=ts; now+=dt;
+  if(state==='ready'){ readyT-=dt; if(readyT<=0){ state='play'; acc=0; } }
+  else if(state==='play') update(dt);
+  draw(); requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

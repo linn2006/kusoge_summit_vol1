@@ -1,0 +1,367 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>はさみ崩し</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=M+PLUS+1p:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: one-screen app. Score strip on top, tall playfield canvas centered, status line below. Single-theme: a neon cabinet, green felt playfield inside a deep violet frame. */
+:root{
+  --frame:#120c24;
+  --panel:#1d1538;
+  --edge:#3b2f6b;
+  --text:#f2efff;
+  --muted:#a99fd0;
+  --cyan:#5ef2e6;
+  --warn:#ff5d73;
+  --font-display:"Orbitron","Arial Black",sans-serif;
+  --font-body:"M PLUS 1p","Hiragino Sans","Noto Sans JP",sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--frame);color:var(--text);font-family:var(--font-body);overflow:hidden}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.app{height:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:8px;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top h1{margin:0;font-size:22px;font-weight:800;letter-spacing:.06em}
+.top h1 span{color:var(--cyan)}
+.tools{display:flex;gap:6px}
+.iconbtn{appearance:none;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:8px;height:34px;padding:0 12px;font:500 13px var(--font-body);cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.stat{background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:4px 10px;display:flex;flex-direction:column;min-width:0}
+.stat b{font-size:10px;color:var(--muted);font-weight:500;letter-spacing:.1em}
+.stat span{font-family:var(--font-display);font-weight:700;font-size:18px;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+#score{color:var(--cyan)}
+.stage{position:relative;flex:1;min-height:0;container-type:size;display:grid;place-items:center}
+canvas#game{display:block;height:min(100cqh,calc(100cqw*1.5));width:min(100cqw,calc(100cqh/1.5));border-radius:12px;box-shadow:0 0 0 3px var(--edge),0 0 40px rgba(94,242,230,.15);touch-action:none;cursor:none}
+.status{min-height:38px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:6px 14px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;line-height:1.5}
+.status b{color:var(--cyan)}
+.status .w{color:var(--warn)}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;padding:12px;background:rgba(10,6,22,.76);backdrop-filter:blur(3px);z-index:5}
+.card{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.eyebrow{margin:0;font-family:var(--font-display);font-size:12px;letter-spacing:.24em;color:var(--cyan)}
+.card h2{margin:0;font-size:40px;font-weight:800;line-height:1.1;letter-spacing:.04em}
+.lede{margin:0;line-height:1.75}
+.rules{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:5px;line-height:1.6;color:var(--muted);font-size:13px}
+.rules b{color:var(--text)}
+.btn{appearance:none;border:0;border-radius:999px;background:var(--cyan);color:#0b1e22;font:800 16px var(--font-body);padding:12px 26px;cursor:pointer;align-self:flex-start}
+.small{margin:0;font-size:12px;color:var(--muted);line-height:1.7}
+.big{font-family:var(--font-display);font-weight:900;font-size:40px;color:var(--cyan);font-variant-numeric:tabular-nums}
+button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+@media (max-width:480px){.stat span{font-size:15px}.stat{padding:4px 7px}.card h2{font-size:32px}}
+@media (prefers-reduced-motion:reduce){.overlay{backdrop-filter:none}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <h1>はさみ<span>崩し</span></h1>
+    <div class="tools"><button class="iconbtn" id="muteBtn">音：オン</button><button class="iconbtn" id="pauseBtn" aria-label="一時停止">II</button></div>
+  </header>
+  <div class="stats">
+    <div class="stat"><b>SCORE</b><span id="score">0</span></div>
+    <div class="stat"><b>STAGE</b><span id="stageN">1</span></div>
+    <div class="stat"><b>のこり石</b><span id="left">0</span></div>
+    <div class="stat"><b>BALL</b><span id="lives">3</span></div>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="game" aria-label="はさみ崩しのプレイ画面"></canvas>
+    <div class="overlay" id="overlay">
+      <section class="card" id="ovTitle">
+        <p class="eyebrow">BREAKOUT × REVERSI</p>
+        <h2>はさみ崩し</h2>
+        <p class="lede">ブロックはオセロの石。白に当てると黒に返り、そのとき<b>たて・よこ・ななめに白をはさめば、まとめて黒</b>になります。</p>
+        <ul class="rules">
+          <li>玉が<b>白い石</b>に当たると黒に返る（こわれない）。オセロのルールで、はさんだ白も一緒に返る。</li>
+          <li>玉が<b>黒い石</b>に当たるとこわれる。先にこわすと列が切れて、はさめなくなる。</li>
+          <li>ときどき<b>白の番</b>が来る。赤く光ったマスに白が置かれ、はさまれた黒が白に戻される。</li>
+          <li>石をすべてこわせばステージクリア。黒をこわすと、たまにアイテムが落ちてくる。</li>
+        </ul>
+        <button class="btn" id="startBtn">スタート</button>
+        <p class="small">操作：マウスかタッチでバーを動かし、クリック／タップで発射<br>キーボード：←→で移動、スペースで発射、Pで一時停止</p>
+      </section>
+      <section class="card" id="ovPause" hidden><p class="eyebrow">PAUSE</p><h2>一時停止中</h2><button class="btn" id="resumeBtn">つづける</button></section>
+      <section class="card" id="ovClear" hidden><p class="eyebrow" id="clearEyebrow">STAGE CLEAR</p><h2 id="clearTitle">ステージ1 クリア</h2><p class="lede" id="clearText"></p><button class="btn" id="nextBtn">次のステージへ</button></section>
+      <section class="card" id="ovOver" hidden><p class="eyebrow">GAME OVER</p><h2>ゲームオーバー</h2><div class="big" id="finalScore">0</div><p class="lede" id="overText"></p><button class="btn" id="againBtn">もう一度</button></section>
+    </div>
+  </div>
+  <div class="status" id="status" aria-live="polite">白に当てて、はさんで、まとめて黒に</div>
+</div>
+
+<script>
+(()=>{
+const W=480, H=720, COLS=8, ROWS=7, CELL=56, GX=(W-COLS*CELL)/2, GY=70, DR=24, BR=7;
+const D8=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+const $=id=>document.getElementById(id);
+const canvas=$('game'), ctx=canvas.getContext('2d'), stageEl=$('stage');
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let grid=[], balls=[], items=[], fx=[], floats=[], state='title', stage=1, score=0, lives=3, now=0;
+let pad={x:W/2,w:96,target:W/2}, wideT=0, slowT=0, whiteT=0, whiteWarn=null, combo=0, bestCombo=0, stageFlips=0;
+const keys={l:false,r:false};
+
+/* ---------- audio ---------- */
+let actx=null, muted=false;
+function initAudio(){ if(actx) return; try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+function tone(f,d,type,v,when){ if(!actx||muted) return; try{ const t=actx.currentTime+(when||0), o=actx.createOscillator(), g=actx.createGain(); o.type=type||'square'; o.frequency.setValueAtTime(f,t); g.gain.setValueAtTime(v||0.05,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+d+0.02);}catch(e){} }
+const sfx={
+  pad:()=>tone(330,0.05,'square',0.04),
+  wall:()=>tone(220,0.03,'square',0.025),
+  flip:k=>tone(660+k*70,0.06,'triangle',0.07,k*0.035),
+  brk:()=>{ tone(180,0.08,'sawtooth',0.05); tone(900,0.05,'square',0.03,0.02); },
+  item:()=>{ tone(784,0.08,'triangle',0.08); tone(1175,0.1,'triangle',0.07,0.07); },
+  warn:()=>{ tone(440,0.1,'square',0.04); tone(440,0.1,'square',0.04,0.18); },
+  white:()=>tone(260,0.2,'sawtooth',0.05),
+  lose:()=>{ tone(300,0.15,'sawtooth',0.06); tone(200,0.3,'sawtooth',0.06,0.15); },
+  clear:()=>[523,659,784,1046,1318].forEach((f,i)=>tone(f,0.2,'triangle',0.08,i*0.09))
+};
+
+/* ---------- stages ---------- */
+function buildStage(n){
+  grid=[]; for(let r=0;r<ROWS;r++){ grid.push(new Array(COLS).fill(-1)); }
+  const pats=[
+    ()=>{ for(let r=1;r<6;r++) for(let c=0;c<COLS;c++) grid[r][c]=1; grid[3][0]=0; grid[3][7]=0; grid[1][3]=0; grid[5][4]=0; },
+    ()=>{ for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) if(Math.abs(r-3)+Math.abs(c-3.5)<=4.5) grid[r][c]=1; grid[3][3]=0; grid[3][4]=0; grid[0][3]=0; grid[6][4]=0; },
+    ()=>{ for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) grid[r][c]=(r%3===2)?0:1; },
+    ()=>{ for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) if(r===0||r===6||c===0||c===7||(r===3&&c>1&&c<6)) grid[r][c]=1; grid[0][0]=0; grid[6][7]=0; grid[3][2]=0; }
+  ];
+  if(n<=pats.length) pats[n-1]();
+  else { for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ const x=Math.random(); grid[r][c]=x<0.68?1:x<0.82?0:-1; } }
+}
+function countLeft(){ let n=0; for(const row of grid) for(const v of row) if(v>=0) n++; return n; }
+const cellC=(r,c)=>[GX+c*CELL+CELL/2,GY+r*CELL+CELL/2];
+
+/* ---------- reversi ---------- */
+function capturesFrom(r,c,p){
+  const out=[];
+  for(const [dr,dc] of D8){
+    const line=[]; let rr=r+dr, cc=c+dc;
+    while(rr>=0&&rr<ROWS&&cc>=0&&cc<COLS&&grid[rr][cc]===1-p){ line.push([rr,cc]); rr+=dr; cc+=dc; }
+    if(line.length&&rr>=0&&rr<ROWS&&cc>=0&&cc<COLS&&grid[rr][cc]===p) out.push(...line);
+  }
+  return out;
+}
+function flipAnim(r,c,from,delay){ fx.push({kind:'flip',r,c,from,t0:now+(delay||0)}); }
+function hitDisc(r,c){
+  const v=grid[r][c];
+  if(v===1){
+    grid[r][c]=0; flipAnim(r,c,1);
+    const caps=capturesFrom(r,c,0);
+    caps.forEach(([rr,cc],k)=>{ grid[rr][cc]=0; flipAnim(rr,cc,1,0.04*(k+1)); });
+    combo++; bestCombo=Math.max(bestCombo,combo);
+    const pts=10+caps.length*30*(1+Math.floor(caps.length/3));
+    score+=pts; stageFlips+=1+caps.length;
+    sfx.flip(0); caps.slice(0,6).forEach((_,k)=>sfx.flip(k+1));
+    const [x,y]=cellC(r,c);
+    floats.push({text:caps.length?'はさみ +'+caps.length:'+10',x,y,t:now,big:caps.length>=3});
+    if(caps.length>=4) say('<b>'+caps.length+'枚はさみ！</b>　どんどん黒に');
+  } else if(v===0){
+    grid[r][c]=-1; score+=50; sfx.brk();
+    const [x,y]=cellC(r,c);
+    for(let k=0;k<(reduceMotion?3:10);k++){ const a=Math.random()*Math.PI*2, s=60+Math.random()*160; fx.push({kind:'spark',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t0:now}); }
+    if(Math.random()<0.13){ const kinds=['wide','multi','slow']; items.push({x,y,kind:kinds[Math.random()*3|0]}); }
+  }
+  hud();
+  if(countLeft()===0) clearStage();
+}
+
+/* ---------- white's turn ---------- */
+function whiteInterval(){ return Math.max(7,15-stage*1.2); }
+function planWhite(){
+  let best=null, bv=0;
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    if(grid[r][c]!==-1) continue;
+    const caps=capturesFrom(r,c,1); if(caps.length>bv){ bv=caps.length; best={r,c}; }
+  }
+  return best;
+}
+function doWhite(){
+  const w=whiteWarn; whiteWarn=null; if(!w||grid[w.r][w.c]!==-1) return;
+  const [x,y]=cellC(w.r,w.c);
+  if(balls.some(b=>Math.hypot(b.x-x,b.y-y)<DR+BR+2)){ whiteWarn=w; w.t0=now-1.2; return; }
+  const caps=capturesFrom(w.r,w.c,1);
+  grid[w.r][w.c]=1; fx.push({kind:'pop',r:w.r,c:w.c,t0:now});
+  caps.forEach(([rr,cc],k)=>{ grid[rr][cc]=1; flipAnim(rr,cc,0,0.05*(k+1)); });
+  sfx.white(); say('<span class="w">白の番：</span>'+(caps.length?'黒 '+caps.length+'枚が白に戻された':'白い石が1つ置かれた')); hud();
+}
+
+/* ---------- balls ---------- */
+const baseSpeed=()=>360+stage*18;
+function newBall(stuck){ return {x:pad.x,y:H-70-BR,vx:0,vy:0,stuck:!!stuck,off:0}; }
+function launch(){ for(const b of balls) if(b.stuck){ b.stuck=false; const a=(-0.35+Math.random()*0.7)+b.off*0.002; const s=baseSpeed(); b.vx=Math.sin(a)*s; b.vy=-Math.cos(a)*s; sfx.pad(); } }
+function stepBall(b,dt){
+  if(b.stuck){ b.x=pad.x+b.off; b.y=H-70-BR; return true; }
+  const sp=Math.hypot(b.vx,b.vy)*(slowT>0?0.65:1);
+  const n=Math.ceil(sp*dt/4), h=dt/n;
+  for(let i=0;i<n;i++){
+    const f=slowT>0?0.65:1;
+    b.x+=b.vx*h*f; b.y+=b.vy*h*f;
+    if(b.x<BR+6){ b.x=BR+6; b.vx=Math.abs(b.vx); sfx.wall(); }
+    if(b.x>W-BR-6){ b.x=W-BR-6; b.vx=-Math.abs(b.vx); sfx.wall(); }
+    if(b.y<BR+6){ b.y=BR+6; b.vy=Math.abs(b.vy); sfx.wall(); }
+    if(b.y>H+20) return false;
+    // paddle
+    const py=H-70, pw=pad.w;
+    if(b.vy>0&&b.y+BR>=py&&b.y+BR<=py+16&&b.x>pad.x-pw/2-BR&&b.x<pad.x+pw/2+BR){
+      const off=Math.max(-1,Math.min(1,(b.x-pad.x)/(pw/2)));
+      const a=off*1.05, s=Math.min(Math.hypot(b.vx,b.vy)+4,baseSpeed()+220);
+      b.vx=Math.sin(a)*s; b.vy=-Math.cos(a)*s; b.y=py-BR; combo=0; sfx.pad();
+    }
+    // discs
+    const c0=Math.floor((b.x-GX)/CELL), r0=Math.floor((b.y-GY)/CELL);
+    let hit=false;
+    for(let r=r0-1;r<=r0+1&&!hit;r++) for(let c=c0-1;c<=c0+1&&!hit;c++){
+      if(r<0||r>=ROWS||c<0||c>=COLS||grid[r][c]<0) continue;
+      const [x,y]=cellC(r,c), dx=b.x-x, dy=b.y-y, d=Math.hypot(dx,dy);
+      if(d<DR+BR&&d>0){
+        const nx=dx/d, ny=dy/d, vn=b.vx*nx+b.vy*ny;
+        if(vn<0){ b.vx-=2*vn*nx; b.vy-=2*vn*ny; }
+        b.x=x+nx*(DR+BR+0.5); b.y=y+ny*(DR+BR+0.5);
+        if(Math.abs(b.vy)<80) b.vy=(b.vy<0?-1:1)*80;
+        hitDisc(r,c); hit=true;
+        if(state!=='play') return true;
+      }
+    }
+  }
+  return true;
+}
+
+/* ---------- update ---------- */
+function update(dt){
+  if(keys.l) pad.target-=520*dt; if(keys.r) pad.target+=520*dt;
+  pad.w+=((wideT>0?150:96)-pad.w)*Math.min(1,dt*10);
+  pad.target=Math.max(pad.w/2+6,Math.min(W-pad.w/2-6,pad.target));
+  pad.x+=(pad.target-pad.x)*Math.min(1,dt*25);
+  wideT=Math.max(0,wideT-dt); slowT=Math.max(0,slowT-dt);
+  balls=balls.filter(b=>stepBall(b,dt));
+  if(state!=='play') return;
+  if(!balls.length){
+    lives--; sfx.lose(); hud();
+    if(lives<=0){ gameOver(); return; }
+    balls=[newBall(true)]; say('ミス！　のこり '+lives+'球。クリックかスペースで発射');
+  }
+  // items
+  for(const it of items){ it.y+=150*dt; if(it.y>H-78&&it.y<H-50&&Math.abs(it.x-pad.x)<pad.w/2+12){ it.dead=true; sfx.item();
+      if(it.kind==='wide'){ wideT=14; say('<b>ワイド！</b>　バーが長くなった'); }
+      if(it.kind==='slow'){ slowT=10; say('<b>スロー！</b>　玉がゆっくりに'); }
+      if(it.kind==='multi'){ const src=balls.find(b=>!b.stuck)||balls[0]; if(src){ for(const s of [-0.5,0.5]){ const sp=Math.hypot(src.vx,src.vy)||baseSpeed(); const a=Math.atan2(src.vx,-src.vy)+s; balls.push({x:src.x,y:src.y,vx:Math.sin(a)*sp,vy:-Math.abs(Math.cos(a)*sp),stuck:false,off:0}); } } say('<b>マルチ！</b>　玉が3つに'); } }
+    if(it.y>H+20) it.dead=true; }
+  items=items.filter(i=>!i.dead);
+  // white
+  if(!balls.every(b=>b.stuck)){
+    whiteT-=dt;
+    if(!whiteWarn&&whiteT<=1.6){ const w=planWhite(); if(w){ whiteWarn={...w,t0:now}; sfx.warn(); say('<span class="w">白の番が来る！</span>　赤いマスに白が置かれる'); } else whiteT=whiteInterval(); }
+    if(whiteT<=0){ doWhite(); whiteT=whiteInterval(); }
+  }
+  fx=fx.filter(f=>now-f.t0<0.8); floats=floats.filter(f=>now-f.t<1);
+}
+
+/* ---------- drawing ---------- */
+let S=1, dpr=1;
+function fit(){ const r=canvas.getBoundingClientRect(); dpr=Math.min(2,window.devicePixelRatio||1); S=r.width/W; canvas.width=Math.round(r.width*dpr); canvas.height=Math.round(r.height*dpr); }
+new ResizeObserver(fit).observe(stageEl); fit();
+function disc(x,y,p,sx,R){
+  ctx.save(); ctx.translate(x,y); ctx.scale(Math.max(0.05,sx),1);
+  ctx.fillStyle='rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(2,3,R,0,Math.PI*2); ctx.fill();
+  const g=ctx.createRadialGradient(-R*0.35,-R*0.4,R*0.1,0,0,R);
+  if(p===0){ g.addColorStop(0,'#666'); g.addColorStop(0.65,'#151515'); g.addColorStop(1,'#050505'); } else { g.addColorStop(0,'#ffffff'); g.addColorStop(0.7,'#e3dccd'); g.addColorStop(1,'#b6ad9b'); }
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,R,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+function draw(){
+  ctx.setTransform(dpr*S,0,0,dpr*S,0,0);
+  const bg=ctx.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#13573a'); bg.addColorStop(1,'#0b2f22');
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(0,0,0,0.3)'; ctx.lineWidth=1.5;
+  for(let r=0;r<=ROWS;r++){ ctx.beginPath(); ctx.moveTo(GX,GY+r*CELL); ctx.lineTo(GX+COLS*CELL,GY+r*CELL); ctx.stroke(); }
+  for(let c=0;c<=COLS;c++){ ctx.beginPath(); ctx.moveTo(GX+c*CELL,GY); ctx.lineTo(GX+c*CELL,GY+ROWS*CELL); ctx.stroke(); }
+  ctx.strokeStyle='rgba(94,242,230,0.55)'; ctx.lineWidth=4; ctx.strokeRect(3,3,W-6,H+10);
+  // white warning
+  if(whiteWarn){ const [x,y]=cellC(whiteWarn.r,whiteWarn.c), k=0.5+0.5*Math.sin(now*14);
+    ctx.fillStyle='rgba(255,93,115,'+(0.25+0.35*k)+')'; ctx.fillRect(GX+whiteWarn.c*CELL+2,GY+whiteWarn.r*CELL+2,CELL-4,CELL-4);
+    for(const [rr,cc] of capturesFrom(whiteWarn.r,whiteWarn.c,1)){ ctx.strokeStyle='rgba(255,93,115,'+(0.4+0.4*k)+')'; ctx.lineWidth=2.5; const [cx,cy]=cellC(rr,cc); ctx.beginPath(); ctx.arc(cx,cy,DR+3,0,Math.PI*2); ctx.stroke(); } }
+  // discs
+  const flips={}; for(const f of fx) if(f.kind==='flip') flips[f.r*COLS+f.c]=f;
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    const v=grid[r][c]; if(v<0) continue;
+    const [x,y]=cellC(r,c); let p=v, sx=1;
+    const f=flips[r*COLS+c];
+    if(f){ const k=(now-f.t0)/0.3; if(k<0) p=f.from; else if(k<1){ sx=Math.abs(Math.cos(k*Math.PI)); if(k<0.5) p=f.from; } }
+    const pop=fx.find(q=>q.kind==='pop'&&q.r===r&&q.c===c); const sc=pop?Math.min(1,(now-pop.t0)/0.2):1;
+    disc(x,y,p,sx,DR*sc);
+  }
+  for(const f of fx) if(f.kind==='spark'){ const k=now-f.t0; ctx.fillStyle='rgba(94,242,230,'+Math.max(0,1-k/0.6)+')'; ctx.fillRect(f.x+f.vx*k-2,f.y+f.vy*k-2,4,4); }
+  // items
+  for(const it of items){ const col={wide:'#5ef2e6',multi:'#ffd166',slow:'#b388ff'}[it.kind], lab={wide:'W',multi:'M',slow:'S'}[it.kind];
+    ctx.fillStyle=col; ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(it.x-18,it.y-10,36,20,10); else ctx.rect(it.x-18,it.y-10,36,20); ctx.fill();
+    ctx.fillStyle='#120c24'; ctx.font='900 13px "Orbitron",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(lab,it.x,it.y+1); }
+  // paddle
+  const py=H-70, pw=pad.w;
+  ctx.fillStyle='rgba(94,242,230,0.2)'; ctx.fillRect(pad.x-pw/2-4,py-4,pw+8,22);
+  const pg=ctx.createLinearGradient(0,py,0,py+14); pg.addColorStop(0,'#c9fffa'); pg.addColorStop(1,'#2bb8ad');
+  ctx.fillStyle=pg; ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(pad.x-pw/2,py,pw,14,7); else ctx.rect(pad.x-pw/2,py,pw,14); ctx.fill();
+  ctx.fillStyle='#120c24'; ctx.fillRect(pad.x-pw/2+10,py+5,pw-20,3);
+  // balls
+  for(const b of balls){ ctx.fillStyle='rgba(255,255,255,0.18)'; ctx.beginPath(); ctx.arc(b.x,b.y,BR+5,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#ffffff'; ctx.beginPath(); ctx.arc(b.x,b.y,BR,0,Math.PI*2); ctx.fill(); }
+  // floats
+  for(const f of floats){ const k=now-f.t; ctx.globalAlpha=Math.max(0,1-k); ctx.font='800 '+(f.big?22:15)+'px "M PLUS 1p",sans-serif'; ctx.textAlign='center'; ctx.lineWidth=4; ctx.strokeStyle='rgba(10,6,22,0.85)'; ctx.strokeText(f.text,f.x,f.y-24-k*30); ctx.fillStyle=f.big?'#ffd166':'#5ef2e6'; ctx.fillText(f.text,f.x,f.y-24-k*30); }
+  ctx.globalAlpha=1;
+  // white timer bar
+  if(state==='play'){ const k=Math.max(0,whiteT)/whiteInterval(); ctx.fillStyle='rgba(255,255,255,0.12)'; ctx.fillRect(GX,GY-22,COLS*CELL,6); ctx.fillStyle=whiteT<2?'#ff5d73':'#e8e2d4'; ctx.fillRect(GX,GY-22,COLS*CELL*k,6);
+    ctx.fillStyle='#a99fd0'; ctx.font='500 11px "M PLUS 1p",sans-serif'; ctx.textAlign='left'; ctx.textBaseline='alphabetic'; ctx.fillText('白の番まで',GX,GY-28); }
+  if(state==='play'&&balls.length&&balls.every(b=>b.stuck)){ ctx.fillStyle='rgba(242,239,255,'+(0.6+0.3*Math.sin(now*4))+')'; ctx.font='800 15px "M PLUS 1p",sans-serif'; ctx.textAlign='center'; ctx.fillText('クリック／スペースで発射',W/2,H-110); }
+}
+
+/* ---------- HUD & flow ---------- */
+function hud(){ $('score').textContent=score.toLocaleString(); $('stageN').textContent=stage; $('left').textContent=countLeft(); $('lives').textContent=Math.max(0,lives); }
+let sayT=null; function say(h){ $('status').innerHTML=h; clearTimeout(sayT); sayT=setTimeout(()=>{ if(state==='play') $('status').innerHTML='白に当てて、はさんで、まとめて黒に'; },3000); }
+function showOverlay(id){ ['ovTitle','ovPause','ovClear','ovOver'].forEach(k=>$(k).hidden=k!==id); $('overlay').hidden=!id; }
+function startStage(){ buildStage(stage); balls=[newBall(true)]; items=[]; fx=[]; floats=[]; whiteWarn=null; whiteT=whiteInterval(); combo=0; stageFlips=0; wideT=0; slowT=0; state='play'; showOverlay(null); hud(); say('ステージ'+stage+'。クリックかスペースで発射'); }
+function startGame(){ stage=1; score=0; lives=3; bestCombo=0; startStage(); if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }
+function clearStage(){
+  state='clear'; sfx.clear(); const bonus=lives*500; score+=bonus; hud();
+  $('clearTitle').textContent='ステージ'+stage+' クリア'; $('clearText').textContent='返した石 '+stageFlips+'枚。のこり球ボーナス +'+bonus+'。';
+  showOverlay('ovClear');
+}
+function gameOver(){ state='over'; $('finalScore').textContent=score.toLocaleString(); $('overText').textContent='ステージ'+stage+'まで到達。'; showOverlay('ovOver'); }
+let prevState='play';
+function pause(){ if(state==='play'){ state='pause'; showOverlay('ovPause'); } }
+function resume(){ if(state==='pause'){ state='play'; showOverlay(null); } }
+
+/* ---------- input ---------- */
+function toX(e){ const r=canvas.getBoundingClientRect(); return (e.clientX-r.left)/r.width*W; }
+canvas.addEventListener('pointermove',e=>{ if(state==='play') pad.target=toX(e); });
+canvas.addEventListener('pointerdown',e=>{ initAudio(); if(state!=='play') return; pad.target=toX(e); try{canvas.setPointerCapture(e.pointerId);}catch(_){} launch(); });
+addEventListener('keydown',e=>{
+  initAudio(); const k=e.key;
+  if(['ArrowLeft','ArrowRight',' '].includes(k)) e.preventDefault();
+  if(k==='p'||k==='P'||k==='Escape'){ state==='pause'?resume():pause(); return; }
+  if(state==='title'||state==='over'){ if(k==='Enter') startGame(); return; }
+  if(state==='clear'){ if(k==='Enter'||k===' '){ stage++; startStage(); } return; }
+  if(k==='ArrowLeft'||k==='a'||k==='A') keys.l=true;
+  if(k==='ArrowRight'||k==='d'||k==='D') keys.r=true;
+  if(k===' '&&state==='play') launch();
+});
+addEventListener('keyup',e=>{ if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A') keys.l=false; if(e.key==='ArrowRight'||e.key==='d'||e.key==='D') keys.r=false; });
+$('startBtn').addEventListener('click',()=>{ initAudio(); startGame(); });
+$('againBtn').addEventListener('click',()=>{ initAudio(); startGame(); });
+$('nextBtn').addEventListener('click',()=>{ stage++; startStage(); });
+$('resumeBtn').addEventListener('click',resume);
+$('pauseBtn').addEventListener('click',()=>{ state==='pause'?resume():pause(); });
+$('muteBtn').addEventListener('click',()=>{ muted=!muted; $('muteBtn').textContent=muted?'音：オフ':'音：オン'; });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) pause(); });
+
+/* ---------- boot ---------- */
+buildStage(1); balls=[{x:W/2+40,y:H-260,vx:180,vy:-260,stuck:false,off:0}]; hud();
+let last=performance.now();
+function frame(ts){
+  const dt=Math.min(0.033,Math.max(0,(ts-last)/1000)); last=ts; now+=dt;
+  if(state==='play') update(dt);
+  else if(state==='title'){ for(const b of balls){ b.x+=b.vx*dt; b.y+=b.vy*dt; if(b.x<20||b.x>W-20) b.vx*=-1; if(b.y<GY+ROWS*CELL+20||b.y>H-90) b.vy*=-1; } pad.x+=((balls[0]?balls[0].x:W/2)-pad.x)*Math.min(1,dt*4); }
+  draw(); requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

@@ -1,0 +1,306 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>リバーシプッシャー</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee+Shade&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: one-screen app. Credit counters on top, the tall pusher cabinet canvas in the middle, a drop button row underneath. Single-theme: a game-center cabinet at night, chrome pusher, felt field, marquee lights. */
+:root{
+  --night:#0d0a1a;
+  --panel:#1b1533;
+  --edge:#3b2f6a;
+  --text:#f7f2ff;
+  --muted:#aaa0d6;
+  --gold:#ffcf3f;
+  --pink:#ff5fa8;
+  --font-display:"Bungee Shade","Arial Black",sans-serif;
+  --font-body:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--night);color:var(--text);font-family:var(--font-body);overflow:hidden}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.app{height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:7px;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top h1{margin:0;font-family:var(--font-display);font-weight:400;font-size:20px;line-height:1.1;color:var(--gold)}
+.tools{display:flex;gap:6px}
+.iconbtn{appearance:none;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:8px;height:32px;padding:0 10px;font:800 12px var(--font-body);cursor:pointer;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.stat{background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:4px 8px;display:flex;flex-direction:column;min-width:0}
+.stat b{font-size:10px;color:var(--muted);font-weight:500}
+.stat span{font-size:20px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+#credit{color:var(--gold)}
+.stage{position:relative;flex:1;min-height:0;container-type:size;display:grid;place-items:center}
+canvas#cab{display:block;height:min(100cqh,calc(100cqw*1.55));width:min(100cqw,calc(100cqh/1.55));border-radius:14px;touch-action:none;cursor:pointer}
+.bar{display:flex;gap:8px;align-items:stretch}
+.status{flex:1;min-height:46px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:6px 12px;display:grid;place-items:center;text-align:center;font-size:13px;line-height:1.5}
+.status b{color:var(--gold)}
+.drop{appearance:none;border:0;border-radius:12px;background:var(--pink);color:#fff;font:800 16px var(--font-body);padding:0 20px;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+.drop:disabled{opacity:.4;cursor:default}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;padding:12px;background:rgba(8,6,18,.8);backdrop-filter:blur(3px);z-index:5}
+.card{width:100%;max-width:430px;background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.eyebrow{margin:0;font-size:12px;font-weight:800;letter-spacing:.16em;color:var(--pink)}
+.card h2{margin:0;font-family:var(--font-display);font-weight:400;font-size:28px;line-height:1.2;color:var(--gold)}
+.lede{margin:0;line-height:1.75;font-size:14px}
+.rules{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:5px;line-height:1.6;font-size:13px;color:var(--muted)}
+.rules b{color:var(--text)}
+.go{appearance:none;border:0;border-radius:999px;background:var(--gold);color:#2a1d00;font:800 16px var(--font-body);padding:11px 24px;cursor:pointer;align-self:flex-start}
+.small{margin:0;font-size:12px;color:var(--muted);line-height:1.7}
+.big{font-size:40px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (max-width:480px){.top h1{font-size:16px}.stat span{font-size:16px}.card h2{font-size:22px}.status{font-size:12px}}
+@media (prefers-reduced-motion:reduce){.overlay{backdrop-filter:none}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <h1>REVERSI PUSHER</h1>
+    <div class="tools"><button class="iconbtn" id="muteBtn">音：オン</button><button class="iconbtn" id="ruleBtn">あそびかた</button></div>
+  </header>
+  <div class="stats">
+    <div class="stat"><b>手持ち</b><span id="credit">30</span></div>
+    <div class="stat"><b>払い出し</b><span id="won">0</span></div>
+    <div class="stat"><b>はさみ</b><span id="sand">0</span></div>
+    <div class="stat"><b>ベスト</b><span id="best">0</span></div>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="cab" aria-label="メダルプッシャーの台"></canvas>
+    <div class="overlay" id="overlay">
+      <section class="card" id="ovTitle">
+        <p class="eyebrow">MEDAL PUSHER × REVERSI</p>
+        <h2>REVERSI PUSHER</h2>
+        <p class="lede">あなたのメダルは<b>黒</b>、台に積もっているメダルはほとんど<b>白</b>。手前に落ちたメダルは払い出されるけど、<b>黒は2倍</b>。</p>
+        <ul class="rules">
+          <li>上のレールで位置をえらんでメダルを入れる（1枚消費）。プッシャーが前後に動いて、メダルを手前に押し出す。</li>
+          <li>入れた黒メダルと、すでに台にある黒メダルが<b>白を一直線にはさむ</b>と、その白がまとめて黒に返る。</li>
+          <li>手前から落ちたメダルは払い出し。<b>白は1枚、黒は2枚</b>。左右の穴に落ちたメダルは消える。</li>
+          <li>ときどき出る<b>金メダル</b>を落とすと +15枚と「リバーシタイム」。黒にとなり合う白がぜんぶ返る。</li>
+          <li>手持ちが0になって台が止まったら終わり。<b>100枚</b>ためたらクリア。</li>
+        </ul>
+        <button class="go" id="startBtn">メダルを借りる（30枚）</button>
+        <p class="small">操作：台の上で位置をえらんでクリック／タップ（長押しで連続投入）。キーボードは ←→ で位置、スペースで投入。</p>
+      </section>
+      <section class="card" id="ovEnd" hidden>
+        <p class="eyebrow" id="endEyebrow">GAME OVER</p>
+        <h2 id="endTitle">メダルがなくなった</h2>
+        <div class="big" id="endScore">0</div>
+        <p class="lede" id="endText"></p>
+        <button class="go" id="againBtn">もう一度借りる</button>
+      </section>
+    </div>
+  </div>
+  <div class="bar">
+    <div class="status" id="status"><span>メダルを借りて始めよう</span></div>
+    <button class="drop" id="dropBtn">投入</button>
+  </div>
+</div>
+
+<script>
+(()=>{
+const W=420, H=650, R=15, FX0=34, FX1=W-34, TOP=110, FRONT=560, PUSH_MIN=120, PUSH_MAX=205, HOLE_Y0=380, HOLE_Y1=520;
+const $=id=>document.getElementById(id);
+const canvas=$('cab'), ctx=canvas.getContext('2d');
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let medals=[], falling=[], credit=30, won=0, sand=0, best=0, drops=0, state='title', now=0, aimX=W/2, cool=0, holding=false, flashes=[], texts=[], pushT=0, pushY=PUSH_MIN, reversiTime=0, peak=30;
+try{ best=+localStorage.getItem('rpush-best')||0; }catch(e){}
+
+/* ---------- audio ---------- */
+let actx=null, muted=false;
+function initAudio(){ if(actx) return; try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+function tone(f,d,type,v,when){ if(!actx||muted) return; try{ const t=actx.currentTime+(when||0), o=actx.createOscillator(), g=actx.createGain(); o.type=type||'triangle'; o.frequency.setValueAtTime(f,t); g.gain.setValueAtTime(v||0.08,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+d+0.02);}catch(e){} }
+const sfx={
+  drop:()=>{ tone(2200,0.04,'square',0.03); tone(1500,0.05,'triangle',0.05,0.03); },
+  pay:k=>{ tone(1760,0.05,'square',0.04,k*0.05); tone(2350,0.06,'triangle',0.04,k*0.05+0.02); },
+  flip:k=>tone(700+k*60,0.06,'square',0.035,k*0.04),
+  lost:()=>tone(160,0.12,'sine',0.06),
+  gold:()=>[784,988,1175,1568,1976,2349].forEach((f,i)=>tone(f,0.14,'square',0.05,i*0.06)),
+  over:()=>[440,392,330,262].forEach((f,i)=>tone(f,0.25,'triangle',0.08,i*0.14))
+};
+
+/* ---------- setup ---------- */
+function mk(x,y,c){ return {x,y,c,flip:-9,from:c,born:now}; }
+function fillField(){
+  medals=[];
+  // packed from the front edge back toward the pusher, like a real cabinet that is already "full"
+  for(let row=0;row<13;row++){ const y=FRONT-R*1.15-row*R*1.74; if(y<PUSH_MAX+R+2) break;
+    for(let k=0;k<12;k++){ const x=FX0+R+1+k*(R*2.02)+(row%2?R:0); if(x>FX1-R) continue; if(Math.random()<0.12) continue;
+      medals.push(mk(x+(Math.random()-0.5)*3,y+(Math.random()-0.5)*3,Math.random()<0.14?0:1)); } }
+}
+/* ---------- physics: position-based packing ---------- */
+function pusherFront(){ return pushY; }
+function step(dt){
+  pushT+=dt; const prev=pushY; pushY=PUSH_MIN+(PUSH_MAX-PUSH_MIN)*(0.5-0.5*Math.cos(pushT*1.4));
+  const pf=pushY, moving=pushY>prev;
+  for(const m of medals){ if(m.y<pf+R&&m.y>TOP-10) { if(m.y>pf-R*0.2||moving) m.y=Math.max(m.y,pf+R); } }
+  // push propagates forward: resolve overlaps from the back rows to the front, moving only the medal in front
+  for(let pass=0;pass<3;pass++){
+    medals.sort((a,b)=>a.y-b.y);
+    for(let i=0;i<medals.length;i++){ const a=medals[i];
+      for(let j=i+1;j<medals.length;j++){ const b=medals[j]; const dy=b.y-a.y; if(dy>R*2) break; const dx=b.x-a.x; if(Math.abs(dx)>R*2) continue;
+        const d=Math.hypot(dx,dy)||0.01; if(d<R*2){ const ov=R*2-d, nx=dx/d, ny=dy/d; b.x+=nx*ov; b.y+=ny*ov; if(b.x<FX0+R||b.x>FX1-R){ b.x=Math.max(FX0+R,Math.min(FX1-R,b.x)); b.y+=ov*0.5; } } } }
+    for(const m of medals){ m.x=Math.max(FX0+R,Math.min(FX1-R,m.x)); if(m.y<pf+R) m.y=pf+R; }
+  }
+  // drops off the edges
+  const out=[];
+  for(const m of medals){
+    if(m.y>FRONT-R*0.15){ out.push(m); falling.push({...m,vy:60,kind:'front',t:0}); }
+    else if(m.y>HOLE_Y0&&m.y<HOLE_Y1&&(m.x<FX0+R+2||m.x>FX1-R-2)&&Math.random()<dt*4){ out.push(m); falling.push({...m,vy:0,kind:'side',t:0}); }
+  }
+  if(out.length){ medals=medals.filter(m=>!out.includes(m)); let k=0;
+    for(const m of out){
+      if(m.kind==='side'||m.y<FRONT-R*0.15){ sfx.lost(); continue; }
+      if(m.c===2){ credit+=15; won+=15; sfx.gold(); texts.push({x:m.x,y:FRONT-10,t:0,text:'金メダル +15！',c:'#ffcf3f',big:true}); reversiTime=1; doReversiTime(); }
+      else if(m.c===0){ credit+=2; won+=2; sfx.pay(k++); texts.push({x:m.x,y:FRONT-10,t:0,text:'黒 +2',c:'#ffcf3f'}); }
+      else { credit++; won++; sfx.pay(k++); texts.push({x:m.x,y:FRONT-10,t:0,text:'+1',c:'#e8e2ff'}); }
+    }
+    hud();
+  }
+  for(const f of falling){ f.t+=dt; f.vy+=900*dt; f.y+=f.vy*dt; if(f.kind==='side') f.x+=(f.x<W/2?-1:1)*60*dt; }
+  falling=falling.filter(f=>f.t<0.8);
+}
+// reversi: whites lined up between the new black and another black (within a short straight run) flip
+function sandwichFrom(b){
+  const whites=medals.filter(m=>m.c===1), blacks=medals.filter(m=>m.c===0&&m!==b);
+  const flipped=new Set(); const lines=[];
+  for(const a of blacks){
+    const dx=a.x-b.x, dy=a.y-b.y, L=Math.hypot(dx,dy); if(L<R*3.2||L>R*2*6.5) continue;
+    const ux=dx/L, uy=dy/L;
+    const on=whites.filter(w=>{ const px=w.x-b.x, py=w.y-b.y, t=px*ux+py*uy; if(t<R||t>L-R) return false; return Math.abs(px*uy-py*ux)<R*0.85; }).sort((p,q)=>((p.x-b.x)*ux+(p.y-b.y)*uy)-((q.x-b.x)*ux+(q.y-b.y)*uy));
+    if(!on.length) continue;
+    // the run must be packed: no gaps wider than a medal between neighbours
+    const ts=[0,...on.map(w=>(w.x-b.x)*ux+(w.y-b.y)*uy),L]; let ok=true; for(let k=1;k<ts.length;k++) if(ts[k]-ts[k-1]>R*2*1.45){ ok=false; break; }
+    if(!ok) continue;
+    on.forEach(w=>flipped.add(w)); lines.push([b.x,b.y,a.x,a.y]);
+  }
+  return {flipped:[...flipped],lines};
+}
+function applyFlips(list,lines){
+  list.forEach((w,k)=>{ w.from=1; w.c=0; w.flip=now+k*0.05; setTimeout(()=>sfx.flip(Math.min(6,k)),k*50); });
+  for(const l of lines) flashes.push({l,t:0});
+  if(list.length){ sand+=list.length; texts.push({x:W/2,y:TOP+40,t:0,text:list.length+'枚はさみ！',c:'#ff5fa8',big:list.length>=3}); hud(); }
+}
+function doReversiTime(){
+  const blacks=medals.filter(m=>m.c===0); const list=medals.filter(m=>m.c===1&&blacks.some(b=>Math.hypot(b.x-m.x,b.y-m.y)<R*2.3));
+  applyFlips(list,[]); texts.push({x:W/2,y:TOP+80,t:0,text:'リバーシタイム！',c:'#ffcf3f',big:true});
+}
+function dropMedal(){
+  if(state!=='play'||credit<=0||cool>0) return;
+  credit--; drops++; cool=0.22; sfx.drop();
+  const m=mk(aimX,pushY+R+2+Math.random()*6,0); medals.push(m);
+  // let it settle a frame before checking sandwiches
+  setTimeout(()=>{ if(!medals.includes(m)) return; const r=sandwichFrom(m); applyFlips(r.flipped,r.lines); },120);
+  // the house refills the field now and then
+  if(drops%12===0){ for(let k=0;k<1;k++) medals.push(mk(FX0+R+Math.random()*(FX1-FX0-2*R),pushY+R+4,1)); }
+  if(drops%25===0){ medals.push(mk(FX0+R+Math.random()*(FX1-FX0-2*R),pushY+R+6,2)); texts.push({x:W/2,y:TOP+60,t:0,text:'金メダル登場！',c:'#ffcf3f'}); }
+  hud();
+}
+
+/* ---------- loop ---------- */
+let idleT=0;
+function update(dt){
+  step(dt); cool=Math.max(0,cool-dt);
+  if(holding) dropMedal();
+  for(const f of flashes) f.t+=dt; flashes=flashes.filter(f=>f.t<0.6);
+  for(const t of texts) t.t+=dt; texts=texts.filter(t=>t.t<1.1);
+  if(credit>peak) peak=credit;
+  if(credit>=100&&state==='play'){ endGame(true); return; }
+  if(credit<=0){ idleT+=dt; if(idleT>6&&state==='play') endGame(false); } else idleT=0;
+}
+function endGame(clear){
+  state='over'; holding=false; clear?sfx.gold():sfx.over();
+  if(won>best){ best=won; try{ localStorage.setItem('rpush-best',String(best)); }catch(e){} }
+  $('endEyebrow').textContent=clear?'CLEAR':'GAME OVER'; $('endTitle').textContent=clear?'100枚たまった！':'メダルがなくなった';
+  $('endScore').textContent=clear?credit+'枚':'払い出し '+won+'枚';
+  $('endText').textContent='投入 '+drops+'枚、払い出し '+won+'枚、はさんで返した白 '+sand+'枚。いちばん多かった手持ち '+peak+'枚。';
+  showOverlay('ovEnd'); hud();
+}
+
+/* ---------- draw ---------- */
+let S=1, dpr=1;
+function fit(){ const r=canvas.getBoundingClientRect(); dpr=Math.min(2,window.devicePixelRatio||1); S=r.width/W; canvas.width=Math.round(r.width*dpr); canvas.height=Math.round(r.height*dpr); }
+new ResizeObserver(fit).observe($('stage')); fit();
+function medal(x,y,c,sx){
+  ctx.save(); ctx.translate(x,y); ctx.scale(Math.max(0.05,sx),1);
+  ctx.fillStyle='rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(2,3,R,0,Math.PI*2); ctx.fill();
+  let g=ctx.createRadialGradient(-R*0.35,-R*0.4,2,0,0,R);
+  if(c===0){ g.addColorStop(0,'#5c5c5c'); g.addColorStop(0.65,'#151515'); g.addColorStop(1,'#050505'); }
+  else if(c===1){ g.addColorStop(0,'#fff'); g.addColorStop(0.7,'#e3dccd'); g.addColorStop(1,'#b6ad9b'); }
+  else { g.addColorStop(0,'#fff6c0'); g.addColorStop(0.5,'#ffcf3f'); g.addColorStop(1,'#b8860b'); }
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,R,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle=c===0?'rgba(255,255,255,.25)':c===1?'rgba(0,0,0,.18)':'rgba(120,80,0,.6)'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(0,0,R*0.72,0,Math.PI*2); ctx.stroke();
+  if(c===2){ ctx.fillStyle='#8a5a00'; ctx.font='800 13px "M PLUS Rounded 1c",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('★',0,1); ctx.textBaseline='alphabetic'; }
+  ctx.restore();
+}
+function draw(){
+  ctx.setTransform(dpr*S,0,0,dpr*S,0,0);
+  // cabinet
+  const cab=ctx.createLinearGradient(0,0,W,0); cab.addColorStop(0,'#2a1f55'); cab.addColorStop(0.5,'#3b2f6a'); cab.addColorStop(1,'#2a1f55'); ctx.fillStyle=cab; ctx.fillRect(0,0,W,H);
+  // marquee lights
+  for(let k=0;k<14;k++){ const on=(Math.floor(now*6)+k)%3===0; ctx.fillStyle=on?'#ffcf3f':'#6a5a20'; ctx.beginPath(); ctx.arc(20+k*29,16,5,0,Math.PI*2); ctx.fill(); }
+  ctx.fillStyle='#ff5fa8'; ctx.font='16px "Bungee Shade",sans-serif'; ctx.textAlign='center'; ctx.fillText('REVERSI PUSHER',W/2,48);
+  // drop rail
+  ctx.fillStyle='#141026'; ctx.fillRect(FX0,62,FX1-FX0,26); ctx.strokeStyle='#8a7fd0'; ctx.strokeRect(FX0,62,FX1-FX0,26);
+  if(state==='play'){ ctx.fillStyle='rgba(255,95,168,.25)'; ctx.fillRect(aimX-R,88,R*2,pushY-88); medal(aimX,75,0,1); ctx.fillStyle='#ff5fa8'; ctx.beginPath(); ctx.moveTo(aimX,96); ctx.lineTo(aimX-7,90); ctx.lineTo(aimX+7,90); ctx.fill(); }
+  // field (felt with an 8x8 reversi grid)
+  ctx.fillStyle='#16704a'; ctx.fillRect(FX0,TOP,FX1-FX0,FRONT-TOP);
+  ctx.strokeStyle='rgba(0,0,0,.25)'; ctx.lineWidth=1; const gw=(FX1-FX0)/8, gh=(FRONT-PUSH_MAX)/8;
+  for(let k=0;k<=8;k++){ ctx.beginPath(); ctx.moveTo(FX0+k*gw,PUSH_MAX); ctx.lineTo(FX0+k*gw,FRONT); ctx.stroke(); ctx.beginPath(); ctx.moveTo(FX0,PUSH_MAX+k*gh); ctx.lineTo(FX1,PUSH_MAX+k*gh); ctx.stroke(); }
+  // side holes
+  ctx.fillStyle='#050308'; ctx.fillRect(FX0-14,HOLE_Y0,14,HOLE_Y1-HOLE_Y0); ctx.fillRect(FX1,HOLE_Y0,14,HOLE_Y1-HOLE_Y0);
+  // side walls
+  ctx.fillStyle='#c9c6dc'; ctx.fillRect(FX0-6,TOP,6,HOLE_Y0-TOP); ctx.fillRect(FX1,TOP,6,HOLE_Y0-TOP); ctx.fillRect(FX0-6,HOLE_Y1,6,FRONT-HOLE_Y1); ctx.fillRect(FX1,HOLE_Y1,6,FRONT-HOLE_Y1);
+  // pusher
+  const pf=pushY; const pg=ctx.createLinearGradient(0,TOP-20,0,pf); pg.addColorStop(0,'#9a96b8'); pg.addColorStop(1,'#e8e6f6'); ctx.fillStyle=pg; ctx.fillRect(FX0,TOP-14,FX1-FX0,pf-(TOP-14));
+  ctx.fillStyle='#6a6690'; ctx.fillRect(FX0,pf-6,FX1-FX0,6);
+  ctx.fillStyle='rgba(255,255,255,.4)'; for(let k=0;k<6;k++) ctx.fillRect(FX0+20+k*60,TOP-6,30,pf-TOP-6);
+  // medals
+  for(const m of medals){ if(m.y<pf-2) continue; let c=m.c, sx=1; const k=(now-m.flip)/0.3; if(k<0) c=m.from; else if(k<1){ sx=Math.abs(Math.cos(k*Math.PI)); if(k<0.5) c=m.from; } medal(m.x,m.y,c,sx); }
+  // sandwich flashes
+  for(const f of flashes){ ctx.strokeStyle='rgba(255,95,168,'+(1-f.t/0.6)+')'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(f.l[0],f.l[1]); ctx.lineTo(f.l[2],f.l[3]); ctx.stroke(); }
+  // front edge + payout tray
+  ctx.fillStyle='rgba(255,207,63,'+(0.5+0.3*Math.sin(now*6))+')'; ctx.fillRect(FX0,FRONT-2,FX1-FX0,4);
+  ctx.fillStyle='#120e22'; ctx.fillRect(FX0-10,FRONT+20,FX1-FX0+20,H-FRONT-30);
+  ctx.fillStyle='#aaa0d6'; ctx.font='800 12px "M PLUS Rounded 1c",sans-serif'; ctx.textAlign='center'; ctx.fillText('払い出し口　白＝1枚　黒＝2枚',W/2,H-16);
+  for(const f of falling){ ctx.globalAlpha=Math.max(0,1-f.t/0.8); medal(f.x,f.y,f.c,1); ctx.globalAlpha=1; }
+  for(const t of texts){ ctx.globalAlpha=1-t.t/1.1; ctx.font=(t.big?'800 22px':'800 15px')+' "M PLUS Rounded 1c",sans-serif'; ctx.textAlign='center'; ctx.lineWidth=4; ctx.strokeStyle='rgba(13,10,26,.85)'; ctx.strokeText(t.text,t.x,t.y-t.t*30); ctx.fillStyle=t.c; ctx.fillText(t.text,t.x,t.y-t.t*30); ctx.globalAlpha=1; }
+}
+
+/* ---------- HUD ---------- */
+function hud(){ $('credit').textContent=credit; $('won').textContent=won; $('sand').textContent=sand; $('best').textContent=Math.max(best,won); $('dropBtn').disabled=state!=='play'||credit<=0;
+  if(state==='play') $('status').innerHTML='<span>'+(credit<=0?'手持ちがない…台が止まるまで見守ろう':'白をはさめる場所をねらって投入！　あと <b>'+Math.max(0,100-credit)+'</b>枚でクリア')+'</span>'; }
+
+/* ---------- input ---------- */
+function toX(e){ const r=canvas.getBoundingClientRect(); return Math.max(FX0+R,Math.min(FX1-R,(e.clientX-r.left)/r.width*W)); }
+canvas.addEventListener('pointermove',e=>{ if(state==='play') aimX=toX(e); });
+canvas.addEventListener('pointerdown',e=>{ initAudio(); if(state!=='play') return; aimX=toX(e); holding=true; dropMedal(); try{canvas.setPointerCapture(e.pointerId);}catch(_){} });
+const stopHold=()=>{ holding=false; };
+canvas.addEventListener('pointerup',stopHold); canvas.addEventListener('pointercancel',stopHold);
+$('dropBtn').addEventListener('pointerdown',e=>{ e.preventDefault(); initAudio(); holding=true; dropMedal(); });
+$('dropBtn').addEventListener('pointerup',stopHold); $('dropBtn').addEventListener('pointerleave',stopHold);
+const keys={l:false,r:false};
+addEventListener('keydown',e=>{ if(state!=='play') return; const k=e.key; if(['ArrowLeft','ArrowRight',' '].includes(k)) e.preventDefault();
+  if(k==='ArrowLeft') keys.l=true; if(k==='ArrowRight') keys.r=true; if(k===' '){ initAudio(); holding=true; } });
+addEventListener('keyup',e=>{ if(e.key==='ArrowLeft') keys.l=false; if(e.key==='ArrowRight') keys.r=false; if(e.key===' ') holding=false; });
+
+/* ---------- flow ---------- */
+function showOverlay(id){ ['ovTitle','ovEnd'].forEach(k=>$(k).hidden=k!==id); $('overlay').hidden=!id; }
+function start(){ fillField(); falling=[]; flashes=[]; texts=[]; credit=30; won=0; sand=0; drops=0; peak=30; idleT=0; state='play'; showOverlay(null); hud(); }
+$('startBtn').addEventListener('click',()=>{ initAudio(); if($('startBtn').textContent==='つづける'){ showOverlay(null); state='play'; return; } start(); });
+$('againBtn').addEventListener('click',()=>{ initAudio(); start(); });
+$('ruleBtn').addEventListener('click',()=>{ const playing=state==='play'; $('startBtn').textContent=playing?'つづける':'メダルを借りる（30枚）'; if(playing) state='pause'; showOverlay('ovTitle'); });
+$('muteBtn').addEventListener('click',()=>{ muted=!muted; $('muteBtn').textContent=muted?'音：オフ':'音：オン'; });
+document.addEventListener('visibilitychange',()=>{ holding=false; });
+
+fillField(); hud();
+let last=performance.now();
+function frame(ts){ const dt=Math.min(0.033,Math.max(0,(ts-last)/1000)); last=ts; now+=dt;
+  if(keys.l) aimX=Math.max(FX0+R,aimX-260*dt); if(keys.r) aimX=Math.min(FX1-R,aimX+260*dt);
+  if(state==='play') update(dt); else if(state==='title') step(dt);
+  draw(); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

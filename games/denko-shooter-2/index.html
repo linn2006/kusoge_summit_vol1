@@ -1,0 +1,437 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>電工シューター2</title>
+<style>
+:root{ color-scheme:dark; --bg:#060b14; --panel:#101828; --line:#24344e; --ink:#e8f0fb; --dim:#93a4bf; --acc:#ffd24a; --ok:#5ae08a; --ng:#ff5a4a; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#060b14; } }
+:root[data-theme="dark"]{ --bg:#060b14; }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-sans-serif,system-ui,"Noto Sans JP","Hiragino Sans",sans-serif}
+body{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:10px max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left))}
+#wrap{width:100%;max-width:980px}
+#stage{position:relative;width:100%;aspect-ratio:16/9;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#03060c;container-type:inline-size;user-select:none;-webkit-user-select:none;touch-action:none}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2cqw;background:rgba(4,8,16,.86);text-align:center;padding:2.4cqw;overflow:auto}
+.ov h1{margin:0;font-size:5cqw;letter-spacing:.06em;color:#fff}
+.ov h1 small{display:block;font-size:1.7cqw;color:var(--acc);letter-spacing:.24em;margin-top:.4cqw}
+.ov p{margin:0;font-size:1.65cqw;line-height:1.65;color:#d8e2f0}
+.cats{display:flex;flex-wrap:wrap;gap:.8cqw;justify-content:center;max-width:80cqw}
+.cats label{font-size:1.55cqw;background:#142038;border:1px solid #2c4062;border-radius:999px;padding:.5cqw 1.3cqw;cursor:pointer;display:flex;align-items:center;gap:.5cqw}
+.cats input{accent-color:#ffd24a}
+.row{display:flex;gap:1cqw;align-items:center;justify-content:center;flex-wrap:wrap;font-size:1.6cqw}
+button{font:inherit;font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 14px;cursor:pointer}
+.ov button{font-size:1.6cqw;padding:.7cqw 1.6cqw}
+.ov button.sel{background:#3a2e0a;border-color:var(--acc);color:var(--acc)}
+.ov button.go{background:#1a6ad0;border-color:#8ac0ff;color:#fff;font-weight:800;font-size:2.3cqw;padding:1cqw 4cqw}
+#review{width:100%;max-width:84cqw;text-align:left;font-size:1.45cqw;line-height:1.6;max-height:30cqw;overflow:auto;background:#0c1424;border:1px solid #22324c;border-radius:8px;padding:1cqw 1.4cqw}
+#review .q{color:#fff;font-weight:700;margin-top:.8cqw}
+#review .a{color:var(--ok)}
+#review .e{color:#b4c2d8}
+/* explanation interrupt window */
+#exp{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
+#exp .box{width:74cqw;background:#0a1322;border:.3cqw solid var(--ok);border-radius:1.2cqw;padding:2cqw 2.6cqw;box-shadow:0 0 4cqw rgba(0,0,0,.6);text-align:left;animation:pop .22s ease-out}
+#exp.ng .box{border-color:var(--ng)}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+#exp h2{margin:0 0 1cqw;font-size:3.2cqw;color:var(--ok);letter-spacing:.08em}
+#exp.ng h2{color:var(--ng)}
+#exp .lb{font-size:1.3cqw;color:var(--dim);margin-top:.9cqw}
+#exp .tx{font-size:1.85cqw;line-height:1.5;color:#fff;font-weight:700}
+#exp .ans{color:var(--ok)}
+#exp .mine{color:#ffcf7a}
+#exp .ex{font-size:1.7cqw;line-height:1.6;color:#d0dbea;margin-top:1.2cqw;padding-top:1cqw;border-top:1px solid #22324c}
+#exp .note{font-size:1.4cqw;color:#ff9a7a;margin-top:.6cqw}
+#exp .nx{display:block;margin:1.6cqw auto 0;font-size:1.7cqw;padding:.7cqw 3cqw;background:#1a6ad0;border-color:#8ac0ff;color:#fff;font-weight:800}
+.bar{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.help{font-size:12px;color:var(--dim);line-height:1.8;margin-top:10px}
+.help b{color:var(--ink);font-weight:600}
+kbd{border:1px solid var(--line);border-radius:4px;padding:0 5px;background:var(--panel);color:var(--ink);font:inherit;font-size:11px}
+</style>
+</head>
+<body>
+<div id="wrap">
+<div id="stage">
+  <canvas id="c" width="960" height="540"></canvas>
+  <div class="ov" id="title">
+    <h1>電工シューター2<small>第二種電気工事士 筆記 ― 合体武装ステージ</small></h1>
+    <p>広いフィールドに<b style="color:#ffd24a">問題</b>と<b style="color:#bff5a8">答えのチップ</b>と敵がうろついている。<br>答えに触れると自機の<b>先端に合体</b>。そのまま動いている問題に<b>ぶつけて</b>正誤判定！<br>弾を撃つと敵は倒れ、問題・答えは撃った方向へはじける。被弾すると合体中の答えは吹っ飛ぶ。</p>
+    <div class="cats" id="cats"></div>
+    <div class="row">問題数 <button data-n="10">10</button><button data-n="20" class="sel">20</button><button data-n="0">全問</button></div>
+    <button class="go" id="go">発進</button>
+    <p id="rec" style="font-size:1.4cqw;color:var(--dim)"></p>
+  </div>
+  <div id="exp" hidden><div class="box">
+    <h2 id="eH">正解！</h2>
+    <div class="lb">問題</div><div class="tx" id="eQ"></div>
+    <div class="lb">ぶつけた答え</div><div class="tx mine" id="eM"></div>
+    <div class="note" id="eN"></div>
+    <div id="eOk"><div class="lb">正解</div><div class="tx ans" id="eA"></div>
+    <div class="ex" id="eE"></div></div>
+    <button class="nx" id="eNext">続ける（Enter）</button>
+  </div></div>
+  <div class="ov" id="res" hidden>
+    <h1 id="resH" style="font-size:4cqw">結果</h1>
+    <p id="resP"></p>
+    <div id="review"></div>
+    <div class="row"><button class="go" id="again">もう一度</button><button id="retryMiss">間違えた問題だけ</button><button id="back">タイトルへ</button></div>
+  </div>
+</div>
+<div class="bar"><button id="bpause">一時停止（P）</button><button id="bdrop">答えを外す（X）</button></div>
+<div class="help">
+<b>移動</b> <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> / <kbd>WASD</kbd>（8方向・向いている方向へ撃つ）　<b>ショット</b> <kbd>Z</kbd> / <kbd>Space</kbd>（押しっぱなし）　<b>答えを外す</b> <kbd>X</kbd>　<b>解説を閉じる</b> <kbd>Enter</kbd><br>
+タッチ：触れた位置からドラッグした方向へ移動、触れている間は自動で撃ちます。右下のレーダーで <span style="color:#ffd24a">問題</span>・<span style="color:#bff5a8">答え</span>・<span style="color:#ff6a5a">敵</span> の位置がわかります。<br>
+問題は学習用にこのゲームのために作成したものです。法令・規程の数値は改正されることがあるので、受験前には最新の公式テキストや過去問で確認してください。
+</div>
+</div>
+<script>
+'use strict';
+const CATS={th:'電気理論',hd:'配電理論・配線設計',ki:'機器・材料・工具',se:'施工方法',ke:'検査・測定',ho:'法令',zu:'配線図・記号'};
+const QB=[
+ {c:'th',q:'抵抗10Ωに100Vの電圧を加えたとき、流れる電流は？',a:['10 A','1 A','100 A','0.1 A'],e:'オームの法則 I = V / R = 100 / 10 = 10 A。'},
+ {c:'th',q:'4Ωと6Ωの抵抗を直列に接続したときの合成抵抗は？',a:['10 Ω','2.4 Ω','24 Ω','5 Ω'],e:'直列の合成抵抗は和。4 + 6 = 10 Ω。'},
+ {c:'th',q:'4Ωと6Ωの抵抗を並列に接続したときの合成抵抗は？',a:['2.4 Ω','10 Ω','5 Ω','1.2 Ω'],e:'並列は「積÷和」。(4×6)/(4+6) = 24/10 = 2.4 Ω。'},
+ {c:'th',q:'20Ωの抵抗に5Aの電流が流れているときの消費電力は？',a:['500 W','100 W','2000 W','250 W'],e:'P = I²R = 5² × 20 = 500 W。'},
+ {c:'th',q:'消費電力1kWの電熱器を2時間使用したときの発熱量は？',a:['7200 kJ','3600 kJ','2000 kJ','120 kJ'],e:'電力量 1kW×2h = 2kWh。1kWh = 3600kJ なので 2 × 3600 = 7200 kJ。'},
+ {c:'th',q:'導体の長さを2倍、直径を2倍にすると、抵抗は元の何倍になる？',a:['1/2 倍','2 倍','1 倍','4 倍'],e:'R は長さに比例し断面積（直径の2乗）に反比例。2 ÷ 2² = 1/2 倍。'},
+ {c:'th',q:'コイルに加える交流の周波数を50Hzから60Hzにすると、誘導リアクタンスは何倍？',a:['1.2 倍','0.83 倍','変わらない','1.44 倍'],e:'XL = 2πfL で周波数に比例。60/50 = 1.2 倍。'},
+ {c:'th',q:'コンデンサに加える交流の周波数を高くすると、容量性リアクタンスは？',a:['小さくなる','大きくなる','変わらない','ゼロになる'],e:'XC = 1 / (2πfC) で周波数に反比例するので小さくなる。'},
+ {c:'th',q:'抵抗8Ωと誘導リアクタンス6Ωの直列回路に交流100Vを加えたときの電流は？',a:['10 A','7.1 A','12.5 A','16.7 A'],e:'インピーダンス Z = √(8² + 6²) = 10 Ω。I = 100 / 10 = 10 A。'},
+ {c:'th',q:'抵抗8Ωと誘導リアクタンス6Ωの直列回路の力率は？',a:['80 %','60 %','75 %','100 %'],e:'力率 = R / Z = 8 / 10 = 0.8（80%）。'},
+ {c:'th',q:'単相交流で電圧100V、電流10A、力率0.8の負荷の消費電力は？',a:['800 W','1000 W','600 W','1250 W'],e:'P = V I cosθ = 100 × 10 × 0.8 = 800 W。'},
+ {c:'th',q:'三相交流で線間電圧200V、線電流10A、力率0.8の負荷の消費電力は約？',a:['2.8 kW','1.6 kW','2.0 kW','4.8 kW'],e:'P = √3 V I cosθ = 1.73 × 200 × 10 × 0.8 ≒ 2770 W ≒ 2.8 kW。'},
+ {c:'th',q:'線間電圧200Vの平衡三相電源に、1相10Ωの抵抗をY（スター）結線で接続したときの線電流は約？',a:['11.5 A','20 A','34.6 A','6.7 A'],e:'Y結線の相電圧は 200/√3 ≒ 115.5 V。線電流＝相電流 = 115.5 / 10 ≒ 11.5 A。'},
+ {c:'th',q:'線間電圧200Vの平衡三相電源に、1相10Ωの抵抗をΔ（デルタ）結線で接続したときの線電流は約？',a:['34.6 A','20 A','11.5 A','60 A'],e:'Δ結線の相電流は 200 / 10 = 20 A。線電流は相電流の√3倍で約 34.6 A。'},
+ {c:'hd',q:'単相2線式の配線で、電線1本の抵抗が0.1Ω、電流が20Aのとき、電線による電圧降下は？',a:['4 V','2 V','3.46 V','8 V'],e:'単相2線式は往復2本分。電圧降下 = 2 I r = 2 × 20 × 0.1 = 4 V。'},
+ {c:'hd',q:'三相3線式の配線で、電線1本の抵抗が0.1Ω、線電流が20Aのとき、電圧降下は約？',a:['3.5 V','2 V','4 V','6 V'],e:'三相3線式の電圧降下 = √3 I r = 1.73 × 20 × 0.1 ≒ 3.46 V。'},
+ {c:'hd',q:'単相3線式100/200Vで、負荷が平衡しているとき中性線に流れる電流は？',a:['0 A','負荷電流の2倍','負荷電流と同じ','負荷電流の1/2'],e:'平衡負荷では両側の電流が打ち消し合い、中性線の電流は 0 A。'},
+ {c:'hd',q:'単相3線式で中性線が断線すると、どうなる？',a:['負荷の小さい側の電圧が上がる','両側の電圧が下がる','何も起こらない','両側とも同じだけ上がる'],e:'200Vが両側の負荷で分圧され、抵抗の大きい（負荷の小さい）側に高い電圧がかかり機器を壊すおそれがある。'},
+ {c:'hd',q:'単相3線式電路の中性線に施設してはならないものは？',a:['ヒューズ','電線の接続','電流計','端子台'],e:'中性線だけが切れると上の断線事故と同じ状態になるため、中性線にヒューズ（過電流遮断器）を単独で入れてはならない。'},
+ {c:'hd',q:'600Vビニル絶縁電線（直径1.6mm）の許容電流（周囲温度30℃以下、がいし引き）は？',a:['27 A','19 A','35 A','48 A'],e:'IV 1.6mm＝27A、2.0mm＝35A、2.6mm＝48A。試験でよく出る基本値。'},
+ {c:'hd',q:'600Vビニル絶縁電線（直径2.0mm）の許容電流（がいし引き）は？',a:['35 A','27 A','48 A','24 A'],e:'1.6mm 27A／2.0mm 35A／2.6mm 48A／5.5mm² 49A。'},
+ {c:'hd',q:'直径1.6mmの600Vビニル絶縁電線3本を金属管に収めたときの許容電流は？（電流減少係数0.70）',a:['19 A','27 A','17 A','15 A'],e:'27 × 0.70 = 18.9 → 19 A。同一管内3本以下の電流減少係数は0.70。'},
+ {c:'hd',q:'同一の管内に絶縁電線を4本収めるときの電流減少係数は？',a:['0.63','0.70','0.56','0.49'],e:'3本以下0.70、4本0.63、5〜6本0.56。'},
+ {c:'hd',q:'定格電流30Aの配線用遮断器で保護する分岐回路の電線（銅）の太さの最小値は？',a:['直径2.6mm（5.5mm²）','直径1.6mm','直径2.0mm','断面積2mm²'],e:'B20Aは1.6mm以上、B30Aは2.6mm（5.5mm²）以上。'},
+ {c:'hd',q:'定格電流30Aの配線用遮断器の分岐回路に施設できるコンセントは？',a:['定格20Aまたは30A','定格15Aのみ','定格15Aまたは20A','定格40A'],e:'B30Aの分岐回路では、コンセントは20A以上30A以下。'},
+ {c:'hd',q:'電動機の定格電流の合計20A、他の負荷の定格電流の合計10Aの幹線の許容電流の最小値は？',a:['35 A','30 A','32 A','40 A'],e:'電動機の合計が50A以下なので 1.25倍。1.25 × 20 + 10 = 35 A。'},
+ {c:'hd',q:'定格100Aの過電流遮断器で保護された幹線から、許容電流40Aの電線で分岐した。分岐点から分岐回路の過電流遮断器までの最大の長さは？',a:['8 m','3 m','制限なし','5 m'],e:'分岐電線の許容電流が幹線遮断器定格の35%以上55%未満なら8m以下。40/100 = 40%。'},
+ {c:'ki',q:'60Hz、4極の三相誘導電動機の同期速度は？',a:['1800 min⁻¹','1500 min⁻¹','3600 min⁻¹','1200 min⁻¹'],e:'Ns = 120f / p = 120 × 60 / 4 = 1800 min⁻¹。'},
+ {c:'ki',q:'三相誘導電動機の回転方向を逆にするには？',a:['電源の3本のうち2本を入れ替える','3本すべてを入れ替える','電源の周波数を変える','コンデンサを並列に入れる'],e:'任意の2線を入れ替えると相回転が逆になり、回転方向が逆になる。'},
+ {c:'ki',q:'三相誘導電動機のスターデルタ始動の目的は？',a:['始動電流を小さくする','始動トルクを大きくする','回転速度を上げる','力率を改善する'],e:'Y結線で始動すると始動電流（と始動トルク）は全電圧始動の約1/3になる。'},
+ {c:'ki',q:'電動機の力率を改善するには、何をどう接続する？',a:['電動機と並列にコンデンサ','電動機と直列にコンデンサ','電動機と並列に抵抗','電動機と直列にコイル'],e:'遅れ電流をコンデンサの進み電流で打ち消す。電動機と並列に接続する。'},
+ {c:'ki',q:'金属管を切断した後、管の内側のバリを取る工具は？',a:['リーマ','パイプベンダ','ノックアウトパンチャ','ウォータポンププライヤ'],e:'リーマは管の内面の面取り（バリ取り）に使う。'},
+ {c:'ki',q:'金属管を曲げるのに使う工具は？',a:['パイプベンダ','リーマ','ねじ切り器','パイプバイス'],e:'パイプベンダで金属管を曲げる。'},
+ {c:'ki',q:'金属製のボックスに電線管用の穴をあけるのに使う工具は？',a:['ノックアウトパンチャ','リーマ','クリックボール','ホルソ以外は使えない'],e:'ノックアウトパンチャは金属板に丸い穴をあける工具。'},
+ {c:'ki',q:'薄鋼電線管にねじを切るのに使う工具は？',a:['ねじ切り器','パイプベンダ','リーマ','合成樹脂管用カッタ'],e:'ねじ切り器（リード形ねじ切り器など）で管端にねじを切る。'},
+ {c:'ki',q:'リングスリーブ用の圧着工具の握り（柄）の色は？',a:['黄色','赤色','青色','黒色'],e:'リングスリーブ用は黄色。裸圧着端子・スリーブ用は赤色の柄。'},
+ {c:'ki',q:'直径1.6mmの電線2本をリングスリーブで接続するとき、使うスリーブと刻印は？',a:['小スリーブ・刻印「○」','小スリーブ・刻印「小」','中スリーブ・刻印「中」','中スリーブ・刻印「小」'],e:'1.6mm×2本だけは小スリーブで刻印「○」。'},
+ {c:'ki',q:'直径1.6mmの電線4本をリングスリーブで接続するとき、使うスリーブと刻印は？',a:['小スリーブ・刻印「小」','小スリーブ・刻印「○」','中スリーブ・刻印「中」','大スリーブ・刻印「大」'],e:'1.6mm×3〜4本は小スリーブ・刻印「小」。'},
+ {c:'ki',q:'直径2.0mmの電線2本をリングスリーブで接続するとき、使うスリーブと刻印は？',a:['小スリーブ・刻印「小」','小スリーブ・刻印「○」','中スリーブ・刻印「中」','中スリーブ・刻印「小」'],e:'2.0mm×2本は小スリーブ・刻印「小」。'},
+ {c:'ki',q:'直径1.6mmの電線5本をリングスリーブで接続するとき、使うスリーブと刻印は？',a:['中スリーブ・刻印「中」','小スリーブ・刻印「小」','中スリーブ・刻印「小」','大スリーブ・刻印「中」'],e:'1.6mm×5〜6本は中スリーブ・刻印「中」。'},
+ {c:'ki',q:'記号「VVF」の電線・ケーブルは？',a:['600Vビニル絶縁ビニルシースケーブル平形','600Vビニル絶縁電線','架橋ポリエチレン絶縁ビニルシースケーブル','ビニルキャブタイヤケーブル'],e:'VVF＝ビニル絶縁ビニルシースケーブル平形。丸形はVVR。'},
+ {c:'ki',q:'記号「CV」のケーブルは？',a:['架橋ポリエチレン絶縁ビニルシースケーブル','ビニル絶縁ビニルシースケーブル丸形','600Vビニル絶縁電線','ゴム絶縁電線'],e:'CV＝架橋ポリエチレン絶縁ビニルシースケーブル。'},
+ {c:'ki',q:'記号「IV」の電線は？',a:['600Vビニル絶縁電線','600V二種ビニル絶縁電線','屋外用ビニル絶縁電線','引込用ビニル絶縁電線'],e:'IV＝600Vビニル絶縁電線。HIVは二種（耐熱）、OWは屋外用、DVは引込用。'},
+ {c:'se',q:'使用電圧200V（300V以下）の電動機の金属製外箱に施す接地工事は？',a:['D種接地工事','C種接地工事','A種接地工事','B種接地工事'],e:'300V以下の低圧機器はD種、300Vを超える低圧はC種。'},
+ {c:'se',q:'使用電圧400V（300Vを超える低圧）の電動機の金属製外箱に施す接地工事は？',a:['C種接地工事','D種接地工事','A種接地工事','B種接地工事'],e:'300Vを超える低圧機器はC種接地工事。'},
+ {c:'se',q:'D種接地工事の接地抵抗値の上限は？（0.5秒以内に自動遮断する装置がない場合）',a:['100 Ω','10 Ω','500 Ω','50 Ω'],e:'D種は100Ω以下。地絡時0.5秒以内に自動遮断する装置があれば500Ω以下。'},
+ {c:'se',q:'地絡時0.5秒以内に動作する漏電遮断器を施設した場合、D種接地工事の接地抵抗値の上限は？',a:['500 Ω','100 Ω','10 Ω','1000 Ω'],e:'0.5秒以内の自動遮断装置があれば、D種・C種とも500Ω以下でよい。'},
+ {c:'se',q:'C種接地工事の接地抵抗値の上限は？（0.5秒以内に自動遮断する装置がない場合）',a:['10 Ω','100 Ω','500 Ω','1 Ω'],e:'C種は10Ω以下（0.5秒以内の自動遮断装置があれば500Ω以下）。'},
+ {c:'se',q:'D種接地工事の接地線（移動して使う機器以外）の太さの最小値は？',a:['直径1.6mm','直径1.2mm','直径2.6mm','断面積5.5mm²'],e:'C種・D種の接地線は直径1.6mm以上の軟銅線。'},
+ {c:'se',q:'水気のある場所以外で接地工事を省略できる漏電遮断器の条件は？',a:['定格感度電流15mA以下・動作時間0.1秒以下','定格感度電流30mA以下・動作時間0.1秒以下','定格感度電流15mA以下・動作時間0.5秒以下','定格感度電流100mA以下・動作時間0.2秒以下'],e:'高感度高速形（15mA以下・0.1秒以下）の漏電遮断器を施設すれば、水気のある場所以外では接地工事を省略できる。'},
+ {c:'se',q:'使用電圧300V以下の金属管工事で、管の接地工事を省略できる場合は？',a:['管の長さ4m以下を乾燥した場所に施設','管の長さ10m以下を湿気の多い場所に施設','管の長さに関係なく屋内なら','電線にIVを使った場合'],e:'管の長さ4m以下で乾燥した場所なら省略可（対地電圧150V以下で8m以下・乾燥した場所なども可）。'},
+ {c:'se',q:'金属管工事で、電線の接続点を設けてよい場所は？',a:['ボックスの内部','金属管の内部','管の曲げ部分','どこでもよい'],e:'管内に接続点を設けてはならない。接続はアウトレットボックスなどの内部で行う。'},
+ {c:'se',q:'VVFケーブルを造営材の下面や側面に沿って取り付けるときの支持点間の距離は？',a:['2 m以下','1 m以下','1.5 m以下','3 m以下'],e:'ケーブル工事で造営材の下面・側面に沿う場合、支持点間は2m以下。'},
+ {c:'se',q:'合成樹脂管工事で、管の支持点間の距離は？',a:['1.5 m以下','2 m以下','1 m以下','3 m以下'],e:'合成樹脂管の支持点間は1.5m以下。'},
+ {c:'se',q:'合成樹脂管相互を接着剤を使わずに差込接続するとき、差込み深さは管の外径の何倍以上？',a:['1.2 倍','0.8 倍','0.5 倍','2 倍'],e:'接着剤なしは1.2倍以上、接着剤を使う場合は0.8倍以上。'},
+ {c:'se',q:'金属管を曲げるとき、曲げの内側の半径は管の内径の何倍以上にする？',a:['6 倍','3 倍','2 倍','10 倍'],e:'金属管・合成樹脂管とも、曲げの内側半径は管内径の6倍以上。'},
+ {c:'se',q:'CD管（合成樹脂製可とう電線管）の正しい使い方は？',a:['コンクリートに直接埋め込んで使う','屋外に露出して使う','天井裏に露出して使う','屋側の雨のかかる場所に露出して使う'],e:'CD管は自己消火性がないため、原則コンクリート埋設専用。露出や隠ぺいにはPF管を使う。'},
+ {c:'se',q:'ライティングダクトを造営材に取り付けるとき、開口部の向きは原則どうする？',a:['下向き','上向き','横向き','どちらでもよい'],e:'ほこりなどが入らないよう開口部は下向きに施設する（人が触れるおそれがない場合などは横向きも可）。'},
+ {c:'se',q:'住宅の屋内電路の対地電圧は、原則いくら以下？',a:['150 V','100 V','200 V','300 V'],e:'住宅の屋内電路の対地電圧は原則150V以下。'},
+ {c:'se',q:'電線を接続するとき、電線の引張強さを何％以上減少させてはならない？',a:['20 %','10 %','30 %','50 %'],e:'接続部で電線の電気抵抗を増加させず、引張強さを20%以上減少させないこと。'},
+ {c:'ke',q:'単相100V（対地電圧150V以下）の低圧電路の、電線相互間・電路と大地間の絶縁抵抗の最小値は？',a:['0.1 MΩ','0.2 MΩ','0.4 MΩ','1 MΩ'],e:'対地電圧150V以下 0.1MΩ、150V超300V以下 0.2MΩ、300V超 0.4MΩ。'},
+ {c:'ke',q:'三相200V（対地電圧150Vを超え300V以下）の低圧電路の絶縁抵抗の最小値は？',a:['0.2 MΩ','0.1 MΩ','0.4 MΩ','1 MΩ'],e:'使用電圧300V以下で対地電圧150Vを超えるものは0.2MΩ以上。'},
+ {c:'ke',q:'絶縁抵抗の測定が困難な場合、使用電圧が加わった状態での漏えい電流は何mA以下ならよい？',a:['1 mA','5 mA','10 mA','0.1 mA'],e:'絶縁抵抗測定が困難な場合は、漏えい電流1mA以下であればよい。'},
+ {c:'ke',q:'絶縁抵抗の測定に使う測定器は？',a:['絶縁抵抗計','接地抵抗計','検相器','照度計'],e:'絶縁抵抗計（メガー）を使う。'},
+ {c:'ke',q:'三相回路の相順（相回転）を調べる測定器は？',a:['検相器','絶縁抵抗計','回路計','クランプ形電流計'],e:'検相器で相順を確認する。'},
+ {c:'ke',q:'電線を切らずに挟んで、電流や漏れ電流を測定できる測定器は？',a:['クランプ形電流計','絶縁抵抗計','回路計（テスタ）','接地抵抗計'],e:'クランプ形電流計（クランプメータ）は電線を挟んで測る。'},
+ {c:'ke',q:'接地抵抗計で接地抵抗を測るとき、補助接地極の配置は？',a:['被測定接地極から約10m間隔で一直線に並べる','被測定接地極のすぐ隣に並べる','被測定接地極を中心に三角形に置く','距離はどこでもよい'],e:'被測定極E、補助極P・Cを約10m間隔で一直線上に配置する。'},
+ {c:'ke',q:'一般住宅の新築工事の竣工検査で、最初に行うのは？',a:['目視点検','絶縁抵抗測定','接地抵抗測定','通電試験'],e:'まず目視点検、次に絶縁抵抗測定・接地抵抗測定・導通試験、最後に通電試験の順。'},
+ {c:'ho',q:'電気設備に関する技術基準で、低圧の範囲は？',a:['交流600V以下、直流750V以下','交流750V以下、直流600V以下','交流1000V以下、直流1500V以下','交流300V以下、直流600V以下'],e:'低圧：交流600V以下・直流750V以下。高圧：それを超え7000V以下。特別高圧：7000V超。'},
+ {c:'ho',q:'交流の高圧の範囲は？',a:['600Vを超え7000V以下','300Vを超え6600V以下','750Vを超え7000V以下','600Vを超え10000V以下'],e:'交流の高圧は600V超7000V以下。'},
+ {c:'ho',q:'第二種電気工事士が従事できる電気工事の範囲は？',a:['一般用電気工作物等の電気工事','自家用電気工作物の高圧受電設備の工事','電気事業者の配電線の工事','ビルの高圧配線の工事'],e:'第二種は一般用電気工作物等（一般用・小規模事業用）の工事に従事できる。'},
+ {c:'ho',q:'電気工事士の資格がなくても行える「軽微な工事」は？',a:['600V以下で使う差込み接続器にコードを接続する','電線を造営材に固定する','金属管に電線を収める','接地線を接地極に接続する'],e:'差込み接続器・ソケット等へのコード接続などは軽微な工事。電線の固定や管への収め込み、接地線の接続は資格が必要。'},
+ {c:'ho',q:'電気工事業者が営業所ごとに備える帳簿の保存期間は？',a:['5 年','3 年','1 年','10 年'],e:'電気工事業法により、帳簿は記載の日から5年間保存。'},
+ {c:'ho',q:'電気用品安全法で、特定電気用品に表示するマークは？',a:['ひし形の中にPSE','丸形の中にPSE','JISマーク','CEマーク'],e:'特定電気用品はひし形PSE、それ以外の電気用品は丸形PSE。'},
+ {c:'ho',q:'第二種電気工事士免状を交付するのは？',a:['都道府県知事','経済産業大臣','市町村長','電気保安協会'],e:'電気工事士免状は都道府県知事が交付する。'},
+ {c:'zu',q:'コンセントの図記号の傍記「E」が表すのは？',a:['接地極付','接地端子付','防雨形','抜け止め形'],e:'E＝接地極付、ET＝接地端子付、EET＝接地極付接地端子付。'},
+ {c:'zu',q:'コンセントの図記号の傍記「WP」が表すのは？',a:['防雨形','防爆形','抜け止め形','引掛形'],e:'WP＝防雨形、LK＝抜け止め形、T＝引掛形、EL＝漏電遮断器付。'},
+ {c:'zu',q:'コンセントの図記号の傍記「LK」が表すのは？',a:['抜け止め形','引掛形','防雨形','漏電遮断器付'],e:'LK＝抜け止め形（ロック形）。'},
+ {c:'zu',q:'点滅器の図記号の傍記「3」が表すのは？',a:['3路スイッチ','3極スイッチ','3A用スイッチ','3個連用スイッチ'],e:'3＝3路スイッチ、4＝4路スイッチ。'},
+ {c:'zu',q:'点滅器の図記号の傍記「H」が表すのは？',a:['位置表示灯内蔵','確認表示灯内蔵','防水形','遅延スイッチ'],e:'H＝位置表示灯内蔵（OFFのとき点灯）、L＝確認表示灯内蔵（ONのとき点灯）。'},
+ {c:'zu',q:'点滅器の図記号の傍記「A」が表すのは？',a:['自動点滅器','遅延スイッチ','リモコンスイッチ','プルスイッチ'],e:'A＝自動点滅器、D＝遅延スイッチ、R＝リモコンスイッチ、P＝プルスイッチ。'},
+ {c:'zu',q:'配線図で「天井隠ぺい配線」を表す線は？',a:['実線','破線','点線','一点鎖線'],e:'天井隠ぺい＝実線、床隠ぺい＝破線、露出配線＝点線。'},
+ {c:'zu',q:'配線図で「床隠ぺい配線」を表す線は？',a:['破線','実線','点線','二重線'],e:'天井隠ぺい＝実線、床隠ぺい＝破線、露出配線＝点線。'},
+ {c:'zu',q:'3路スイッチの端子に付いている記号は？',a:['0・1・3','1・2・3','L・N・E','A・B・C'],e:'3路スイッチの端子は0・1・3。0が共通端子。'},
+ {c:'zu',q:'1か所の電灯を3か所から点滅させるのに必要なスイッチの組み合わせは？',a:['3路スイッチ2個と4路スイッチ1個','3路スイッチ3個','4路スイッチ2個と片切スイッチ1個','片切スイッチ3個'],e:'両端に3路スイッチ、その間に4路スイッチを入れる。3か所なら3路2個＋4路1個。'},
+ {c:'zu',q:'単相2線式の屋内配線で、接地側電線に使う絶縁被覆の色は？',a:['白','黒','赤','緑'],e:'接地側（中性線側）は白、非接地側は黒（単相3線式ではもう一方が赤）。接地線は緑。'},
+];
+/* ================= engine ================= */
+const cv=document.getElementById('c'), g=cv.getContext('2d');
+const W=960,H=540, HUD=78, WW=2600, WH=1800, TAU=Math.PI*2;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v, rnd=(a,b)=>a+Math.random()*(b-a), $=id=>document.getElementById(id);
+function fit(){ const d=Math.min(2,devicePixelRatio||1); cv.width=W*d; cv.height=H*d; g.setTransform(d,0,0,d,0,0); }
+fit(); addEventListener('resize',fit);
+const FONT='ui-sans-serif,system-ui,"Noto Sans JP","Hiragino Sans",sans-serif';
+const SLOTC=['#ffb347','#ff7ad9','#6ad8ff'];
+const DIRS=[...Array(8)].map((_,i)=>[Math.cos(i*Math.PI/4),Math.sin(i*Math.PI/4)]);
+
+let state='title', paused=false, modal=false, nQ=20, deck=[], dealt=0, qs=[], ans=[], enemies=[], shots=[], ebul=[], fx=[], pops=[];
+let P, cam={x:0,y:0}, score=0, streak=0, bestStreak=0, shield=5, cleared=0, firstTry=0, wrongs=0, missed=[], best=0, lastPool=null, t=0, spawnT=0;
+try{ best=+localStorage.getItem('denko2_best')||0; }catch(e){}
+
+/* islands & decoration (fixed seed so the map is the same each time) */
+let seed=7; const srnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
+const islands=[]; for(let i=0;i<14;i++){ const cx=150+srnd()*(WW-300), cy=150+srnd()*(WH-300), r=70+srnd()*150, pts=[]; for(let k=0;k<14;k++){ const a=k/14*TAU; pts.push([cx+Math.cos(a)*r*(.7+srnd()*.5), cy+Math.sin(a)*r*(.6+srnd()*.5)]); } const bld=[]; for(let k=0;k<3+srnd()*4;k++) bld.push([cx+(srnd()-.5)*r*.8, cy+(srnd()-.5)*r*.6, 14+srnd()*22, 10+srnd()*18]); islands.push({pts,bld}); }
+
+/* ---- title UI ---- */
+$('cats').innerHTML=Object.entries(CATS).map(([k,v])=>`<label><input type="checkbox" value="${k}" checked> ${v}（${QB.filter(q=>q.c===k).length}）</label>`).join('');
+for(const b of document.querySelectorAll('[data-n]')) b.onclick=()=>{ nQ=+b.dataset.n; document.querySelectorAll('[data-n]').forEach(o=>o.classList.toggle('sel',o===b)); };
+$('go').onclick=()=>{ const cs=[...document.querySelectorAll('#cats input:checked')].map(i=>i.value); if(!cs.length) return; begin(QB.filter(q=>cs.includes(q.c)),nQ); };
+$('again').onclick=()=>{ $('res').hidden=true; $('go').onclick(); };
+$('retryMiss').onclick=()=>{ if(lastPool&&lastPool.length){ $('res').hidden=true; begin(lastPool,0); } };
+$('back').onclick=()=>{ $('res').hidden=true; $('title').hidden=false; state='title'; };
+$('rec').textContent=best?`ベストスコア ${best.toLocaleString()}`:'';
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+/* ---- text layout ---- */
+function wrapText(text,maxW,font,maxLines){ g.font=font; const out=[]; let line='';
+  for(const ch of text){ if(g.measureText(line+ch).width>maxW&&line){ out.push(line); line=ch; } else line+=ch; } if(line) out.push(line);
+  if(maxLines&&out.length>maxLines){ out.length=maxLines; out[maxLines-1]=out[maxLines-1].slice(0,-1)+'…'; } return out; }
+const QFONT=`700 13px ${FONT}`, AFONT=`800 14px ${FONT}`;
+
+/* ---- setup ---- */
+function farSpot(minD){ for(let k=0;k<40;k++){ const x=rnd(120,WW-120), y=rnd(120,WH-120); if(!P||Math.hypot(x-P.x,y-P.y)>minD) return [x,y]; } return [rnd(120,WW-120),rnd(120,WH-120)]; }
+function begin(pool,n){
+  deck=shuffle(pool); if(n>0) deck=deck.slice(0,n);
+  dealt=0; qs=[]; ans=[]; enemies=[]; shots=[]; ebul=[]; fx=[]; pops.length=0;
+  score=0; streak=0; bestStreak=0; shield=5; cleared=0; firstTry=0; wrongs=0; missed=[]; spawnT=0;
+  P={x:WW/2,y:WH/2,vx:0,vy:0,dir:0,inv:1.5,cd:0,carry:null,rot:0};
+  for(let s=0;s<3;s++) dealQuestion(s);
+  for(let i=0;i<4;i++) spawnEnemy();
+  state='play'; paused=false; modal=false; $('title').hidden=true; $('exp').hidden=true; ac();
+}
+function dealQuestion(slot){
+  if(dealt>=deck.length) return;
+  const q=deck[dealt++]; const lines=wrapText(q.q,200,QFONT,5);
+  const [x,y]=farSpot(380); const a=rnd(0,TAU), sp=rnd(85,120);
+  const Q={q,slot,x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,bvx:Math.cos(a)*sp,bvy:Math.sin(a)*sp,w:224,h:34+lines.length*17,lines,miss:0,flash:0,turn:rnd(1,2.5),wob:rnd(0,TAU)};
+  qs.push(Q);
+  q.a.forEach((txt,k)=>{ const l=wrapText(txt,170,AFONT,2); g.font=AFONT; const tw=Math.max(...l.map(s=>g.measureText(s).width));
+    const [ax,ay]=farSpot(260); const b=rnd(0,TAU), s2=rnd(10,22);
+    ans.push({Q,ok:k===0,text:txt,lines:l,x:ax,y:ay,vx:0,vy:0,bvx:Math.cos(b)*s2,bvy:Math.sin(b)*s2,w:tw+24,h:14+l.length*18,cd:0,carried:false}); });
+}
+function spawnEnemy(){ for(let k=0;k<20;k++){ const a=rnd(0,TAU), d=rnd(560,800), x=P.x+Math.cos(a)*d, y=P.y+Math.sin(a)*d; if(x>40&&x<WW-40&&y>40&&y<WH-40){ enemies.push({x,y,vx:0,vy:0,hp:1,cd:rnd(1.5,3),ph:rnd(0,TAU),kind:Math.random()<.3?1:0}); return; } } }
+
+/* ---- input ---- */
+const K={}; const tch={on:false,id:null,ox:0,oy:0,dx:0,dy:0};
+addEventListener('keydown',e=>{ const k=e.key.toLowerCase(); if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k)&&state==='play') e.preventDefault(); K[k]=true;
+  if(k==='enter'&&modal){ closeExp(); return; }
+  if(k==='p'&&state==='play'&&!modal) paused=!paused;
+  if(k==='x'&&state==='play'&&!modal) drop(); });
+addEventListener('keyup',e=>{ K[e.key.toLowerCase()]=false; });
+addEventListener('blur',()=>{ for(const k in K) K[k]=false; tch.on=false; });
+function cpos(e){ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]; }
+cv.addEventListener('pointerdown',e=>{ if(state!=='play'||modal) return; e.preventDefault(); ac(); tch.on=true; tch.id=e.pointerId; [tch.ox,tch.oy]=cpos(e); tch.dx=tch.dy=0; try{cv.setPointerCapture(e.pointerId)}catch(_){} });
+cv.addEventListener('pointermove',e=>{ if(!tch.on||e.pointerId!==tch.id) return; const [x,y]=cpos(e); tch.dx=x-tch.ox; tch.dy=y-tch.oy; });
+const tend=e=>{ if(e.pointerId===tch.id) tch.on=false; }; cv.addEventListener('pointerup',tend); cv.addEventListener('pointercancel',tend);
+$('bpause').onclick=()=>{ if(state==='play'&&!modal) paused=!paused; }; $('bdrop').onclick=()=>{ if(state==='play'&&!modal) drop(); };
+$('eNext').onclick=()=>closeExp();
+
+/* ---- audio ---- */
+let AC=null; function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC&&AC.state==='suspended') AC.resume(); }
+const lastS={};
+function sfx(n){ if(!AC) return; const now=performance.now(); if(now-(lastS[n]||0)<45) return; lastS[n]=now; const t0=AC.currentTime;
+  const tone=(f0,f1,d,ty,v,dl)=>{ dl=dl||0; const o=AC.createOscillator(),q=AC.createGain(); o.type=ty; o.frequency.setValueAtTime(f0,t0+dl); o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t0+dl+d); q.gain.setValueAtTime(v,t0+dl); q.gain.exponentialRampToValueAtTime(.0001,t0+dl+d); o.connect(q); q.connect(AC.destination); o.start(t0+dl); o.stop(t0+dl+d+.02); };
+  ({shot:()=>tone(1300,800,.04,'square',.012),ok:()=>{ tone(660,660,.1,'square',.06); tone(880,880,.1,'square',.06,.1); tone(1320,1320,.22,'square',.06,.2); },ng:()=>tone(300,90,.45,'sawtooth',.07),
+    dock:()=>{ tone(400,900,.12,'triangle',.07); tone(900,900,.08,'square',.03,.12); },bump:()=>tone(260,160,.08,'triangle',.05),pop:()=>tone(500,180,.14,'triangle',.06),dmg:()=>tone(200,50,.4,'sawtooth',.08),lose:()=>tone(700,200,.3,'square',.05)}[n]||(()=>{}))(); }
+
+/* ---- helpers ---- */
+function boom(x,y,col,n,sp){ for(let i=0;i<n;i++){ const a=rnd(0,TAU),v=rnd(40,sp||260); fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:rnd(.3,.7),col}); } }
+function popText(txt,x,y,col){ pops.push({txt,x,y,col,t:1.3}); }
+function rectHit(a,b){ return Math.abs(a.x-b.x)<(a.w+b.w)/2&&Math.abs(a.y-b.y)<(a.h+b.h)/2; }
+function circRect(x,y,r,b){ const dx=Math.max(Math.abs(x-b.x)-b.w/2,0), dy=Math.max(Math.abs(y-b.y)-b.h/2,0); return dx*dx+dy*dy<r*r; }
+function fling(a,dx,dy,sp){ const l=Math.hypot(dx,dy)||1; a.carried=false; a.vx=dx/l*sp; a.vy=dy/l*sp; a.cd=1.1; a.spin=1; }
+function drop(){ if(!P.carry) return; const a=P.carry; P.carry=null; const d=DIRS[P.dir]; fling(a,d[0],d[1],200); sfx('bump'); }
+function knockOff(fromX,fromY){ if(!P.carry) return; const a=P.carry; P.carry=null; let dx=P.x-fromX, dy=P.y-fromY; const ang=Math.atan2(dy,dx)+rnd(-.7,.7); fling(a,Math.cos(ang),Math.sin(ang),rnd(520,640)); sfx('lose'); popText('答えが吹っ飛んだ！',P.x,P.y-30,'#ff9a6a'); }
+
+/* ---- judging ---- */
+function ram(Q,a){
+  const ok=a.Q===Q&&a.ok; modal=true;
+  $('exp').className=ok?'':'ng'; $('eH').textContent=ok?'正解！':'不正解'; $('eQ').textContent=Q.q.q; $('eM').textContent=a.text; $('eA').textContent=Q.q.a[0]; $('eE').textContent=Q.q.e;
+  $('eOk').hidden=!ok; $('eN').textContent=ok?'':(a.Q!==Q?'この答えは別の問題の選択肢でした。正しい答えを探してぶつけよう。':'正しい答えを探してぶつけよう。');
+  if(ok){ const pts=Math.max(100,300-Q.miss*100)+Math.min(10,streak)*30; streak++; bestStreak=Math.max(bestStreak,streak); score+=pts; cleared++; if(!Q.miss) firstTry++;
+    $('eH').textContent=`正解！ +${pts}`; boom(Q.x,Q.y,'#5ae08a',60,380); boom(Q.x,Q.y,SLOTC[Q.slot],30,300); sfx('ok');
+    if(shield<5&&streak%3===0){ shield++; popText('シールド回復',P.x,P.y-40,'#5ae0ff'); }
+    P.carry=null; for(const o of ans) if(o.Q===Q) o.dead=true; Q.dead=true; modal={after:Q.slot};
+  } else { streak=0; wrongs++; Q.miss++; Q.flash=1; if(!missed.includes(Q.q)) missed.push(Q.q); sfx('ng');
+    P.carry=null; fling(a,a.x-Q.x,a.y-Q.y,rnd(480,600)); boom(a.x,a.y,'#ff5a4a',24,260); modal={after:-1}; }
+  for(const k of ['z',' ','arrowup','arrowdown','arrowleft','arrowright','w','a','s','d']) K[k]=false;
+  $('exp').hidden=false;
+}
+function closeExp(){ if(!modal) return; const m=modal; modal=false; $('exp').hidden=true; P.inv=Math.max(P.inv,1);
+  qs=qs.filter(q=>!q.dead); ans=ans.filter(a=>!a.dead);
+  if(m.after>=0) dealQuestion(m.after);
+  if(!qs.length) finish(); }
+function finish(){
+  state='result'; const nb=score>best; if(nb){ best=score; try{localStorage.setItem('denko2_best',best)}catch(e){} }
+  $('resH').textContent=shield<=0?'撃墜…':'全問クリア！';
+  const tot=deck.length;
+  $('resP').innerHTML=`クリア ${cleared} / ${tot} 問　一発正解 ${firstTry} 問　誤答 ${wrongs} 回　最大連続 ${bestStreak}<br>スコア ${score.toLocaleString()}${nb?'（ベスト更新）':''}`;
+  const rest=shield<=0?qs.map(q=>q.q).concat(deck.slice(dealt)).filter(q=>!missed.includes(q)):[];
+  lastPool=[...missed,...rest];
+  $('review').innerHTML=missed.length?'<b>間違えた問題の復習</b>'+missed.map(q=>`<div class="q">【${CATS[q.c]}】${q.q}</div><div class="a">正解：${q.a[0]}</div><div class="e">${q.e}</div>`).join(''):'<b>ノーミス！</b> 間違えた問題はありません。';
+  $('retryMiss').hidden=!lastPool.length; $('retryMiss').textContent=rest.length?'間違えた問題＋残り':'間違えた問題だけ';
+  $('res').hidden=false; $('rec').textContent=`ベストスコア ${best.toLocaleString()}`;
+}
+function hurt(fx_,fy_){ if(P.inv>0) return; shield--; P.inv=1.6; streak=0; sfx('dmg'); boom(P.x,P.y,'#8fd0ff',24); knockOff(fx_,fy_);
+  if(shield<=0){ boom(P.x,P.y,'#ffb347',80,420); state='dying'; setTimeout(()=>{ if(state==='dying') finish(); },1200); } }
+
+/* ---- update ---- */
+function moveBody(o,dt,relax){ o.vx+=(o.bvx-o.vx)*Math.min(1,dt*relax); o.vy+=(o.bvy-o.vy)*Math.min(1,dt*relax); o.x+=o.vx*dt; o.y+=o.vy*dt;
+  const hw=(o.w||20)/2, hh=(o.h||20)/2;
+  if(o.x<hw){ o.x=hw; o.vx=Math.abs(o.vx); o.bvx=Math.abs(o.bvx); } if(o.x>WW-hw){ o.x=WW-hw; o.vx=-Math.abs(o.vx); o.bvx=-Math.abs(o.bvx); }
+  if(o.y<hh){ o.y=hh; o.vy=Math.abs(o.vy); o.bvy=Math.abs(o.bvy); } if(o.y>WH-hh){ o.y=WH-hh; o.vy=-Math.abs(o.vy); o.bvy=-Math.abs(o.bvy); } }
+function update(dt){
+  t+=dt;
+  if(state==='play'){
+  // player: 8-way, faces the move direction
+  let ix=(K['arrowright']||K['d']?1:0)-(K['arrowleft']||K['a']?1:0), iy=(K['arrowdown']||K['s']?1:0)-(K['arrowup']||K['w']?1:0);
+  if(tch.on&&Math.hypot(tch.dx,tch.dy)>14){ const a=Math.round(Math.atan2(tch.dy,tch.dx)/(Math.PI/4)); ix=Math.round(Math.cos(a*Math.PI/4)); iy=Math.round(Math.sin(a*Math.PI/4)); }
+  if(ix||iy){ P.dir=(Math.round(Math.atan2(iy,ix)/(Math.PI/4))+8)%8; }
+  const l=Math.hypot(ix,iy)||1, acc=1100, max=270;
+  P.vx+=ix/l*acc*dt; P.vy+=iy/l*acc*dt; if(!ix) P.vx*=Math.pow(.02,dt); if(!iy) P.vy*=Math.pow(.02,dt);
+  const sp=Math.hypot(P.vx,P.vy); if(sp>max){ P.vx*=max/sp; P.vy*=max/sp; }
+  P.x=clamp(P.x+P.vx*dt,20,WW-20); P.y=clamp(P.y+P.vy*dt,20,WH-20); P.rot+=dt*22;
+  const tgt=P.dir*Math.PI/4; let da=((tgt-(P.ang??tgt))%TAU+TAU*1.5)%TAU-TAU/2; P.ang=(P.ang??tgt)+da*Math.min(1,dt*16);
+  if(P.inv>0) P.inv-=dt; P.cd-=dt;
+  const d=DIRS[P.dir];
+  if((K['z']||K[' ']||tch.on)&&P.cd<=0){ P.cd=.13; const off=P.carry?10:20; shots.push({x:P.x+d[0]*off,y:P.y+d[1]*off,vx:d[0]*680+P.vx*.3,vy:d[1]*680+P.vy*.3,life:.75}); sfx('shot'); }
+  // carried answer sits on the nose
+  if(P.carry){ const a=P.carry, ext=Math.abs(d[0])*a.w/2+Math.abs(d[1])*a.h/2; a.x=P.x+d[0]*(18+ext); a.y=P.y+d[1]*(18+ext); a.vx=P.vx; a.vy=P.vy; }
+  // pick up
+  if(!P.carry){ for(const a of ans){ if(a.dead||a.cd>0) continue; if(circRect(P.x,P.y,20,a)){ P.carry=a; a.carried=true; sfx('dock'); popText('合体！',P.x,P.y-30,'#bff5a8'); break; } } }
+  // ram a question
+  if(P.carry){ for(const Q of qs){ if(Q.dead) continue; if(rectHit(P.carry,Q)){ ram(Q,P.carry); return; } } }
+  }
+  // bodies
+  for(const Q of qs){ Q.turn-=dt; if(Q.turn<=0){ Q.turn=rnd(1,2.5); const a=Math.atan2(Q.bvy,Q.bvx)+rnd(-1.8,1.8), s=Math.hypot(Q.bvx,Q.bvy); Q.bvx=Math.cos(a)*s; Q.bvy=Math.sin(a)*s; if(Math.random()<.35){ Q.vx=Math.cos(a)*s*3; Q.vy=Math.sin(a)*s*3; } }
+    Q.wob+=dt*3; const pa=Math.atan2(Q.bvy,Q.bvx)+Math.PI/2; Q.x+=Math.cos(pa)*Math.cos(Q.wob)*70*dt; Q.y+=Math.sin(pa)*Math.cos(Q.wob)*70*dt; moveBody(Q,dt,.8); if(Q.flash>0) Q.flash-=dt; }
+  for(const a of ans){ if(a.carried||a.dead) continue; moveBody(a,dt,.9); if(a.cd>0) a.cd-=dt; if(a.spin>0) a.spin-=dt; }
+  // shots
+  for(const s of shots){ s.x+=s.vx*dt; s.y+=s.vy*dt; s.life-=dt; if(s.life<=0) { s.dead=true; continue; }
+    for(const e of enemies){ if(Math.hypot(e.x-s.x,e.y-s.y)<16){ s.dead=true; e.dead=true; score+=30; boom(e.x,e.y,'#ffb347',18); sfx('pop'); break; } } if(s.dead) continue;
+    for(const o of [...qs,...ans]){ if(o.dead||o.carried) continue; if(circRect(s.x,s.y,3,o)){ s.dead=true; const l=Math.hypot(s.vx,s.vy); const k=o.lines&&o.Q?240:150; o.vx+=s.vx/l*k; o.vy+=s.vy/l*k; boom(s.x,s.y,'#ffe58a',4,120); sfx('bump'); break; } } }
+  shots=shots.filter(s=>!s.dead&&s.x>-20&&s.x<WW+20&&s.y>-20&&s.y<WH+20);
+  // enemies
+  if(state==='play'){ spawnT-=dt; const want=Math.min(10,4+Math.floor(cleared/2)); if(spawnT<=0&&enemies.length<want){ spawnT=rnd(.8,2); spawnEnemy(); } }
+  for(const e of enemies){ e.ph+=dt; const dx=P.x-e.x, dy=P.y-e.y, dist=Math.hypot(dx,dy)||1;
+    const sp=e.kind?120:70; const tx=dx/dist*sp+Math.cos(e.ph*1.7)*40, ty=dy/dist*sp+Math.sin(e.ph*1.3)*40;
+    e.vx+=(tx-e.vx)*Math.min(1,dt*1.5); e.vy+=(ty-e.vy)*Math.min(1,dt*1.5); e.x=clamp(e.x+e.vx*dt,10,WW-10); e.y=clamp(e.y+e.vy*dt,10,WH-10);
+    e.cd-=dt; if(state==='play'&&e.cd<=0&&dist<480){ e.cd=e.kind?rnd(2.6,3.6):rnd(1.8,2.8); const a=Math.atan2(dy,dx); const n=e.kind?3:1; for(let i=0;i<n;i++){ const aa=a+(i-(n-1)/2)*.25; ebul.push({x:e.x,y:e.y,vx:Math.cos(aa)*190,vy:Math.sin(aa)*190,life:4}); } }
+    if(state==='play'&&dist<22){ e.dead=true; boom(e.x,e.y,'#ffb347',14); hurt(e.x,e.y); }
+    else if(state==='play'&&P.carry&&!e.dead&&circRect(e.x,e.y,12,P.carry)){ e.dead=true; boom(e.x,e.y,'#ffb347',14); knockOff(e.x,e.y); } }
+  enemies=enemies.filter(e=>!e.dead&&Math.hypot(P.x-e.x,P.y-e.y)<1400);
+  for(const b of ebul){ b.x+=b.vx*dt; b.y+=b.vy*dt; b.life-=dt; if(b.life<=0) b.dead=true;
+    if(state!=='play') continue;
+    if(Math.hypot(b.x-P.x,b.y-P.y)<10){ b.dead=true; hurt(b.x-b.vx,b.y-b.vy); }
+    else if(P.carry&&circRect(b.x,b.y,4,P.carry)){ b.dead=true; knockOff(b.x-b.vx,b.y-b.vy); } }
+  ebul=ebul.filter(b=>!b.dead);
+  for(const f of fx){ f.t-=dt; f.x+=f.vx*dt; f.y+=f.vy*dt; f.vx*=.94; f.vy*=.94; } fx=fx.filter(f=>f.t>0);
+  for(const p of pops) p.t-=dt; while(pops.length&&pops[0].t<=0) pops.shift();
+  cam.x=clamp(P.x-W/2,0,WW-W); cam.y=clamp(P.y-(H+HUD)/2,-HUD,WH-H);
+}
+
+/* ---- draw ---- */
+function rr(x,y,w,h,r){ g.beginPath(); g.roundRect(x,y,w,h,r); }
+function drawQ(Q){ const x=Q.x-Q.w/2, y=Q.y-Q.h/2, c=SLOTC[Q.slot];
+  g.fillStyle=Q.flash>0&&Math.floor(t*12)%2?'rgba(120,20,20,.95)':'rgba(18,22,40,.94)'; g.strokeStyle=c; g.lineWidth=3; rr(x,y,Q.w,Q.h,8); g.fill(); g.stroke();
+  g.fillStyle=c; rr(x,y,Q.w,20,[8,8,0,0]); g.fill(); g.fillStyle='#120c04'; g.font=`900 12px ${FONT}`; g.textAlign='left'; g.textBaseline='middle';
+  g.fillText(`問題 Q${Q.slot+1}　${CATS[Q.q.c]}`,x+8,y+10.5); if(Q.miss){ g.textAlign='right'; g.fillText('✕'.repeat(Math.min(3,Q.miss)),x+Q.w-8,y+10.5); }
+  g.fillStyle='#fff'; g.font=QFONT; g.textAlign='left'; Q.lines.forEach((l,i)=>g.fillText(l,x+10,y+31+i*17)); }
+function drawA(a){ const x=a.x-a.w/2, y=a.y-a.h/2; g.save();
+  if(a.spin>0){ g.translate(a.x,a.y); g.rotate(Math.sin(a.spin*20)*a.spin*.3); g.translate(-a.x,-a.y); }
+  g.globalAlpha=a.cd>0&&!a.carried&&Math.floor(t*16)%2?.5:1;
+  g.fillStyle=a.carried?'rgba(30,70,30,.96)':'rgba(14,40,24,.94)'; g.strokeStyle=a.carried?'#eaffd8':'#8fe07a'; g.lineWidth=a.carried?3:2; rr(x,y,a.w,a.h,a.h/2>14?10:a.h/2); g.fill(); g.stroke();
+  g.fillStyle='#e6ffd6'; g.font=AFONT; g.textAlign='center'; g.textBaseline='middle'; a.lines.forEach((l,i)=>g.fillText(l,a.x,a.y+(i-(a.lines.length-1)/2)*18)); g.restore(); }
+function draw(){
+  g.fillStyle='#062038'; g.fillRect(0,0,W,H);
+  g.save(); g.translate(-Math.round(cam.x),-Math.round(cam.y));
+  // sea grid
+  g.strokeStyle='rgba(90,160,220,.08)'; g.lineWidth=1; const x0=Math.floor(cam.x/80)*80, y0=Math.floor(cam.y/80)*80;
+  for(let x=x0;x<cam.x+W+80;x+=80){ g.beginPath(); g.moveTo(x,cam.y); g.lineTo(x,cam.y+H); g.stroke(); }
+  for(let y=y0;y<cam.y+H+80;y+=80){ g.beginPath(); g.moveTo(cam.x,y); g.lineTo(cam.x+W,y); g.stroke(); }
+  for(let i=0;i<60;i++){ const wx=(i*397)%WW, wy=(i*613)%WH; if(wx<cam.x-40||wx>cam.x+W+40||wy<cam.y-40||wy>cam.y+H+40) continue; g.strokeStyle='rgba(160,210,255,.12)'; g.beginPath(); g.moveTo(wx-12,wy+Math.sin(t*2+i)*2); g.quadraticCurveTo(wx,wy-5,wx+12,wy+Math.sin(t*2+i)*2); g.stroke(); }
+  // islands with substations
+  for(const isl of islands){ g.fillStyle='#1d4a2c'; g.strokeStyle='#c9b77a'; g.lineWidth=5; g.beginPath(); isl.pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.closePath(); g.stroke(); g.fill();
+    for(const b of isl.bld){ g.fillStyle='#3a4552'; g.fillRect(b[0]-b[2]/2,b[1]-b[3]/2,b[2],b[3]); g.fillStyle='#55636f'; g.fillRect(b[0]-b[2]/2,b[1]-b[3]/2,b[2],4); g.fillStyle='#ffd24a'; g.fillRect(b[0]-2,b[1]-2,4,4); } }
+  g.strokeStyle='rgba(255,90,74,.5)'; g.lineWidth=4; g.strokeRect(0,0,WW,WH);
+  for(const a of ans) if(!a.carried&&!a.dead) drawA(a);
+  for(const Q of qs) if(!Q.dead) drawQ(Q);
+  for(const e of enemies){ g.save(); g.translate(e.x,e.y); g.rotate(Math.atan2(e.vy,e.vx)); g.fillStyle=e.kind?'#d0603a':'#b83a4a'; g.beginPath(); g.moveTo(14,0); g.lineTo(-10,-11); g.lineTo(-5,0); g.lineTo(-10,11); g.closePath(); g.fill(); g.fillStyle='#ffd24a'; g.fillRect(-3,-3,6,6); if(e.kind){ g.strokeStyle='#ffb347'; g.lineWidth=2; g.beginPath(); g.arc(0,0,15,0,TAU); g.stroke(); } g.restore(); }
+  for(const b of ebul){ g.fillStyle='#ff7a5a'; g.beginPath(); g.arc(b.x,b.y,5,0,TAU); g.fill(); g.fillStyle='#fff'; g.beginPath(); g.arc(b.x,b.y,2,0,TAU); g.fill(); }
+  g.fillStyle='#ffe58a'; for(const s of shots){ g.save(); g.translate(s.x,s.y); g.rotate(Math.atan2(s.vy,s.vx)); g.fillRect(-7,-2,14,4); g.restore(); }
+  // player: original rotor craft
+  if(P&&state!=='title'&&!(state==='dying')){
+    if(P.carry){ const a=P.carry; g.strokeStyle='rgba(190,255,160,.7)'; g.lineWidth=3; g.beginPath(); g.moveTo(P.x,P.y); g.lineTo(a.x,a.y); g.stroke(); drawA(a); }
+    if(!(P.inv>0&&Math.floor(t*14)%2)){ g.save(); g.translate(P.x,P.y);
+      g.fillStyle='rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(6,8,16,9,0,0,TAU); g.fill();
+      g.rotate(P.ang||0);
+      g.fillStyle='#e8eef8'; g.beginPath(); g.ellipse(0,0,15,9,0,0,TAU); g.fill(); g.fillRect(-24,-2.5,14,5); g.fillStyle='#2a6ad0'; g.fillRect(-27,-6,5,12);
+      g.fillStyle='#ffd24a'; g.beginPath(); g.moveTo(9,-5); g.lineTo(3,1); g.lineTo(7,1); g.lineTo(4,7); g.lineTo(12,-1); g.lineTo(8,-1); g.closePath(); g.fill();
+      g.fillStyle='#7fd0ff'; g.beginPath(); g.ellipse(6,0,4,5,0,0,TAU); g.fill();
+      g.strokeStyle='rgba(220,235,255,.55)'; g.lineWidth=3; for(let k=0;k<2;k++){ const a=P.rot+k*Math.PI/2; g.beginPath(); g.moveTo(Math.cos(a)*22,Math.sin(a)*22); g.lineTo(-Math.cos(a)*22,-Math.sin(a)*22); g.stroke(); }
+      g.restore(); } }
+  for(const f of fx){ g.globalAlpha=clamp(f.t*2,0,1); g.fillStyle=f.col; g.fillRect(f.x-2,f.y-2,4,4); } g.globalAlpha=1;
+  for(const p of pops){ g.globalAlpha=clamp(p.t*1.5,0,1); g.font=`900 20px ${FONT}`; g.textAlign='center'; g.textBaseline='alphabetic'; g.lineWidth=5; g.strokeStyle='rgba(0,0,0,.75)'; const y=p.y-(1.3-p.t)*40; g.strokeText(p.txt,p.x,y); g.fillStyle=p.col; g.fillText(p.txt,p.x,y); } g.globalAlpha=1;
+  g.restore();
+  if(state==='title') return;
+  // off-screen pointers to questions
+  for(const Q of qs){ if(Q.dead) continue; const sx=Q.x-cam.x, sy=Q.y-cam.y; if(sx>-Q.w/2&&sx<W+Q.w/2&&sy>HUD-Q.h/2&&sy<H+Q.h/2) continue;
+    const cx=W/2, cy=(H+HUD)/2, a=Math.atan2(sy-cy,sx-cx); const ex=clamp(cx+Math.cos(a)*1000,24,W-24), ey=clamp(cy+Math.sin(a)*1000,HUD+24,H-24);
+    g.save(); g.translate(ex,ey); g.rotate(a); g.fillStyle=SLOTC[Q.slot]; g.beginPath(); g.moveTo(14,0); g.lineTo(-6,-10); g.lineTo(-6,10); g.closePath(); g.fill(); g.restore();
+    g.fillStyle=SLOTC[Q.slot]; g.font=`900 12px ${FONT}`; g.textAlign='center'; g.textBaseline='middle'; g.fillText('Q'+(Q.slot+1),ex-Math.cos(a)*22,ey-Math.sin(a)*22); }
+  // HUD: the three live questions
+  g.fillStyle='rgba(6,12,24,.95)'; g.fillRect(0,0,W,HUD); g.fillStyle='#24344e'; g.fillRect(0,HUD-2,W,2);
+  for(let s=0;s<3;s++){ const Q=qs.find(q=>q.slot===s&&!q.dead), x=8+s*248; g.strokeStyle=SLOTC[s]; g.lineWidth=1.5; rr(x,6,240,HUD-14,6); g.stroke();
+    g.textAlign='left'; g.textBaseline='alphabetic'; g.fillStyle=SLOTC[s]; g.font=`900 11px ${FONT}`; g.fillText('Q'+(s+1),x+7,20);
+    if(Q){ const ls=wrapText(Q.q.q,222,`700 11.5px ${FONT}`,3); g.fillStyle='#e8f0fb'; g.font=`700 11.5px ${FONT}`; ls.forEach((l,i)=>g.fillText(l,x+8,36+i*14.5)); }
+    else { g.fillStyle='#4a5a74'; g.font=`700 12px ${FONT}`; g.fillText('—',x+30,20); } }
+  g.textAlign='right'; g.font=`900 18px ${FONT}`; g.fillStyle='#ffd24a'; g.fillText((score).toLocaleString(),W-10,24);
+  g.font=`700 11px ${FONT}`; g.fillStyle='#cfe0f4'; g.fillText(`クリア ${cleared}/${deck.length}　連続 ${streak}`,W-10,42);
+  for(let i=0;i<5;i++){ g.fillStyle=i<shield?'#5ae0ff':'rgba(255,255,255,.15)'; g.fillRect(W-98+i*18,52,14,11); }
+  g.fillStyle='#8aa0c0'; g.font=`700 10px ${FONT}`; g.fillText('シールド',W-104,62);
+  // carried answer label
+  g.textAlign='left'; g.font=`800 13px ${FONT}`; g.textBaseline='middle';
+  const lab=P.carry?'合体中：'+P.carry.text:'答えのチップに触れると合体';
+  g.fillStyle='rgba(6,12,24,.8)'; const lw=Math.min(560,g.measureText(lab).width+24); rr(10,H-34,lw,24,6); g.fill(); g.fillStyle=P.carry?'#bff5a8':'#8aa0c0'; g.fillText(lab,22,H-21.5,lw-24);
+  // radar
+  const mw=190, mh=mw*WH/WW, mx=W-mw-10, my=H-mh-10, k=mw/WW;
+  g.fillStyle='rgba(4,16,30,.85)'; g.fillRect(mx,my,mw,mh); g.strokeStyle='#3a5a7e'; g.lineWidth=1; g.strokeRect(mx,my,mw,mh);
+  g.strokeStyle='rgba(255,255,255,.3)'; g.strokeRect(mx+cam.x*k,my+Math.max(0,cam.y)*k,W*k,(H-HUD)*k);
+  for(const a of ans){ if(a.dead||a.carried) continue; g.fillStyle='#bff5a8'; g.fillRect(mx+a.x*k-1.5,my+a.y*k-1.5,3,3); }
+  for(const e of enemies){ g.fillStyle='#ff6a5a'; g.fillRect(mx+e.x*k-1,my+e.y*k-1,2,2); }
+  for(const Q of qs){ if(Q.dead) continue; g.fillStyle=SLOTC[Q.slot]; g.fillRect(mx+Q.x*k-3,my+Q.y*k-2.5,6,5); }
+  if(Math.floor(t*4)%2){ g.fillStyle='#fff'; g.beginPath(); g.arc(mx+P.x*k,my+P.y*k,2.6,0,TAU); g.fill(); }
+  if(paused){ g.fillStyle='rgba(0,0,0,.55)'; g.fillRect(0,0,W,H); g.fillStyle='#fff'; g.font=`900 30px ${FONT}`; g.textAlign='center'; g.textBaseline='middle'; g.fillText('一時停止',W/2,H/2); }
+}
+let last=performance.now();
+function loop(ts){ requestAnimationFrame(loop); const dt=Math.min(.05,(ts-last)/1000); last=ts; if((state==='play'||state==='dying')&&!paused&&!modal) update(dt); else t+=dt*.3; draw(); }
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
+
+</body></html>

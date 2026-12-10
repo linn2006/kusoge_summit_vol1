@@ -1,0 +1,486 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>こまわたりリバーシ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rampart+One&family=Kosugi+Maru&display=swap" rel="stylesheet">
+<style>
+/* Layout: one-screen app. Score bar with a turn clock in the middle, the sliding-panel board as a square below, status line under it. Single-theme: a wooden toy on a deep teal play mat. */
+:root{
+  --mat:#0f3b3f;
+  --panel:#16484d;
+  --edge:#2f6b6f;
+  --cream:#fbf3e2;
+  --muted:#a9c8c6;
+  --red:#e2463a;
+  --wood:#e6c48c;
+  --font-display:"Rampart One","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;
+  --font-body:"Kosugi Maru","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--mat);color:var(--cream);font-family:var(--font-body);overflow:hidden}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.app{height:100%;max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:10px;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top h1{margin:0;font-family:var(--font-display);font-weight:400;font-size:24px;line-height:1.1}
+.tools{display:flex;gap:6px}
+.iconbtn{appearance:none;border:1px solid var(--edge);background:var(--panel);color:var(--cream);border-radius:8px;height:36px;padding:0 12px;font:13px var(--font-body);cursor:pointer}
+
+.bar{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}
+.pl{display:flex;align-items:center;gap:10px;background:var(--panel);border:2px solid var(--edge);border-radius:12px;padding:8px 12px;min-width:0;transition:border-color .2s,box-shadow .2s}
+.pl.r{flex-direction:row-reverse;text-align:right}
+.pl.turn{border-color:#ffd166;box-shadow:0 0 0 3px rgba(255,209,102,.2)}
+.chip{width:30px;height:30px;border-radius:50%;flex:0 0 auto}
+.chip.b{background:radial-gradient(circle at 35% 30%,#5a5a5a,#111 62%)}
+.chip.w{background:radial-gradient(circle at 35% 30%,#fff,#d6cfc0 70%)}
+.pi{display:flex;flex-direction:column;min-width:0}
+.pn{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc{font-family:var(--font-display);font-size:28px;line-height:1.05;font-variant-numeric:tabular-nums}
+.dial{--p:0;width:64px;height:64px;border-radius:50%;background:conic-gradient(#ffd166 calc(var(--p)*1turn),rgba(255,255,255,.12) 0);display:grid;place-items:center;flex:0 0 auto}
+.dial div{width:52px;height:52px;border-radius:50%;background:var(--mat);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.dial b{font-family:var(--font-display);font-weight:400;font-size:22px;font-variant-numeric:tabular-nums}
+.dial small{font-size:10px;color:var(--muted);margin-top:2px}
+
+.stage{position:relative;flex:1;min-height:0;container-type:size;display:grid;place-items:center}
+canvas#board{display:block;width:min(100cqw,100cqh);height:min(100cqw,100cqh);touch-action:none}
+.status{min-height:46px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:8px 14px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;line-height:1.5}
+.status b{color:#ffd166}
+
+.overlay{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;padding:12px;background:rgba(6,28,30,.74);backdrop-filter:blur(3px);z-index:5}
+.card{width:100%;max-width:440px;background:var(--cream);color:#2b2118;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.eyebrow{margin:0;font-size:12px;letter-spacing:.2em;color:#b3392e}
+.card h2{margin:0;font-family:var(--font-display);font-weight:400;font-size:34px;line-height:1.2;text-wrap:balance}
+.lede{margin:0;line-height:1.75}
+.rules{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:5px;line-height:1.6;color:#5b4d3e;font-size:13px}
+.rules b{color:#2b2118}
+.opt{display:flex;flex-direction:column;gap:6px}
+.opt .lbl{font-size:12px;color:#6d5d4c}
+.seg{display:flex;gap:6px}
+.seg button{appearance:none;flex:1;border:1px solid #d9c9ad;background:#fff;color:#2b2118;border-radius:8px;padding:8px 6px;font:13px var(--font-body);cursor:pointer}
+.seg button[aria-pressed="true"]{background:#2b2118;border-color:#2b2118;color:#fff}
+.btn{appearance:none;border:0;border-radius:999px;background:var(--red);color:#fff;font:16px var(--font-body);padding:12px 26px;cursor:pointer;align-self:flex-start}
+.final{display:flex;align-items:center;justify-content:center;gap:16px;font-family:var(--font-display);font-size:32px;font-variant-numeric:tabular-nums}
+.final span{display:flex;align-items:center;gap:8px}
+.small{margin:0;font-size:12px;color:#6d5d4c;line-height:1.7}
+button:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+
+@media (max-width:520px){
+  .top h1{font-size:19px}
+  .pc{font-size:22px}
+  .chip{width:24px;height:24px}
+  .pl{padding:6px 8px;gap:6px}
+  .dial{width:54px;height:54px}.dial div{width:44px;height:44px}.dial b{font-size:18px}
+  .status{font-size:13px}
+  .card h2{font-size:28px}
+}
+@media (prefers-reduced-motion:reduce){.overlay{backdrop-filter:none}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <h1>こまわたりリバーシ</h1>
+    <div class="tools">
+      <button class="iconbtn" id="muteBtn">音：オン</button>
+      <button class="iconbtn" id="menuBtn">メニュー</button>
+    </div>
+  </header>
+  <div class="bar">
+    <div class="pl" id="p0"><span class="chip b"></span><div class="pi"><span class="pn" id="n0">あなた（黒）</span><span class="pc" id="c0">0</span></div></div>
+    <div class="dial" id="dial" aria-label="手番の時計"><div><b id="hour">1</b><small>/ 12時</small></div></div>
+    <div class="pl r" id="p1"><span class="chip w"></span><div class="pi"><span class="pn" id="n1">CPU（白）</span><span class="pc" id="c1">0</span></div></div>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="board" aria-label="線路パネルの盤面"></canvas>
+    <div class="overlay" id="overlay">
+      <section class="card" id="ovTitle">
+        <p class="eyebrow">スライドパズル × リバーシ</p>
+        <h2>こまわたりリバーシ</h2>
+        <p class="lede">線路パネルの上を、赤いこまが止まらずに走ります。パネルをすべらせて道をつなぎ、こまが通ったパネルを自分の色に染めよう。</p>
+        <ul class="rules">
+          <li>空きマスのとなり（同じ列ならいくつ先でも）のパネルをタップすると、すべって動く。<b>こまが乗っているパネルも動かせる</b>。</li>
+          <li>こまが入ったパネルは、手番の人の色になる。リバーシと同じく、<b>たて・よこ・ななめ</b>に相手の色をはさむと返る。パネルを動かせば並びも変わる。</li>
+          <li>1手番は12秒。時計が一周するとベルが鳴って交代。こまを<b>落としたら</b>自分のパネルが3枚相手の色になり、すぐ交代。</li>
+          <li>12時になったら終わり。<b>自分の色のパネルが多いほうが勝ち</b>。</li>
+        </ul>
+        <div class="opt"><span class="lbl">対戦相手</span><div class="seg" id="modeSeg"><button data-v="cpu" aria-pressed="true">CPU</button><button data-v="pvp" aria-pressed="false">2人で交代</button></div></div>
+        <div class="opt"><span class="lbl">こまの速さ</span><div class="seg" id="spdSeg"><button data-v="0" aria-pressed="false">ゆっくり</button><button data-v="1" aria-pressed="true">ふつう</button><button data-v="2" aria-pressed="false">はやい</button></div></div>
+        <button class="btn" id="startBtn">よーい、スタート</button>
+        <p class="small">キーボード：矢印キーで、空きマスへパネルを押し込む方向に動かす／P 一時停止</p>
+      </section>
+      <section class="card" id="ovPause" hidden>
+        <p class="eyebrow">ひとやすみ</p><h2>一時停止中</h2>
+        <button class="btn" id="resumeBtn">つづける</button>
+      </section>
+      <section class="card" id="ovEnd" hidden>
+        <p class="eyebrow">12時のベル</p>
+        <h2 id="endTitle">あなたの勝ち！</h2>
+        <div class="final"><span><i class="chip b"></i><b id="f0">0</b></span><span style="color:#9a8a76">–</span><span><b id="f1">0</b><i class="chip w"></i></span></div>
+        <p class="lede" id="endText"></p>
+        <button class="btn" id="againBtn">もう一回</button>
+      </section>
+    </div>
+  </div>
+  <div class="status" id="status" aria-live="polite">パネルをすべらせて、こまの道をつなごう</div>
+</div>
+
+<script>
+(()=>{
+const N=5, TURN_SEC=12, HOURS=12;
+const DR=[-1,0,1,0], DC=[0,1,0,-1];
+const MAP={H:{3:1,1:3},V:{0:2,2:0},NE:{0:1,1:0},NW:{0:3,3:0},SE:{2:1,1:2},SW:{2:3,3:2},X:{0:2,2:0,1:3,3:1}};
+const DIR8=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+const MID=[[0.5,0],[1,0.5],[0.5,1],[0,0.5]];
+const $=id=>document.getElementById(id);
+const canvas=$('board'), ctx=canvas.getContext('2d'), stage=$('stage');
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const COL=['黒','白'];
+
+let tiles=[], grid=[], runner=null, cur=0, hour=1, turnLeft=TURN_SEC, state='title', mode='cpu', spdLv=1;
+let pauseRun=0, crashT=0, cpuT=0, msgT=0, now=0, prevState='play', lastMoved=-1;
+const NAMES=()=>mode==='cpu'?['あなた','CPU']:['黒','白'];
+const human=()=>mode==='pvp'||cur===0;
+const speed=()=>[0.42,0.58,0.78][spdLv]*(1+0.03*(hour-1));
+
+/* ---------- audio ---------- */
+let actx=null, muted=false;
+function initAudio(){ if(actx) return; try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+function tone(f,d,type,v,when){ if(!actx||muted) return; try{ const t=actx.currentTime+(when||0), o=actx.createOscillator(), g=actx.createGain(); o.type=type||'triangle'; o.frequency.setValueAtTime(f,t); g.gain.setValueAtTime(v||0.1,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+d+0.02);}catch(e){} }
+const sfx={
+  slide:()=>tone(260,0.05,'square',0.03),
+  stamp:p=>tone(p?880:520,0.07,'triangle',0.08),
+  flip:k=>tone(620+k*40,0.05,'square',0.03),
+  tick:()=>tone(1500,0.02,'square',0.015),
+  bell:()=>{ for(let i=0;i<6;i++) tone(1320,0.09,'triangle',0.07,i*0.07); },
+  crash:()=>{ tone(150,0.35,'sawtooth',0.08); tone(90,0.4,'square',0.05,0.06); },
+  end:()=>[523,659,784,1046].forEach((f,i)=>tone(f,0.25,'triangle',0.1,i*0.12))
+};
+
+/* ---------- board ---------- */
+function newBoard(){
+  const types=[]; const add=(t,n)=>{ for(let i=0;i<n;i++) types.push(t); };
+  add('H',4); add('V',4); add('NE',3); add('NW',3); add('SE',3); add('SW',3); add('X',3);
+  for(let i=types.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [types[i],types[j]]=[types[j],types[i]]; }
+  types.splice(12,0,'X');
+  tiles=types.map((type,id)=>({id,type,color:-1,ax:0,ay:0,flip:null}));
+  grid=new Array(N*N).fill(-1);
+  let k=0; for(let i=0;i<N*N;i++){ if(i===N*N-1) continue; grid[i]=tiles[k++].id; }
+  runner={tile:grid[12],entry:3,t:0,spin:0};
+  tiles[grid[12]].type='X';
+}
+const posOf=id=>grid.indexOf(id);
+const emptyIdx=()=>grid.indexOf(-1);
+function countColors(){ const c=[0,0]; for(const t of tiles) if(t.color>=0) c[t.color]++; return c; }
+
+function capturesAt(g,colors,i,p){
+  const r=Math.floor(i/N), c=i%N, out=[];
+  for(const [dr,dc] of DIR8){
+    const line=[]; let rr=r+dr, cc=c+dc;
+    while(rr>=0&&rr<N&&cc>=0&&cc<N){
+      const id=g[rr*N+cc]; if(id<0) break;
+      const col=colors[id]; if(col===1-p){ line.push(id); rr+=dr; cc+=dc; continue; }
+      if(col===p) out.push(...line);
+      break;
+    }
+  }
+  return out;
+}
+function stamp(id){
+  const t=tiles[id], p=cur;
+  if(t.color===p) return;
+  t.color=p; t.flip={t0:now,from:-2}; sfx.stamp(p);
+  const colors=tiles.map(x=>x.color);
+  const caps=capturesAt(grid,colors,posOf(id),p);
+  caps.forEach((cid,k)=>{ const ct=tiles[cid]; ct.flip={t0:now+k*0.06,from:ct.color}; ct.color=p; setTimeout(()=>sfx.flip(k),k*60); });
+  if(caps.length){ say('<b>'+COL[p]+'</b>が '+caps.length+'枚はさんで返した！'); }
+  hud();
+}
+
+/* ---------- sliding ---------- */
+function slideFrom(i){
+  const e=emptyIdx(); if(e<0||i===e||grid[i]<0) return false;
+  const er=Math.floor(e/N), ec=e%N, r=Math.floor(i/N), c=i%N;
+  if(er!==r&&ec!==c) return false;
+  const dr=Math.sign(er-r), dc=Math.sign(ec-c);
+  // move tiles from the one next to the empty back to i
+  let rr=er-dr, cc=ec-dc;
+  while(true){
+    const from=rr*N+cc, to=(rr+dr)*N+(cc+dc), id=grid[from];
+    grid[to]=id; grid[from]=-1;
+    const t=tiles[id]; t.ax-=dc; t.ay-=dr;
+    lastMoved=id;
+    if(rr===r&&cc===c) break;
+    rr-=dr; cc-=dc;
+  }
+  sfx.slide();
+  return true;
+}
+
+/* ---------- runner path ---------- */
+function localPos(type,entry,t){
+  const exit=MAP[type][entry];
+  const a=MID[entry], b=MID[exit];
+  if((entry+2)%4===exit) return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+  const cx=(entry===1||exit===1)?1:0, cy=(entry===2||exit===2)?1:0;
+  let a0=Math.atan2(a[1]-cy,a[0]-cx), a1=Math.atan2(b[1]-cy,b[0]-cx);
+  let d=a1-a0; while(d>Math.PI) d-=2*Math.PI; while(d<-Math.PI) d+=2*Math.PI;
+  const ang=a0+d*t; return [cx+0.5*Math.cos(ang),cy+0.5*Math.sin(ang)];
+}
+function nextOf(g,types,tileId,entry){
+  const p=g.indexOf(tileId), exit=MAP[types[tileId]][entry];
+  const r=Math.floor(p/N)+DR[exit], c=p%N+DC[exit];
+  const ne=(exit+2)%4;
+  if(r<0||r>=N||c<0||c>=N) return {ok:false,r,c,exit};
+  const nid=g[r*N+c];
+  if(nid<0||MAP[types[nid]][ne]===undefined) return {ok:false,r,c,exit};
+  return {ok:true,id:nid,entry:ne,r,c,exit};
+}
+function crash(){
+  state='crash'; crashT=1.6; sfx.crash();
+  const mine=tiles.filter(t=>t.color===cur);
+  for(let k=0;k<3&&mine.length;k++){ const t=mine.splice(Math.random()*mine.length|0,1)[0]; t.flip={t0:now+0.3+k*0.12,from:t.color}; t.color=1-cur; }
+  say('<b>ばたん！</b>'+NAMES()[cur]+'がこまを落とした。パネル3枚が'+COL[1-cur]+'に');
+  hud();
+}
+function respawn(){
+  const cand=[];
+  for(let i=0;i<N*N;i++){ const id=grid[i]; if(id<0) continue; const ty=tiles[id].type;
+    for(const en of Object.keys(MAP[ty]).map(Number)){ const nx=nextOf(grid,tiles.map(t=>t.type),id,en); if(nx.ok) cand.push([id,en,(ty==='X'||ty==='H'||ty==='V')?2:1]); } }
+  let pick=cand.sort((a,b)=>b[2]-a[2]+Math.random()-0.5)[0];
+  if(!pick){ const id=grid.find(x=>x>=0); pick=[id,+Object.keys(MAP[tiles[id].type])[0]]; }
+  runner={tile:pick[0],entry:pick[1],t:0,spin:runner?runner.spin:0};
+  pauseRun=1.6;
+}
+function endTurn(reason){
+  if(hour>=HOURS){ finish(); return; }
+  hour++; cur=1-cur; turnLeft=TURN_SEC; cpuT=0.6;
+  if(reason!=='crash'){ sfx.bell(); say('<b>ベル！</b>　'+NAMES()[cur]+'（'+COL[cur]+'）の番'); }
+  else say(NAMES()[cur]+'（'+COL[cur]+'）の番。こまを置き直したよ');
+  hud();
+}
+
+/* ---------- CPU ---------- */
+function simulate(g,colors,types,run,steps,stampSteps,p){
+  colors=colors.slice(); let id=run.tile, entry=run.entry, alive=0, gain=0;
+  for(let s=0;s<steps;s++){
+    const nx=nextOf(g,types,id,entry);
+    if(!nx.ok) break;
+    alive++; id=nx.id; entry=nx.entry;
+    if(s<stampSteps&&colors[id]!==p){
+      const before=colors[id]; colors[id]=p; gain+=before===1-p?2:1;
+      const caps=capturesAt(g,colors,g.indexOf(id),p); for(const c of caps) colors[c]=p; gain+=caps.length*2;
+    }
+  }
+  return {alive,gain};
+}
+function slideSim(g,i){
+  const e=g.indexOf(-1); const er=Math.floor(e/N), ec=e%N, r=Math.floor(i/N), c=i%N;
+  if((er!==r&&ec!==c)||i===e) return null;
+  const ng=g.slice(), dr=Math.sign(er-r), dc=Math.sign(ec-c);
+  let rr=er-dr, cc=ec-dc;
+  while(true){ const from=rr*N+cc, to=(rr+dr)*N+(cc+dc); ng[to]=ng[from]; ng[from]=-1; if(rr===r&&cc===c) break; rr-=dr; cc-=dc; }
+  return ng;
+}
+function cpuThink(){
+  const types=tiles.map(t=>t.type), colors=tiles.map(t=>t.color);
+  const stepsLeft=Math.max(1,Math.floor(turnLeft*speed()+ (1-runner.t)));
+  const base=g=>{ const r=simulate(g,colors,types,runner,8,stepsLeft,1); return (r.alive>=8?120:r.alive*14)+r.gain*3; };
+  let best={score:base(grid)+0.5,first:null};
+  const urgent=!nextOf(grid,types,runner.tile,runner.entry).ok;
+  const e0=grid.indexOf(-1);
+  const neigh=g=>{ const e=g.indexOf(-1), er=Math.floor(e/N), ec=e%N, L=[]; for(let k=0;k<N;k++){ if(k!==ec) L.push(er*N+k); if(k!==er) L.push(k*N+ec); } return L; };
+  const rec=(g,depth,first,prevE)=>{
+    for(const i of neigh(g)){
+      if(i===prevE) continue;
+      const ng=slideSim(g,i); if(!ng) continue;
+      const f=first===null?i:first;
+      const sc=base(ng)-depth*4-(urgent&&depth>1?8:0);
+      if(sc>best.score){ best={score:sc,first:f}; }
+      if(depth<3) rec(ng,depth+1,f,g.indexOf(-1));
+    }
+  };
+  rec(grid,1,null,-1);
+  if(best.first!==null) slideFrom(best.first);
+}
+
+/* ---------- update ---------- */
+let tickAcc=0;
+function update(dt){
+  for(const t of tiles){ const k=Math.min(1,dt*22); t.ax-=t.ax*k; t.ay-=t.ay*k; if(Math.abs(t.ax)<0.002) t.ax=0; if(Math.abs(t.ay)<0.002) t.ay=0; }
+  if(state==='crash'){ crashT-=dt; if(crashT<=0){ state='play'; respawn(); endTurn('crash'); } return; }
+  if(state!=='play') return;
+  turnLeft-=dt; tickAcc+=dt; if(tickAcc>=1){ tickAcc-=1; sfx.tick(); }
+  if(turnLeft<=0){ endTurn('bell'); if(state!=='play') return; }
+  if(!human()){ cpuT-=dt; if(cpuT<=0){ cpuThink(); cpuT=[0.75,0.5,0.38][spdLv]+Math.random()*0.15; } }
+  $('dial').style.setProperty('--p',String(1-turnLeft/TURN_SEC));
+  if(pauseRun>0){ pauseRun-=dt; return; }
+  runner.t+=speed()*dt; runner.spin+=dt*14;
+  while(runner.t>=1){
+    const nx=nextOf(grid,tiles.map(t=>t.type),runner.tile,runner.entry);
+    if(!nx.ok){ runner.t=1; crash(); return; }
+    runner.tile=nx.id; runner.entry=nx.entry; runner.t-=1;
+    stamp(nx.id);
+  }
+  $('dial').style.setProperty('--p',String(1-turnLeft/TURN_SEC));
+}
+
+/* ---------- drawing ---------- */
+let S=500, dpr=1, cs=90, ox=0;
+function fit(){ const r=canvas.getBoundingClientRect(); S=Math.max(200,r.width); dpr=Math.min(2,window.devicePixelRatio||1); canvas.width=Math.round(S*dpr); canvas.height=Math.round(S*dpr); cs=(S*0.94)/N; ox=(S-cs*N)/2; }
+new ResizeObserver(fit).observe(stage); fit();
+function rr(x,y,w,h,r){ ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(x,y,w,h,r); else ctx.rect(x,y,w,h); }
+function drawTrack(type,x,y){
+  const conns=MAP[type], drawn=new Set();
+  const paths=[];
+  for(const [a,b] of Object.entries(conns)){ const k=[+a,b].sort().join(); if(drawn.has(k)) continue; drawn.add(k); paths.push([+a,b]); }
+  for(const pass of [0,1,2]){
+    ctx.lineCap='butt';
+    ctx.strokeStyle=pass===0?'rgba(90,55,20,0.35)':pass===1?'#5a3a1c':'#8a5f33';
+    ctx.lineWidth=cs*(pass===0?0.26:pass===1?0.2:0.06);
+    for(const [a,b] of paths){
+      ctx.beginPath();
+      for(let s=0;s<=16;s++){ const [px,py]=localPos(type,a,s/16); const X=x+px*cs, Y=y+py*cs+(pass===0?2:0); if(s) ctx.lineTo(X,Y); else ctx.moveTo(X,Y); }
+      ctx.stroke();
+    }
+  }
+}
+function drawDisc(x,y,col,sx){
+  const R=cs*0.36;
+  ctx.save(); ctx.translate(x,y); ctx.scale(Math.max(0.04,sx),1);
+  const g=ctx.createRadialGradient(-R*0.35,-R*0.4,R*0.1,0,0,R);
+  if(col===0){ g.addColorStop(0,'#5c5c5c'); g.addColorStop(0.65,'#151515'); g.addColorStop(1,'#060606'); }
+  else { g.addColorStop(0,'#ffffff'); g.addColorStop(0.7,'#e7e0d2'); g.addColorStop(1,'#bdb4a3'); }
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,R,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,S,S);
+  rr(0,0,S,S,cs*0.2); ctx.fillStyle='#7a4f2a'; ctx.fill();
+  rr(ox-4,ox-4,cs*N+8,cs*N+8,cs*0.12); ctx.fillStyle='#4a2f18'; ctx.fill();
+  const e=emptyIdx();
+  // next-step hint
+  let hint=null;
+  if(runner&&(state==='play'||state==='crash')) hint=nextOf(grid,tiles.map(t=>t.type),runner.tile,runner.entry);
+  for(let i=0;i<N*N;i++){
+    const id=grid[i]; if(id<0) continue;
+    const t=tiles[id], r=Math.floor(i/N), c=i%N;
+    const x=ox+(c+t.ax)*cs, y=ox+(r+t.ay)*cs, g=cs*0.04;
+    rr(x+g,y+g+3,cs-2*g,cs-2*g,cs*0.12); ctx.fillStyle='rgba(0,0,0,0.35)'; ctx.fill();
+    rr(x+g,y+g,cs-2*g,cs-2*g,cs*0.12);
+    const wg=ctx.createLinearGradient(x,y,x+cs,y+cs); wg.addColorStop(0,'#f1d6a3'); wg.addColorStop(1,'#d9b276'); ctx.fillStyle=wg; ctx.fill();
+    ctx.strokeStyle='rgba(150,100,50,0.25)'; ctx.lineWidth=1; for(let k=1;k<4;k++){ ctx.beginPath(); ctx.moveTo(x+g,y+cs*k/4+Math.sin(k+id)*3); ctx.quadraticCurveTo(x+cs/2,y+cs*k/4+6,x+cs-g,y+cs*k/4); ctx.stroke(); }
+    if(t.color>=0){
+      let col=t.color, sx=1;
+      if(t.flip){ const k=(now-t.flip.t0)/0.3; if(k<0){ col=t.flip.from; } else if(k<1){ sx=Math.abs(Math.cos(k*Math.PI)); if(k<0.5) col=t.flip.from; } else t.flip=null; }
+      if(col>=0) drawDisc(x+cs/2,y+cs/2,col,t.flip&&t.flip.from===-2?Math.min(1,(now-t.flip.t0)/0.2):sx);
+    }
+    drawTrack(t.type,x,y);
+    if(hint&&hint.ok&&hint.id===id&&state==='play'){ ctx.strokeStyle='rgba(255,209,102,0.7)'; ctx.lineWidth=3; rr(x+g+2,y+g+2,cs-2*g-4,cs-2*g-4,cs*0.1); ctx.stroke(); }
+  }
+  if(e>=0){ const r=Math.floor(e/N), c=e%N; rr(ox+c*cs+cs*0.06,ox+r*cs+cs*0.06,cs*0.88,cs*0.88,cs*0.1); ctx.fillStyle='rgba(20,10,4,0.45)'; ctx.fill(); }
+  if(hint&&!hint.ok&&state==='play'){
+    const pulse=0.5+0.5*Math.sin(now*10);
+    const bx=ox+hint.c*cs, by=ox+hint.r*cs;
+    ctx.strokeStyle='rgba(226,70,58,'+(0.5+0.5*pulse)+')'; ctx.lineWidth=4;
+    rr(bx+cs*0.08,by+cs*0.08,cs*0.84,cs*0.84,cs*0.12); ctx.stroke();
+  }
+  // runner
+  if(runner){
+    const t=tiles[runner.tile], p=posOf(runner.tile), r=Math.floor(p/N), c=p%N;
+    const [lx,ly]=localPos(t.type,runner.entry,Math.min(1,runner.t));
+    let x=ox+(c+t.ax+lx)*cs, y=ox+(r+t.ay+ly)*cs, R=cs*0.2, tilt=0;
+    if(state==='crash'){ const k=1-crashT/1.6; tilt=Math.min(1,k*3); x+=Math.sin(now*40)*3*(1-tilt); }
+    ctx.fillStyle='rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(x+3,y+5,R,R*0.85,0,0,Math.PI*2); ctx.fill();
+    ctx.save(); ctx.translate(x,y); ctx.scale(1,1-tilt*0.45); ctx.rotate(runner.spin*(state==='crash'?0.2:1));
+    ctx.fillStyle='#e2463a'; ctx.beginPath(); ctx.arc(0,0,R,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#ffd166'; for(let k=0;k<3;k++){ ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,R,k*2.094,k*2.094+0.7); ctx.fill(); }
+    ctx.fillStyle='#fff6e0'; ctx.beginPath(); ctx.arc(0,0,R*0.36,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#7a2a20'; ctx.beginPath(); ctx.arc(0,0,R*0.14,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+    if(state==='crash'){ ctx.font='700 '+(cs*0.34)+'px "Rampart One",sans-serif'; ctx.textAlign='center'; ctx.fillStyle='#fff'; ctx.strokeStyle='#e2463a'; ctx.lineWidth=5; ctx.strokeText('ばたん！',x,y-cs*0.45); ctx.fillText('ばたん！',x,y-cs*0.45); }
+    if(pauseRun>0&&state==='play'){ ctx.font=(cs*0.22)+'px "Kosugi Maru",sans-serif'; ctx.textAlign='center'; ctx.fillStyle='#fff'; ctx.strokeStyle='rgba(43,33,24,0.8)'; ctx.lineWidth=4; const s=pauseRun>0.6?'よーい……':'スタート！'; ctx.strokeText(s,x,y-cs*0.42); ctx.fillText(s,x,y-cs*0.42); }
+  }
+}
+
+/* ---------- HUD ---------- */
+function hud(){
+  const c=countColors(); $('c0').textContent=c[0]; $('c1').textContent=c[1];
+  $('n0').textContent=NAMES()[0]+'（黒）'; $('n1').textContent=NAMES()[1]+'（白）';
+  $('hour').textContent=hour;
+  $('p0').classList.toggle('turn',state!=='title'&&state!=='over'&&cur===0);
+  $('p1').classList.toggle('turn',state!=='title'&&state!=='over'&&cur===1);
+}
+function say(h){ $('status').innerHTML=h; msgT=2.2; }
+function finish(){
+  state='over'; sfx.end(); hud();
+  const c=countColors(); $('f0').textContent=c[0]; $('f1').textContent=c[1];
+  const n=NAMES();
+  $('endTitle').textContent=c[0]===c[1]?'引き分け':mode==='cpu'?(c[0]>c[1]?'あなたの勝ち！':'CPUの勝ち'):(c[0]>c[1]?'黒':'白')+'の勝ち！';
+  $('endText').textContent='黒 '+c[0]+'枚、白 '+c[1]+'枚。色のついていないパネルは '+(24-c[0]-c[1])+'枚。';
+  showOverlay('ovEnd');
+}
+
+/* ---------- input ---------- */
+function cellFromEvent(e){ const r=canvas.getBoundingClientRect(); const x=(e.clientX-r.left)*S/r.width, y=(e.clientY-r.top)*S/r.height; const c=Math.floor((x-ox)/cs), rr2=Math.floor((y-ox)/cs); return (c>=0&&c<N&&rr2>=0&&rr2<N)?rr2*N+c:-1; }
+canvas.addEventListener('pointerdown',e=>{
+  initAudio();
+  if(state!=='play'&&state!=='crash') return;
+  if(!human()){ say('いまはCPUの番。ベルまで待とう'); return; }
+  const i=cellFromEvent(e); if(i<0) return;
+  if(!slideFrom(i)){ if(grid[i]>=0) say('空きマスと同じ列のパネルだけ動かせるよ'); }
+});
+addEventListener('keydown',e=>{
+  initAudio();
+  const k=e.key;
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(k)&&state!=='title'&&state!=='over') e.preventDefault();
+  if(state==='pause'){ if(k==='p'||k==='P'||k==='Escape') resume(); return; }
+  if(k==='p'||k==='P'||k==='Escape'){ pause(); return; }
+  if((state!=='play'&&state!=='crash')||!human()) return;
+  const em=emptyIdx(), r=Math.floor(em/N), c=em%N;
+  let from=-1;
+  if(k==='ArrowUp'&&r<N-1) from=(r+1)*N+c;
+  if(k==='ArrowDown'&&r>0) from=(r-1)*N+c;
+  if(k==='ArrowLeft'&&c<N-1) from=r*N+c+1;
+  if(k==='ArrowRight'&&c>0) from=r*N+c-1;
+  if(from>=0) slideFrom(from);
+});
+
+/* ---------- flow ---------- */
+function showOverlay(id){ ['ovTitle','ovPause','ovEnd'].forEach(k=>$(k).hidden=k!==id); $('overlay').hidden=!id; }
+function start(){
+  newBoard(); cur=0; hour=1; turnLeft=TURN_SEC; state='play'; pauseRun=2.2; cpuT=0.8; tickAcc=0;
+  stamp(runner.tile);
+  showOverlay(null); hud(); say('<b>'+NAMES()[0]+'（黒）</b>の番。こまが走り出す前に道をつなごう');
+  $('dial').style.setProperty('--p','0');
+  if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
+}
+function pause(){ if(state==='play'||state==='crash'){ prevState=state; state='pause'; showOverlay('ovPause'); } }
+function resume(){ if(state==='pause'){ state=prevState; showOverlay(null); } }
+function segInit(id,fn){ const seg=$(id); seg.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); fn(b.dataset.v); })); }
+segInit('modeSeg',v=>{ mode=v; hud(); });
+segInit('spdSeg',v=>{ spdLv=+v; });
+$('startBtn').addEventListener('click',()=>{ initAudio(); start(); });
+$('againBtn').addEventListener('click',()=>showOverlay('ovTitle'));
+$('resumeBtn').addEventListener('click',resume);
+$('menuBtn').addEventListener('click',()=>{ if(state==='play'||state==='crash'||state==='pause'){ state='title'; } showOverlay('ovTitle'); hud(); });
+$('muteBtn').addEventListener('click',()=>{ muted=!muted; $('muteBtn').textContent=muted?'音：オフ':'音：オン'; });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) pause(); });
+
+/* ---------- boot: a sample board behind the title ---------- */
+newBoard();
+[[0,0],[1,1],[6,0],[7,1],[8,1],[13,0],[17,1],[3,0]].forEach(([p,c])=>{ if(grid[p]>=0) tiles[grid[p]].color=c; });
+hud();
+let last=performance.now();
+function frame(ts){
+  const dt=Math.min(0.05,Math.max(0,(ts-last)/1000)); last=ts; now+=dt;
+  if(state==='play'||state==='crash') update(dt);
+  else if(state==='title'){ for(const t of tiles){ t.ax*=0.8; t.ay*=0.8; } }
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

@@ -1,0 +1,228 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>パタパタリバーシ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: one-screen app. Thin header, a wide side-scrolling canvas where the whole level is an 8-row reversi board, status line below. Single-theme: a sunny felt board under a pale sky band. */
+:root{
+  --bg:#12241c;
+  --panel:#1b3428;
+  --edge:#2f5a45;
+  --text:#f4fbf6;
+  --muted:#a9c9b6;
+  --sun:#ffd35a;
+  --beak:#ff8a3d;
+  --font-display:"Lilita One","Arial Rounded MT Bold",sans-serif;
+  --font-body:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);overflow:hidden}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.app{height:100%;max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:8px;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top h1{margin:0;font-family:var(--font-display);font-weight:400;font-size:26px;line-height:1;color:var(--sun);letter-spacing:.02em}
+.tools{display:flex;gap:6px}
+.iconbtn{appearance:none;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:8px;height:32px;padding:0 10px;font:800 12px var(--font-body);cursor:pointer;white-space:nowrap}
+.stage{position:relative;flex:1;min-height:0;container-type:size;display:grid;place-items:center}
+canvas#game{display:block;width:min(100cqw,calc(100cqh*4/3));height:min(100cqh,calc(100cqw*3/4));border-radius:12px;box-shadow:0 0 0 3px var(--edge),0 16px 40px rgba(0,0,0,.45);touch-action:none;cursor:pointer}
+.status{min-height:40px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:6px 12px;display:grid;place-items:center;text-align:center;font-size:13px;line-height:1.5}
+.status b{color:var(--sun)}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;padding:12px;background:rgba(8,18,13,.72);backdrop-filter:blur(2px);z-index:5}
+.card{width:100%;max-width:440px;background:var(--text);color:#16301f;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.eyebrow{margin:0;font-size:12px;font-weight:800;letter-spacing:.16em;color:#2f8a5a}
+.card h2{margin:0;font-family:var(--font-display);font-weight:400;font-size:40px;line-height:1.05;color:#16301f}
+.lede{margin:0;line-height:1.75;font-size:14px}
+.rules{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:5px;line-height:1.6;font-size:13px;color:#3c5a47}
+.rules b{color:#16301f}
+.go{appearance:none;border:0;border-radius:999px;background:var(--beak);color:#fff;font:800 16px var(--font-body);padding:11px 24px;cursor:pointer;align-self:flex-start}
+.small{margin:0;font-size:12px;color:#557a63;line-height:1.7}
+.result{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}
+.result div{background:#e3efe7;border-radius:8px;padding:8px}
+.result dt{font-size:11px;color:#557a63}
+.result dd{margin:2px 0 0;font-family:var(--font-display);font-size:26px;font-variant-numeric:tabular-nums}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media (max-width:520px){.top h1{font-size:21px}.card h2{font-size:32px}.status{font-size:12px}}
+@media (prefers-reduced-motion:reduce){.overlay{backdrop-filter:none}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <h1>Pata-Pata Reversi</h1>
+    <div class="tools"><button class="iconbtn" id="muteBtn">音：オン</button><button class="iconbtn" id="pauseBtn" aria-label="一時停止">II</button></div>
+  </header>
+  <div class="stage" id="stage">
+    <canvas id="game" width="800" height="600" aria-label="横に流れるリバーシ盤のステージ"></canvas>
+    <div class="overlay" id="overlay">
+      <section class="card" id="ovTitle">
+        <p class="eyebrow">ワンタップ飛行 × リバーシ</p>
+        <h2>Pata-Pata Reversi</h2>
+        <p class="lede">黒いひよこのクロピヨは、横にどこまでも続くリバーシ盤の上を飛んでいく。</p>
+        <ul class="rules">
+          <li>タップ・クリック・スペースで<b>パタッ</b>と羽ばたく。はなすと落ちる。</li>
+          <li><b>白い石は壁</b>。ぶつかったらおしまい。<b>黒い石はすり抜けられる</b>。上下のふちにぶつかってもおしまい。</li>
+          <li>クロピヨが通った空きマスには<b>黒い石が置かれる</b>。リバーシのルールで、置いた石と別の黒で白をはさむと<b>白が黒に返る</b>。前方の黒をねらって、白い壁をはさんで道を開こう。</li>
+          <li>進んだ列の数と、返した白の数がスコアになる。</li>
+        </ul>
+        <button class="go" id="startBtn">とびだす</button>
+        <p class="small">ヒント：壁の向こうに見える黒い石と同じ段（または同じななめ）を飛ぶと、壁をはさんで消せることがある。</p>
+      </section>
+      <section class="card" id="ovPause" hidden><p class="eyebrow">ひとやすみ</p><h2>一時停止中</h2><button class="go" id="resumeBtn">つづける</button></section>
+      <section class="card" id="ovEnd" hidden>
+        <p class="eyebrow">GAME OVER</p>
+        <h2 id="endTitle">白い壁にゴツン</h2>
+        <dl class="result"><div><dt>スコア</dt><dd id="rScore">0</dd></div><div><dt>進んだ列</dt><dd id="rCols">0</dd></div><div><dt>返した白</dt><dd id="rFlips">0</dd></div></dl>
+        <p class="lede" id="endText"></p>
+        <button class="go" id="againBtn">もう一回とぶ</button>
+      </section>
+    </div>
+  </div>
+  <div class="status" id="status"><span>タップで羽ばたいて、白い壁をよけたり、はさんで返したりしよう</span></div>
+</div>
+
+<script>
+(()=>{
+const W=800, H=600, ROWS=8, TOPY=60, CH=(H-TOPY-20)/ROWS, CW=CH, BX=200, BR=CH*0.3;
+const D8=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+const $=id=>document.getElementById(id);
+const canvas=$('game'), ctx=canvas.getContext('2d');
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cols=[], camX=0, speed=150, bird, state='title', score=0, flips=0, passed=0, best=0, now=0, flipAnim=new Map(), parts=[], texts=[], lastCell=null, deadT=0;
+try{ best=+localStorage.getItem('pata-best')||0; }catch(e){}
+
+/* ---------- audio ---------- */
+let actx=null, muted=false;
+function initAudio(){ if(actx) return; try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+function tone(f,d,type,v,when,to){ if(!actx||muted) return; try{ const t=actx.currentTime+(when||0), o=actx.createOscillator(), g=actx.createGain(); o.type=type||'triangle'; o.frequency.setValueAtTime(f,t); if(to) o.frequency.exponentialRampToValueAtTime(to,t+d); g.gain.setValueAtTime(v||0.08,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+d+0.02);}catch(e){} }
+const sfx={ flap:()=>tone(520,0.09,'triangle',0.07,0,900), place:()=>tone(300,0.04,'square',0.025), flip:k=>tone(700+k*60,0.06,'square',0.04,k*0.04), crash:()=>{ tone(200,0.3,'sawtooth',0.08,0,60); }, col:()=>tone(1400,0.03,'sine',0.02) };
+
+/* ---------- level: an endless 8-row reversi board ---------- */
+function genCol(c){
+  const col=new Array(ROWS).fill(-1);
+  const diff=Math.min(1,c/220);
+  if(c<6){ return col; }
+  if(c%4===0){
+    const gap=diff>0.6?2:3; const gs=1+Math.floor(Math.random()*(ROWS-gap-1));
+    for(let r=0;r<ROWS;r++) col[r]=(r>=gs&&r<gs+gap)?-1:1;
+    if(Math.random()<0.35){ const r=Math.random()<0.5?gs-1:gs+gap; if(r>=0&&r<ROWS) col[r]=0; }
+  } else {
+    for(let r=0;r<ROWS;r++){ const x=Math.random(); col[r]=(c>20&&x<0.03+diff*0.07)?1:x<0.2?0:-1; }
+  }
+  return col;
+}
+function colAt(c){ while(cols.length<=c) cols.push(genCol(cols.length)); return cols[c]; }
+function cell(c,r){ if(r<0||r>=ROWS||c<0) return undefined; return colAt(c)[r]; }
+function setCell(c,r,v){ colAt(c)[r]=v; }
+function captures(c,r){
+  const out=[];
+  for(const [dc,dr] of D8){ const line=[]; let cc=c+dc, rr=r+dr;
+    while(rr>=0&&rr<ROWS&&cc>=0&&cc<c+14&&cell(cc,rr)===1){ line.push([cc,rr]); cc+=dc; rr+=dr; }
+    if(line.length&&rr>=0&&rr<ROWS&&cc>=0&&cc<c+14&&cell(cc,rr)===0) out.push(...line); }
+  return out;
+}
+
+/* ---------- play ---------- */
+function reset(){ cols=[]; camX=0; speed=150; bird={y:TOPY+CH*3.5,vy:0,rot:0}; score=0; flips=0; passed=0; flipAnim=new Map(); parts=[]; texts=[]; lastCell=null; }
+function flap(){ if(state==='ready'){ state='play'; } if(state!=='play') return; bird.vy=-330; sfx.flap(); }
+function crash(why){ if(state!=='play') return; state='dying'; deadT=0; sfx.crash(); bird.vy=-200; $('endTitle').textContent=why; }
+function update(dt){
+  if(state==='dying'){ deadT+=dt; bird.vy+=1400*dt; bird.y+=bird.vy*dt; bird.rot+=dt*8; if(deadT>1.1) gameOver(); return; }
+  if(state==='ready'){ bird.y=TOPY+CH*3.5+Math.sin(now*4)*8; return; }
+  speed=Math.min(260,150+passed*0.45);
+  camX+=speed*dt;
+  bird.vy=Math.min(560,bird.vy+1150*dt); bird.y+=bird.vy*dt; bird.rot=Math.max(-0.5,Math.min(1.2,bird.vy/500));
+  if(bird.y-BR<TOPY){ crash('天井にゴツン'); return; } if(bird.y+BR>TOPY+ROWS*CH){ crash('盤のふちに落ちた'); return; }
+  const wx=camX+BX, c=Math.floor(wx/CW), r=Math.floor((bird.y-TOPY)/CH);
+  if(c>passed){ passed=c; if(c%4===0&&c>=8) sfx.col(); }
+  // place a black on every empty cell the chick enters
+  if(!lastCell||lastCell[0]!==c||lastCell[1]!==r){ lastCell=[c,r];
+    if(cell(c,r)===-1){ setCell(c,r,0); flipAnim.set(c+','+r,{t0:now,from:-1}); sfx.place();
+      const caps=captures(c,r);
+      caps.forEach(([cc,rr],k)=>{ setCell(cc,rr,0); flipAnim.set(cc+','+rr,{t0:now+k*0.04,from:1}); sfx.flip(Math.min(6,k)); });
+      if(caps.length){ flips+=caps.length; texts.push({x:wx,y:bird.y-30,t:0,text:caps.length+'枚はさみ！',big:caps.length>=3}); for(const [cc,rr] of caps) burst(cc*CW+CW/2,TOPY+rr*CH+CH/2); }
+    } }
+  // collide with white stones near the chick
+  for(let cc=c-1;cc<=c+1;cc++) for(let rr=r-1;rr<=r+1;rr++){ if(cell(cc,rr)!==1) continue;
+    const cx=cc*CW+CW/2, cy=TOPY+rr*CH+CH/2; if(Math.hypot(wx-cx,bird.y-cy)<BR+CH*0.36){ crash('白い石にゴツン'); return; } }
+  score=passed+flips*3;
+  for(const p of parts){ p.t+=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=400*dt; } parts=parts.filter(p=>p.t<0.6);
+  for(const t of texts) t.t+=dt; texts=texts.filter(t=>t.t<1);
+}
+function burst(x,y){ for(let i=0;i<(reduceMotion?2:6);i++){ const a=Math.random()*Math.PI*2, s=60+Math.random()*100; parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0}); } }
+function gameOver(){
+  state='over'; if(score>best){ best=score; try{ localStorage.setItem('pata-best',String(best)); }catch(e){} }
+  $('rScore').textContent=score; $('rCols').textContent=passed; $('rFlips').textContent=flips;
+  $('endText').textContent='ベストスコア '+best+'。'+(flips?'白をはさんで返すと3点ずつ入ります。':'前方の黒い石と同じ段を飛ぶと、間の白をはさんで道を開けます。');
+  showOverlay('ovEnd');
+}
+
+/* ---------- draw ---------- */
+let S=1, dpr=1;
+function fit(){ const r=canvas.getBoundingClientRect(); dpr=Math.min(2,window.devicePixelRatio||1); S=r.width/W; canvas.width=Math.round(r.width*dpr); canvas.height=Math.round(r.height*dpr); }
+new ResizeObserver(fit).observe($('stage')); fit();
+function disc(x,y,p,sx,R){ ctx.save(); ctx.translate(x,y); ctx.scale(Math.max(0.05,sx),1); ctx.fillStyle='rgba(0,0,0,.3)'; ctx.beginPath(); ctx.arc(2,3,R,0,Math.PI*2); ctx.fill(); const g=ctx.createRadialGradient(-R*0.35,-R*0.4,2,0,0,R); if(p===0){ g.addColorStop(0,'#5c5c5c'); g.addColorStop(0.65,'#141414'); g.addColorStop(1,'#050505'); } else { g.addColorStop(0,'#fff'); g.addColorStop(0.7,'#e3dccd'); g.addColorStop(1,'#b6ad9b'); } ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,R,0,Math.PI*2); ctx.fill(); ctx.restore(); }
+function draw(){
+  ctx.setTransform(dpr*S,0,0,dpr*S,0,0);
+  // sky band
+  const sky=ctx.createLinearGradient(0,0,0,TOPY); sky.addColorStop(0,'#bfe8ff'); sky.addColorStop(1,'#e8f7ff'); ctx.fillStyle=sky; ctx.fillRect(0,0,W,TOPY);
+  for(let k=0;k<6;k++){ const x=((k*190-camX*0.2)%(W+200)+W+200)%(W+200)-100; ctx.fillStyle='rgba(255,255,255,.9)'; ctx.beginPath(); ctx.ellipse(x,26+(k%2)*10,40,12,0,0,Math.PI*2); ctx.ellipse(x+26,22+(k%2)*10,26,10,0,0,Math.PI*2); ctx.fill(); }
+  // board
+  ctx.fillStyle='#1d7a4c'; ctx.fillRect(0,TOPY,W,ROWS*CH);
+  ctx.fillStyle='#0f3b25'; ctx.fillRect(0,TOPY+ROWS*CH,W,H-TOPY-ROWS*CH); ctx.fillRect(0,TOPY-4,W,4);
+  const c0=Math.floor(camX/CW)-1, c1=Math.ceil((camX+W)/CW)+1;
+  ctx.strokeStyle='rgba(0,0,0,.28)'; ctx.lineWidth=1.5;
+  for(let c=c0;c<=c1;c++){ const x=c*CW-camX; ctx.beginPath(); ctx.moveTo(x,TOPY); ctx.lineTo(x,TOPY+ROWS*CH); ctx.stroke(); }
+  for(let r=0;r<=ROWS;r++){ ctx.beginPath(); ctx.moveTo(0,TOPY+r*CH); ctx.lineTo(W,TOPY+r*CH); ctx.stroke(); }
+  for(let c=Math.max(0,c0);c<=c1;c++){ const col=colAt(c);
+    if(c%4===0&&c>=6){ ctx.fillStyle='rgba(0,0,0,.08)'; ctx.fillRect(c*CW-camX,TOPY,CW,ROWS*CH); }
+    for(let r=0;r<ROWS;r++){ let v=col[r]; const fa=flipAnim.get(c+','+r); let sx=1;
+      if(fa){ const k=(now-fa.t0)/0.3; if(k<0){ v=fa.from; } else if(k<1){ if(fa.from<0) sx=Math.min(1,k*2); else { sx=Math.abs(Math.cos(k*Math.PI)); if(k<0.5) v=fa.from; } } else flipAnim.delete(c+','+r); }
+      if(v>=0) disc(c*CW-camX+CW/2,TOPY+r*CH+CH/2,v,sx,CH*0.4); } }
+  // hint line: blacks ahead on the chick's row
+  if(state==='play'||state==='ready'){ const wx=camX+BX, c=Math.floor(wx/CW), r=Math.floor((bird.y-TOPY)/CH);
+    if(r>=0&&r<ROWS){ let cc=c+1, n=0; while(cell(cc,r)===1&&cc<c+12){ cc++; n++; } if(n&&cell(cc,r)===0){ ctx.strokeStyle='rgba(255,211,90,'+(0.5+0.4*Math.sin(now*10))+')'; ctx.lineWidth=3; ctx.setLineDash([6,6]); ctx.beginPath(); ctx.moveTo(BX,TOPY+r*CH+CH/2); ctx.lineTo(cc*CW-camX+CW/2,TOPY+r*CH+CH/2); ctx.stroke(); ctx.setLineDash([]); } } }
+  for(const p of parts){ ctx.fillStyle='rgba(255,255,255,'+(1-p.t/0.6)+')'; ctx.fillRect(p.x-camX-2,p.y-2,4,4); }
+  // the chick: a black reversi stone with wings and a beak
+  if(state!=='title'){ ctx.save(); ctx.translate(BX,bird.y); ctx.rotate(bird.rot);
+    const flapK=Math.sin(now*(state==='play'&&bird.vy<0?40:12));
+    ctx.fillStyle='rgba(0,0,0,.25)'; ctx.beginPath(); ctx.arc(3,4,BR,0,Math.PI*2); ctx.fill();
+    const g=ctx.createRadialGradient(-BR*0.35,-BR*0.4,2,0,0,BR); g.addColorStop(0,'#666'); g.addColorStop(0.65,'#151515'); g.addColorStop(1,'#050505'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,BR,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='#ffd35a'; ctx.lineWidth=3; ctx.stroke();
+    ctx.fillStyle='#ffd35a'; ctx.beginPath(); ctx.ellipse(-BR*0.5,BR*0.1+flapK*4,BR*0.55,BR*0.3,-0.4+flapK*0.4,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#ff8a3d'; ctx.beginPath(); ctx.moveTo(BR*0.75,-BR*0.05); ctx.lineTo(BR*1.35,BR*0.12); ctx.lineTo(BR*0.75,BR*0.3); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(BR*0.35,-BR*0.3,BR*0.26,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#111'; ctx.beginPath(); ctx.arc(BR*(state==='dying'?0.35:0.42),-BR*0.3,BR*0.12,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#ffd35a'; ctx.beginPath(); ctx.moveTo(-BR*0.1,-BR*0.95); ctx.lineTo(BR*0.1,-BR*1.3); ctx.lineTo(BR*0.25,-BR*0.9); ctx.fill();
+    ctx.restore(); }
+  for(const t of texts){ ctx.globalAlpha=1-t.t; ctx.font=(t.big?'800 26px':'800 18px')+' "M PLUS Rounded 1c",sans-serif'; ctx.textAlign='center'; ctx.lineWidth=5; ctx.strokeStyle='rgba(15,40,25,.85)'; ctx.strokeText(t.text,t.x-camX,t.y-t.t*30); ctx.fillStyle='#ffd35a'; ctx.fillText(t.text,t.x-camX,t.y-t.t*30); } ctx.globalAlpha=1;
+  // HUD
+  if(state!=='title'){ ctx.textAlign='center'; ctx.font='48px "Lilita One",sans-serif'; ctx.lineWidth=6; ctx.strokeStyle='#0f3b25'; ctx.strokeText(String(score),W/2,48); ctx.fillStyle='#fff'; ctx.fillText(String(score),W/2,48);
+    ctx.textAlign='right'; ctx.font='800 14px "M PLUS Rounded 1c",sans-serif'; ctx.fillStyle='#16301f'; ctx.fillText('返した白 '+flips+'　ベスト '+best,W-14,22); }
+  if(state==='ready'){ ctx.textAlign='center'; ctx.fillStyle='rgba(15,40,25,.75)'; ctx.fillRect(W/2-150,H/2+60,300,46); ctx.fillStyle='#fff'; ctx.font='800 18px "M PLUS Rounded 1c",sans-serif'; ctx.fillText('タップ／スペースでスタート',W/2,H/2+90); }
+}
+
+/* ---------- flow & input ---------- */
+function showOverlay(id){ ['ovTitle','ovPause','ovEnd'].forEach(k=>$(k).hidden=k!==id); $('overlay').hidden=!id; }
+function start(){ reset(); state='ready'; showOverlay(null); if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }
+let prev='play';
+function pause(){ if(state==='play'||state==='ready'){ prev=state; state='pause'; showOverlay('ovPause'); } }
+function resume(){ if(state==='pause'){ state=prev; showOverlay(null); } }
+canvas.addEventListener('pointerdown',e=>{ e.preventDefault(); initAudio(); flap(); });
+addEventListener('keydown',e=>{ if(e.key===' '||e.key==='ArrowUp'||e.key==='w'){ e.preventDefault(); initAudio(); if(state==='title'||state==='over'){ return; } if(!e.repeat) flap(); } if(e.key==='p'||e.key==='P'||e.key==='Escape'){ state==='pause'?resume():pause(); } });
+$('startBtn').addEventListener('click',()=>{ initAudio(); start(); });
+$('againBtn').addEventListener('click',()=>{ initAudio(); start(); });
+$('resumeBtn').addEventListener('click',resume);
+$('pauseBtn').addEventListener('click',()=>{ state==='pause'?resume():pause(); });
+$('muteBtn').addEventListener('click',()=>{ muted=!muted; $('muteBtn').textContent=muted?'音：オフ':'音：オン'; });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) pause(); });
+
+/* boot: show a slice of the board behind the title */
+reset(); camX=CW*4;
+let last=performance.now();
+function frame(ts){ const dt=Math.min(0.033,Math.max(0,(ts-last)/1000)); last=ts; now+=dt; if(state==='play'||state==='dying'||state==='ready') update(dt); else if(state==='title') camX+=30*dt; draw(); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

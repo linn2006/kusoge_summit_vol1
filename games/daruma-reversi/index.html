@@ -1,0 +1,344 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>だるまリバーシ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: one-screen app. Score row (captured stones each side), the tower canvas with the power gauge, status + strike button below. Single-theme: a tatami room at New Year, warm wood and vermilion. */
+:root{
+  --room:#2a1a12;
+  --panel:#3a261a;
+  --edge:#5e4230;
+  --text:#fbf1e2;
+  --muted:#d5bfa3;
+  --shu:#d8392b;
+  --gold:#f2c14e;
+  --font-display:"Yusei Magic","Hiragino Maru Gothic ProN",sans-serif;
+  --font-body:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--room);color:var(--text);font-family:var(--font-body);overflow:hidden}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.app{height:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:8px;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.top h1{margin:0;font-family:var(--font-display);font-weight:400;font-size:26px;line-height:1.1}
+.top h1 span{color:var(--shu)}
+.ctrls{display:flex;gap:6px}
+.seg{display:flex;border:1px solid var(--edge);border-radius:8px;overflow:hidden}
+.seg button{appearance:none;border:0;background:var(--panel);color:var(--text);padding:6px 10px;font:700 12px var(--font-body);cursor:pointer;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--edge)}
+.seg button[aria-pressed="true"]{background:var(--gold);color:#2a1a05}
+.btn{appearance:none;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:8px;padding:6px 10px;font:700 12px var(--font-body);cursor:pointer;white-space:nowrap}
+.score{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.pl{display:flex;align-items:center;gap:8px;background:var(--panel);border:2px solid var(--edge);border-radius:10px;padding:6px 10px;min-width:0}
+.pl.r{flex-direction:row-reverse;text-align:right}
+.pl.turn{border-color:var(--gold);box-shadow:0 0 0 3px rgba(242,193,78,.15)}
+.chip{width:24px;height:24px;border-radius:50%;flex:0 0 auto}
+.chip.b{background:radial-gradient(circle at 35% 30%,#5a5a5a,#111 62%);box-shadow:0 0 0 1px #776}
+.chip.w{background:radial-gradient(circle at 35% 30%,#fff,#d4cec2 70%)}
+.pi{display:flex;flex-direction:column;min-width:0}
+.pn{font-size:11px;color:var(--muted);white-space:nowrap}
+.pc{font-family:var(--font-display);font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
+.pk{font-size:10px;color:var(--muted)}
+.vs{font-family:var(--font-display);color:var(--muted)}
+.stage{position:relative;flex:1;min-height:0;container-type:size;display:grid;place-items:center}
+canvas#game{display:block;height:min(100cqh,calc(100cqw*4/3));width:min(100cqw,calc(100cqh*3/4));border-radius:12px;touch-action:none;cursor:pointer}
+.bar{display:flex;gap:8px;align-items:stretch}
+.status{flex:1;min-height:46px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:6px 12px;display:grid;place-items:center;text-align:center;font-size:13px;line-height:1.5}
+.status b{color:var(--gold)}
+.status .x{color:#ff9a8a}
+.hit{appearance:none;border:0;border-radius:12px;background:var(--shu);color:#fff;font:700 17px var(--font-display);padding:0 20px;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+.hit:disabled{opacity:.4;cursor:default}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;padding:12px;background:rgba(20,12,8,.8);backdrop-filter:blur(3px);z-index:5}
+.card{width:100%;max-width:440px;background:var(--text);color:#2a1a12;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.eyebrow{margin:0;font-size:12px;font-weight:700;letter-spacing:.16em;color:var(--shu)}
+.card h2{margin:0;font-family:var(--font-display);font-weight:400;font-size:36px;line-height:1.15}
+.lede{margin:0;line-height:1.75;font-size:14px}
+.rules{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:5px;line-height:1.6;font-size:13px;color:#5a4433}
+.rules b{color:#2a1a12}
+.go{appearance:none;border:0;border-radius:999px;background:var(--shu);color:#fff;font:700 16px var(--font-body);padding:11px 24px;cursor:pointer;align-self:flex-start}
+.small{margin:0;font-size:12px;color:#6a5444;line-height:1.7}
+.final{display:flex;align-items:center;justify-content:center;gap:16px;font-family:var(--font-display);font-size:36px;font-variant-numeric:tabular-nums}
+.final span{display:flex;align-items:center;gap:8px}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (max-width:520px){.top h1{font-size:21px}.pc{font-size:20px}.card h2{font-size:30px}.status{font-size:12px}}
+@media (prefers-reduced-motion:reduce){.overlay{backdrop-filter:none}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <h1>だるま<span>リバーシ</span></h1>
+    <div class="ctrls">
+      <div class="seg" id="modeSeg"><button data-v="cpu" aria-pressed="true">CPU</button><button data-v="pvp" aria-pressed="false">2人</button></div>
+      <button class="btn" id="newBtn">新しく始める</button>
+      <button class="btn" id="ruleBtn">ルール</button>
+    </div>
+  </header>
+  <div class="score">
+    <div class="pl" id="p0"><span class="chip b"></span><div class="pi"><span class="pn" id="n0">あなた（黒）</span><span class="pc" id="c0">0</span><span class="pk" id="k0">取った白 0</span></div></div>
+    <div class="vs">対</div>
+    <div class="pl r" id="p1"><span class="chip w"></span><div class="pi"><span class="pn" id="n1">CPU（白）</span><span class="pc" id="c1">0</span><span class="pk" id="k1">取った黒 0</span></div></div>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="game" width="480" height="640" aria-label="だるまの塔"></canvas>
+    <div class="overlay" id="overlay">
+      <section class="card" id="ovTitle">
+        <p class="eyebrow">だるまおとし × リバーシ</p>
+        <h2>だるまリバーシ</h2>
+        <p class="lede">だるまの胴は、黒と白の石を積んだ塔。ハンマーで1段ずつ打ち抜いていく。</p>
+        <ul class="rules">
+          <li>自分の番に、打ち抜く段をえらんで<b>力を合わせて打つ</b>。ゲージの<b>緑のところ</b>で止めればきれいに抜ける。下の段ほど重く、強い力が必要。</li>
+          <li>弱いと<b>ずれるだけ</b>で抜けない。強すぎると塔が<b>ぐらぐら</b>する。ぐらぐらがたまって<b>塔を倒したら負け</b>。</li>
+          <li>抜いた石が<b>相手の色なら取れる</b>（1点）。</li>
+          <li>抜いたあと塔が落ちて、<b>縦に並んだ相手の色を自分の色ではさむと返る</b>。</li>
+          <li>石が残り1段になったら終わり。<b>取った石＋塔に残った自分の色</b>が多いほうの勝ち。</li>
+        </ul>
+        <button class="go" id="startBtn">はじめる</button>
+        <p class="small">操作：段をタップしてえらび、「打つ！」でゲージが動く。もう一度押して止めると打つ。キーボード：↑↓で段、スペースでゲージ開始・ストップ。</p>
+      </section>
+      <section class="card" id="ovEnd" hidden>
+        <p class="eyebrow" id="endEyebrow">おしまい</p>
+        <h2 id="endTitle">あなたの勝ち</h2>
+        <div class="final"><span><i class="chip b"></i><b id="f0">0</b></span><span style="color:#9a8474">–</span><span><b id="f1">0</b><i class="chip w"></i></span></div>
+        <p class="lede" id="endText"></p>
+        <button class="go" id="againBtn">もう一局</button>
+      </section>
+    </div>
+  </div>
+  <div class="bar">
+    <div class="status" id="status"><span>はじめるを押そう</span></div>
+    <button class="hit" id="hitBtn">打つ！</button>
+  </div>
+</div>
+
+<script>
+(()=>{
+const W=480, H=640, CX=W/2, DW=150, DH=40, BASE_Y=560, N0=9;
+const $=id=>document.getElementById(id);
+const canvas=$('game'), ctx=canvas.getContext('2d');
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait=ms=>new Promise(r=>setTimeout(r,reduceMotion?Math.min(ms,200):ms));
+let tower=[], cur=0, mode='cpu', sel=0, phase='title', meter=0, meterDir=1, wobble=0, wobT=0, caps=[0,0], fly=[], topple=null, now=0, flips={}, shiftOff=[], hammer=null, lastMsg='';
+const NAMES=()=>mode==='cpu'?['あなた','CPU']:['黒','白'];
+const COL=['黒','白'];
+const human=()=>mode==='pvp'||cur===0;
+
+/* ---------- audio ---------- */
+let actx=null, muted=false;
+function initAudio(){ if(actx) return; try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+function tone(f,d,type,v,when){ if(!actx||muted) return; try{ const t=actx.currentTime+(when||0), o=actx.createOscillator(), g=actx.createGain(); o.type=type||'triangle'; o.frequency.setValueAtTime(f,t); g.gain.setValueAtTime(v||0.08,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+d+0.02);}catch(e){} }
+function knock(v){ if(!actx||muted) return; try{ const len=actx.sampleRate*0.08, buf=actx.createBuffer(1,len,actx.sampleRate), d=buf.getChannelData(0); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,4); const s=actx.createBufferSource(); s.buffer=buf; const f=actx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=900; const g=actx.createGain(); g.gain.value=v||0.6; s.connect(f); f.connect(g); g.connect(actx.destination); s.start(); }catch(e){} }
+const sfx={ clean:()=>{ knock(0.7); tone(880,0.1,'triangle',0.06,0.04); }, weak:()=>{ knock(0.4); tone(220,0.12,'sine',0.06); }, strong:()=>{ knock(0.9); tone(140,0.25,'sawtooth',0.05); }, land:()=>tone(150,0.08,'sine',0.12), flip:k=>tone(660+k*60,0.06,'square',0.035,k*0.06), topple:()=>{ knock(1); tone(120,0.6,'sawtooth',0.07); tone(80,0.7,'square',0.05,0.2); }, end:()=>[523,659,784,1046].forEach((f,i)=>tone(f,0.22,'triangle',0.1,i*0.11)) };
+
+/* ---------- tower ---------- */
+function newTower(){ tower=[]; for(let i=0;i<N0;i++){ let c=Math.random()<0.5?0:1; if(i>=2&&tower[i-1].c===c&&tower[i-2].c===c) c=1-c; tower.push({c,off:0}); } }
+const layerY=i=>BASE_Y-(i+1)*DH; // i=0 is the bottom stone
+const weightAbove=i=>tower.length-1-i;
+function zone(i){ // the clean-hit window for layer i
+  const center=0.38+weightAbove(i)*0.055; const w=0.16-Math.min(0.06,weightAbove(i)*0.006); return [Math.max(0.12,center-w/2),Math.min(0.96,center+w/2)];
+}
+function sandwiches(p){
+  const out=[]; let i=0;
+  while(i<tower.length){ if(tower[i].c!==p){ i++; continue; } let j=i+1; const run=[]; while(j<tower.length&&tower[j].c===1-p){ run.push(j); j++; } if(run.length&&j<tower.length&&tower[j].c===p) out.push(...run); i=j>i+1?j:i+1; }
+  return out;
+}
+function tilt(){ return wobble>0?Math.sin(wobT*5)*wobble*0.09:0; }
+
+/* ---------- turn ---------- */
+function startTurn(){
+  if(tower.length<=1){ finish(); return; }
+  phase='select'; sel=Math.min(sel,tower.length-1); meter=0; render();
+  if(!human()){ say('CPUがねらっています…'); setTimeout(cpuTurn,800); return; }
+  say('<b>'+NAMES()[cur]+'（'+COL[cur]+'）</b>の番。打ち抜く段をえらんで「打つ！」');
+}
+function startMeter(){ if(phase!=='select'||!human()) return; phase='meter'; meter=0; meterDir=1; say('ゲージの<b>緑</b>で止めよう！（もう一度押す）'); render(); }
+function stopMeter(){ if(phase!=='meter') return; strike(sel,meter); }
+async function strike(i,pw){
+  phase='strike'; render();
+  hammer={i,t:0,pw};
+  await wait(220);
+  const [lo,hi]=zone(i), p=cur, stone=tower[i];
+  let msg;
+  if(pw<lo){
+    stone.off=Math.min(0.6,stone.off+0.25+(lo-pw)); wobble=Math.min(1.2,wobble+0.12); sfx.weak();
+    msg='弱すぎて<b>ずれただけ</b>。';
+    if(stone.off>=0.6){ msg+='でも、ずれすぎてそのまま抜けた！'; await removeLayer(i,p); }
+  } else {
+    const over=Math.max(0,pw-hi);
+    wobble=Math.min(1.5,wobble+over*2.6+(pw>=lo&&pw<=hi?0.02:0));
+    if(over>0) sfx.strong(); else sfx.clean();
+    msg=over>0?'<span class="x">強すぎた！</span>塔がぐらっ。':'<b>スパーン！</b>きれいに抜けた。';
+    await removeLayer(i,p);
+  }
+  hammer=null;
+  if(wobble>=1){ toppleTower(p); return; }
+  say(msg+lastMsg); lastMsg='';
+  wobble*=0.62; render();
+  await wait(900);
+  cur=1-cur; startTurn();
+}
+async function removeLayer(i,p){
+  const st=tower.splice(i,1)[0];
+  fly.push({c:st.c,y:layerY(i),x:CX,vx:p===0?520:520,vy:-80,rot:0,t:0});
+  if(st.c===1-p){ caps[p]++; lastMsg='相手の色を取った（+1）。'; } else lastMsg='自分の色を抜いた。';
+  // drop animation: everything above falls one layer
+  for(let k=i;k<tower.length;k++) tower[k].drop=DH;
+  render(); await wait(260); sfx.land();
+  for(const s of tower) s.drop=0;
+  const sw=sandwiches(p);
+  if(sw.length){ sw.forEach((k,n)=>{ tower[k].c=p; tower[k].flipT=now+n*0.08; sfx.flip(n); }); lastMsg+='<b>'+sw.length+'個はさんで返した！</b>'; await wait(300+sw.length*80); }
+  render();
+}
+function toppleTower(p){
+  phase='topple'; sfx.topple(); topple={t:0,dir:Math.sin(wobT*5)>=0?1:-1};
+  say('<span class="x">ガラガラ……！</span>　'+NAMES()[p]+'が塔を倒した');
+  setTimeout(()=>finish(p),1700);
+}
+
+/* ---------- CPU ---------- */
+function cpuTurn(){
+  const p=cur; let best=0, bv=-1e9;
+  for(let i=0;i<tower.length;i++){
+    const t=tower.map(s=>({c:s.c})); const st=t.splice(i,1)[0];
+    let v=(st.c===1-p?1.2:-0.3);
+    const save=tower; tower=t; const sw=sandwiches(p).length; tower=save;
+    v+=sw*1.4; const [lo,hi]=zone(i); v-=(hi-lo<0.12?0.3:0); v-=weightAbove(i)*0.04;
+    v+=Math.random()*0.3; if(v>bv){ bv=v; best=i; } }
+  sel=best; phase='meter'; meter=0; meterDir=1; render();
+  const [lo,hi]=zone(best); const target=(lo+hi)/2+(Math.random()-0.5)*(hi-lo)*(1.6+wobble);
+  // run the gauge up to the CPU's chosen power
+  const t0=performance.now();
+  const tick=()=>{ if(phase!=='meter') return; if(meter>=target-0.01&&meterDir>0){ strike(best,Math.max(0,Math.min(1,target))); return; } requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+
+/* ---------- end ---------- */
+function finish(toppler){
+  phase='over'; sfx.end(); render();
+  const remain=[0,0]; for(const s of tower) remain[s.c]++;
+  let a=caps[0]+remain[0], b=caps[1]+remain[1];
+  const n=NAMES();
+  let title, text;
+  if(toppler!==undefined){ title=mode==='cpu'?(toppler===0?'塔を倒してしまった…':'CPUが塔を倒した！'):COL[toppler]+'が塔を倒した'; text=COL[toppler]+'の反則負け。'; if(toppler===0) b=Math.max(b,a+1); else a=Math.max(a,b+1); }
+  else { title=a===b?'引き分け':mode==='cpu'?(a>b?'あなたの勝ち':'CPUの勝ち'):(a>b?'黒':'白')+'の勝ち'; text='取った石 '+n[0]+caps[0]+'・'+n[1]+caps[1]+'、塔に残った色 黒'+remain[0]+'・白'+remain[1]+'。'; }
+  $('f0').textContent=a; $('f1').textContent=b; $('endTitle').textContent=title; $('endText').textContent=text;
+  $('endEyebrow').textContent=toppler!==undefined?'ガラガラ…':'だるまだけが残った';
+  showOverlay('ovEnd');
+}
+
+/* ---------- drawing ---------- */
+let S=1, dpr=1;
+function fit(){ const r=canvas.getBoundingClientRect(); dpr=Math.min(2,window.devicePixelRatio||1); S=r.width/W; canvas.width=Math.round(r.width*dpr); canvas.height=Math.round(r.height*dpr); }
+new ResizeObserver(fit).observe($('stage')); fit();
+function drawStone(x,y,c,sel,flipK){
+  const top=c===0?'#3a3a3a':'#ffffff', side=c===0?'#111':'#d8d0c0', rim=c===0?'#000':'#a89e8c';
+  let sx=1; if(flipK!==undefined){ sx=Math.abs(Math.cos(flipK*Math.PI)); if(flipK<0.5){ c=1-c; } }
+  const tp=c===0?'#3a3a3a':'#ffffff', sd=c===0?'#151515':'#dcd4c4';
+  ctx.save(); ctx.translate(x,y); ctx.scale(1,Math.max(0.15,sx));
+  ctx.fillStyle=sd; ctx.fillRect(-DW/2,-DH/2+6,DW,DH-8);
+  ctx.beginPath(); ctx.ellipse(0,DH/2-2,DW/2,9,0,0,Math.PI); ctx.fill();
+  const g=ctx.createLinearGradient(-DW/2,0,DW/2,0); g.addColorStop(0,'rgba(0,0,0,.25)'); g.addColorStop(0.35,'rgba(255,255,255,.12)'); g.addColorStop(1,'rgba(0,0,0,.35)'); ctx.fillStyle=g; ctx.fillRect(-DW/2,-DH/2+6,DW,DH-8);
+  ctx.fillStyle=tp; ctx.beginPath(); ctx.ellipse(0,-DH/2+6,DW/2,9,0,0,Math.PI*2); ctx.fill();
+  if(sel){ ctx.strokeStyle='#f2c14e'; ctx.lineWidth=4; ctx.strokeRect(-DW/2-5,-DH/2-4,DW+10,DH+10); }
+  ctx.restore();
+}
+function drawDaruma(x,y){
+  ctx.save(); ctx.translate(x,y);
+  ctx.fillStyle='#d8392b'; ctx.beginPath(); ctx.ellipse(0,-46,62,58,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#fbe9d4'; ctx.beginPath(); ctx.ellipse(0,-56,38,30,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#1a1a1a'; ctx.beginPath(); ctx.arc(-14,-60,8,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.arc(14,-60,8,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(-12,-62,3,0,Math.PI*2); ctx.arc(16,-62,3,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#1a1a1a'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(-26,-76); ctx.quadraticCurveTo(-14,-84,-4,-74); ctx.moveTo(26,-76); ctx.quadraticCurveTo(14,-84,4,-74); ctx.stroke();
+  ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(-14,-40); ctx.quadraticCurveTo(0,-34,14,-40); ctx.stroke();
+  ctx.strokeStyle='#f2c14e'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(0,-46,62,Math.PI*0.15,Math.PI*0.85); ctx.stroke();
+  ctx.fillStyle='#f2c14e'; ctx.font='22px "Yusei Magic",sans-serif'; ctx.textAlign='center'; ctx.fillText('福',0,-6);
+  ctx.restore();
+}
+function draw(){
+  ctx.setTransform(dpr*S,0,0,dpr*S,0,0);
+  // room
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#5a3a26'); g.addColorStop(0.7,'#3e2819'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#c9b27a'; ctx.fillRect(0,BASE_Y,W,H-BASE_Y); ctx.strokeStyle='rgba(90,70,30,.35)'; for(let x=0;x<W;x+=8){ ctx.beginPath(); ctx.moveTo(x,BASE_Y); ctx.lineTo(x,H); ctx.stroke(); } ctx.fillStyle='#2d5a2a'; ctx.fillRect(0,BASE_Y,W,6);
+  // tower with wobble
+  ctx.save();
+  let ang=tilt(); if(topple){ topple.t+=1/60; ang=topple.dir*Math.min(1.4,topple.t*topple.t*2.2); }
+  ctx.translate(CX,BASE_Y); ctx.rotate(ang); ctx.translate(-CX,-BASE_Y);
+  tower.forEach((s,i)=>{ const y=layerY(i)+DH/2-(s.drop||0); let fk; if(s.flipT){ const k=(now-s.flipT)/0.35; if(k<1&&k>=0) fk=k; else if(k<0) fk=0; }
+    drawStone(CX+s.off*DW,y,s.c,(phase==='select'||phase==='meter')&&human()&&i===sel,fk); });
+  drawDaruma(CX,layerY(tower.length-1)-(tower.length&&tower[tower.length-1].drop||0)+2);
+  ctx.restore();
+  // hammer
+  if(hammer||(phase==='meter'||phase==='select')&&tower.length){
+    const i=hammer?hammer.i:sel, y=layerY(i)+DH/2; let hx=CX-DW/2-70;
+    if(hammer){ hammer.t+=1/60; hx+=Math.min(1,hammer.t*6)*40; }
+    else if(phase==='meter') hx-=meter*40;
+    ctx.save(); ctx.translate(hx,y);
+    ctx.fillStyle='#8a5a2a'; ctx.fillRect(-90,-5,90,10);
+    ctx.fillStyle='#b9824a'; ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(-8,-24,36,48,8); else ctx.rect(-8,-24,36,48); ctx.fill(); ctx.strokeStyle='#6a4420'; ctx.lineWidth=2; ctx.stroke();
+    ctx.restore();
+  }
+  // flying stones
+  for(const f of fly){ f.t+=1/60; f.vy+=900/60; f.x+=f.vx/60; f.y+=f.vy/60; f.rot+=0.2; ctx.save(); ctx.translate(f.x,f.y); ctx.rotate(f.rot); ctx.globalAlpha=Math.max(0,1-f.t); drawStone(0,0,f.c,false); ctx.restore(); }
+  fly=fly.filter(f=>f.t<1.2);
+  // power gauge
+  if(phase==='meter'||phase==='select'||phase==='strike'){
+    const gx=W-46, gy=120, gh=360;
+    ctx.fillStyle='rgba(0,0,0,.45)'; ctx.fillRect(gx-4,gy-4,28,gh+8);
+    const [lo,hi]=zone(hammer?hammer.i:sel);
+    ctx.fillStyle='#4a3a2a'; ctx.fillRect(gx,gy,20,gh);
+    ctx.fillStyle='rgba(216,57,43,.55)'; ctx.fillRect(gx,gy,20,gh*(1-hi));
+    ctx.fillStyle='#4fc06a'; ctx.fillRect(gx,gy+gh*(1-hi),20,gh*(hi-lo));
+    ctx.fillStyle='#fbf1e2'; ctx.font='700 11px "Zen Maru Gothic",sans-serif'; ctx.textAlign='center'; ctx.fillText('強',gx+10,gy-10); ctx.fillText('弱',gx+10,gy+gh+18);
+    const m=hammer?hammer.pw:meter; ctx.fillStyle='#f2c14e'; ctx.fillRect(gx-8,gy+gh*(1-m)-3,36,6);
+  }
+  // wobble meter
+  ctx.fillStyle='#fbf1e2'; ctx.font='700 12px "Zen Maru Gothic",sans-serif'; ctx.textAlign='left'; ctx.fillText('ぐらぐら',16,30);
+  ctx.fillStyle='rgba(0,0,0,.4)'; ctx.fillRect(16,38,120,10); ctx.fillStyle=wobble>0.7?'#ff6b5b':wobble>0.4?'#f2c14e':'#4fc06a'; ctx.fillRect(16,38,120*Math.min(1,wobble),10);
+}
+
+/* ---------- loop ---------- */
+let last=performance.now();
+function frame(ts){
+  const dt=Math.min(0.05,Math.max(0,(ts-last)/1000)); last=ts; now+=dt; wobT+=dt;
+  if(phase==='meter'){ meter+=meterDir*dt*(1.05+wobble*0.6); if(meter>=1){ meter=1; meterDir=-1; } if(meter<=0){ meter=0; meterDir=1; } }
+  draw(); requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- HUD & input ---------- */
+function render(){
+  const remain=[0,0]; for(const s of tower) remain[s.c]++;
+  $('c0').textContent=caps[0]+remain[0]; $('c1').textContent=caps[1]+remain[1];
+  $('k0').textContent='取った白 '+caps[0]+'・塔の黒 '+remain[0]; $('k1').textContent='取った黒 '+caps[1]+'・塔の白 '+remain[1];
+  $('n0').textContent=NAMES()[0]+'（黒）'; $('n1').textContent=NAMES()[1]+'（白）';
+  $('p0').classList.toggle('turn',phase!=='over'&&phase!=='title'&&cur===0); $('p1').classList.toggle('turn',phase!=='over'&&phase!=='title'&&cur===1);
+  const hb=$('hitBtn'); hb.disabled=!(human()&&(phase==='select'||phase==='meter')); hb.textContent=phase==='meter'?'止める！':'打つ！';
+}
+function say(h){ $('status').innerHTML='<span>'+h+'</span>'; }
+function layerAt(e){ const r=canvas.getBoundingClientRect(); const x=(e.clientX-r.left)/r.width*W, y=(e.clientY-r.top)/r.height*H; for(let i=0;i<tower.length;i++){ const ly=layerY(i); if(y>=ly&&y<ly+DH&&Math.abs(x-CX)<DW/2+60) return i; } return -1; }
+canvas.addEventListener('pointerdown',e=>{ initAudio(); if(!human()) return;
+  if(phase==='meter'){ stopMeter(); return; }
+  if(phase!=='select') return; const i=layerAt(e); if(i>=0){ sel=i; render(); const [lo,hi]=zone(i); say('<b>下から'+(i+1)+'段目</b>（'+COL[tower[i].c]+'）。上に'+weightAbove(i)+'段のっている。「打つ！」でゲージ開始'); } });
+$('hitBtn').addEventListener('click',()=>{ initAudio(); if(phase==='select') startMeter(); else if(phase==='meter') stopMeter(); });
+addEventListener('keydown',e=>{ if(!human()) return; const k=e.key;
+  if(k==='ArrowUp'&&phase==='select'){ e.preventDefault(); sel=Math.min(tower.length-1,sel+1); render(); }
+  if(k==='ArrowDown'&&phase==='select'){ e.preventDefault(); sel=Math.max(0,sel-1); render(); }
+  if(k===' '){ e.preventDefault(); initAudio(); if(phase==='select') startMeter(); else if(phase==='meter') stopMeter(); } });
+
+/* ---------- flow ---------- */
+function showOverlay(id){ ['ovTitle','ovEnd'].forEach(k=>$(k).hidden=k!==id); $('overlay').hidden=!id; }
+function start(){ newTower(); cur=0; sel=3; wobble=0; caps=[0,0]; fly=[]; topple=null; hammer=null; showOverlay(null); startTurn(); }
+function segInit(id,fn){ const seg=$(id); seg.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); fn(b.dataset.v); })); }
+segInit('modeSeg',v=>{ mode=v; start(); });
+$('newBtn').addEventListener('click',start);
+$('startBtn').addEventListener('click',()=>{ initAudio(); if($('startBtn').textContent==='つづける'){ showOverlay(null); return; } start(); });
+$('againBtn').addEventListener('click',start);
+$('ruleBtn').addEventListener('click',()=>{ $('startBtn').textContent=(phase==='title'||phase==='over')?'はじめる':'つづける'; showOverlay('ovTitle'); });
+newTower(); render();
+})();
+</script>
+
+</body></html>

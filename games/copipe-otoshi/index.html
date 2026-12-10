@@ -1,0 +1,381 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>コピペ落とし</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kosugi+Maru&family=Rubik+Mono+One&display=swap" rel="stylesheet">
+<style>
+/* Layout: one-screen app. Board (7×13, top two rows marked as the danger zone) on the left; action panel (drop / copy / paste, rotation, clipboard preview, score) on the right, folding under the board on phones. Single-theme: a candy-colored puzzle cabinet on deep plum. */
+:root{
+  --bg:#1a1026;
+  --panel:#261838;
+  --edge:#45305f;
+  --text:#f8f1ff;
+  --muted:#b7a6cf;
+  --accent:#ffd34d;
+  --danger:#ff5d7a;
+  --c0:#ff5a5f; --c1:#3d8bff; --c2:#3fd47a; --c3:#ffc93c;
+  --font-display:"Rubik Mono One","Arial Black",sans-serif;
+  --font-body:"Kosugi Maru","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);overflow:hidden}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.app{height:100%;max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:8px;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top h1{margin:0;font-family:var(--font-display);font-weight:400;font-size:20px;line-height:1.1;color:var(--accent)}
+.top h1 small{font-family:var(--font-body);font-size:12px;color:var(--muted);margin-left:6px}
+.tools{display:flex;gap:6px}
+.iconbtn{appearance:none;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:8px;height:32px;padding:0 10px;font:13px var(--font-body);cursor:pointer;white-space:nowrap}
+.main{flex:1;min-height:0;display:flex;gap:14px}
+.stage{position:relative;flex:1;min-width:0;min-height:0;container-type:size;display:grid;place-items:center}
+.board{--cs:min(calc(100cqh/13.6),calc(100cqw/7.4));position:relative;display:grid;grid-template-columns:repeat(7,var(--cs));grid-template-rows:repeat(13,var(--cs));gap:0;padding:6px;background:#120a1c;border-radius:12px;box-shadow:0 0 0 3px var(--edge),0 16px 40px rgba(0,0,0,.5);touch-action:none}
+.cell{position:relative;border:0;padding:0;background:none;border-right:1px solid rgba(255,255,255,.04);border-bottom:1px solid rgba(255,255,255,.04)}
+.cell.dz{background:repeating-linear-gradient(135deg,rgba(255,93,122,.10) 0 6px,transparent 6px 12px)}
+.cell.dzline{box-shadow:inset 0 -2px 0 rgba(255,93,122,.6)}
+.blk{position:absolute;inset:7%;border-radius:28%;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25),inset 0 3px 0 rgba(255,255,255,.35)}
+.blk::before,.blk::after{content:"";position:absolute;width:16%;height:22%;top:30%;border-radius:50%;background:#20102a}
+.blk::before{left:26%}.blk::after{right:26%}
+.blk.k0{background:var(--c0)}.blk.k1{background:var(--c1)}.blk.k2{background:var(--c2)}.blk.k3{background:var(--c3)}
+.blk.k0{border-radius:50%}
+.blk.k1{border-radius:18%}
+.blk.k2{border-radius:50% 50% 22% 22%}
+.blk.k3{border-radius:22% 50% 22% 50%}
+.blk.pop{animation:pop .32s ease forwards}
+@keyframes pop{40%{transform:scale(1.25);filter:brightness(1.6)}100%{transform:scale(0);opacity:0}}
+.blk.land{animation:land .18s ease}
+@keyframes land{50%{transform:scaleY(.82) translateY(8%)}}
+.ghost{position:absolute;inset:3%;border-radius:22%;border:2px dashed rgba(255,255,255,.75);pointer-events:none}
+.ghost.copy{border-color:var(--accent);background:rgba(255,211,77,.12)}
+.ghost.paste{border-style:solid;border-color:#fff}
+.ghost.bad{border-color:var(--danger);background:rgba(255,93,122,.15)}
+.ghost .blk{inset:10%;opacity:.75}
+.chain{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-family:var(--font-display);font-size:30px;color:var(--accent);text-shadow:0 3px 0 #6a3a00,0 0 18px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap;animation:chain .9s ease forwards}
+@keyframes chain{0%{transform:translate(-50%,-30%) scale(.6);opacity:0}25%{transform:translate(-50%,-50%) scale(1.1);opacity:1}100%{transform:translate(-50%,-80%);opacity:0}}
+
+.side{width:250px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.box{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:10px 12px}
+.lbl{margin:0 0 6px;font-size:11px;color:var(--muted);letter-spacing:.08em}
+.scores{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.scores div{display:flex;flex-direction:column}
+.scores b{font-family:var(--font-display);font-weight:400;font-size:18px;font-variant-numeric:tabular-nums;line-height:1.2}
+.scores small{font-size:10px;color:var(--muted)}
+.acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.act{appearance:none;border:2px solid var(--edge);background:#1c1129;color:var(--text);border-radius:10px;padding:8px 4px;font:13px var(--font-body);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.2}
+.act kbd{font-size:10px;color:var(--muted);font-family:var(--font-body)}
+.act[aria-pressed="true"]{border-color:var(--accent);background:#3a2a10}
+.act:disabled{opacity:.35;cursor:default}
+.rot{display:flex;gap:6px;margin-top:8px}
+.rot button{flex:1;appearance:none;border:1px solid var(--edge);background:#1c1129;color:var(--text);border-radius:8px;padding:7px 4px;font:13px var(--font-body);cursor:pointer}
+.clip{display:flex;gap:10px;align-items:center}
+.mini{display:grid;gap:2px;grid-template-columns:repeat(var(--w),18px);grid-auto-rows:18px}
+.mini span{position:relative;border-radius:4px;background:rgba(255,255,255,.06)}
+.mini span.on{background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.mini span .blk{inset:8%}
+.mini span .blk::before,.mini span .blk::after{display:none}
+.cliptext{flex:1;font-size:12px;line-height:1.6;color:var(--muted)}
+.nextbox{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--muted)}
+.mini.next{grid-template-columns:repeat(var(--w),10px);grid-auto-rows:10px}
+.mini.next span{background:transparent}
+.mini.next span.on{background:rgba(255,211,77,.5);box-shadow:none}
+.cliptext b{color:var(--text)}
+.go{appearance:none;border:0;border-radius:10px;background:var(--accent);color:#2a1d00;font:15px var(--font-body);padding:10px;cursor:pointer;width:100%}
+.go:disabled{opacity:.4;cursor:default}
+.status{min-height:44px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:6px 12px;display:grid;place-items:center;text-align:center;font-size:13px;line-height:1.5}
+.status b{color:var(--accent)}
+.status .x{color:var(--danger)}
+@media (max-width:700px){
+  .main{flex-direction:column;gap:8px}
+  .stage{flex:1}
+  .side{width:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .side .box{padding:6px 8px}
+  .side .bScore{grid-column:1/-1}
+  .side .bAct{grid-column:1/-1}
+  .side .box{grid-column:1/-1}
+  .side .bScore{order:0}
+  .cliptext{font-size:11px;line-height:1.5}
+  .go{padding:8px}
+  .act{padding:6px 2px;font-size:12px}
+  .act kbd{display:none}
+  .lbl{margin-bottom:3px}
+  .mini{grid-template-columns:repeat(var(--w),13px);grid-auto-rows:13px}
+  .rot{margin-top:6px}
+}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;padding:12px;background:rgba(14,8,22,.82);backdrop-filter:blur(3px);z-index:5}
+.card{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.eyebrow{margin:0;font-size:12px;letter-spacing:.14em;color:var(--accent)}
+.card h2{margin:0;font-family:var(--font-display);font-weight:400;font-size:26px;line-height:1.2}
+.lede{margin:0;line-height:1.75;font-size:14px}
+.rules{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:5px;line-height:1.6;font-size:13px;color:var(--muted)}
+.rules b{color:var(--text)}
+.start{appearance:none;border:0;border-radius:999px;background:var(--accent);color:#2a1d00;font:16px var(--font-body);padding:11px 24px;cursor:pointer;align-self:flex-start}
+.small{margin:0;font-size:12px;color:var(--muted);line-height:1.7}
+.big{font-family:var(--font-display);font-size:34px;color:var(--accent);font-variant-numeric:tabular-nums}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.blk.pop,.blk.land,.chain{animation:none}.overlay{backdrop-filter:none}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <h1>COPYPASTE DROP<small>コピペ落とし</small></h1>
+    <div class="tools"><button class="iconbtn" id="muteBtn">音：オン</button><button class="iconbtn" id="ruleBtn">あそびかた</button></div>
+  </header>
+  <div class="main">
+    <div class="stage" id="stage">
+      <div class="board" id="board" role="grid" aria-label="7×13の盤面"></div>
+      <div class="overlay" id="overlay">
+        <section class="card" id="ovTitle">
+          <p class="eyebrow">テトリミノ形のコピペで連鎖をつくる</p>
+          <h2>コピペ落とし</h2>
+          <ul class="rules">
+            <li>盤面は横7×縦13。<b>下から12段目より上</b>（ななめ線の2段）にブロックが残ったらゲームオーバー。</li>
+            <li>4色。<b>同じ色が4つ以上</b>たて・よこにつながると消える。</li>
+            <li>1ターンにできるのは次のどれか1つ。
+              <br>・<b>落とす</b>：ランダムな列に、ランダムな色のブロックを1つ落とす
+              <br>・<b>コピー</b>：テトリスと同じ7種類の形（I・O・T・S・Z・J・L）のどれかで範囲をコピー
+              <br>・<b>ペースト</b>：コピーした範囲を貼りつける</li>
+            <li>形は左右に回転できる（回転だけならターンは使わない）。<b>ペーストするとコピーは空になり</b>、形は「NEXT」に出ている次の形に変わる（7種類が順番にひと通り出る）。</li>
+            <li>ペーストした場所や消えた場所の上のブロックは、下が空いていれば<b>ちぎれて落ちる</b>。消える→落ちる→消える…の連鎖が止まったら次のターン。</li>
+            <li>コピーした範囲の空きマスは、ペースト先を消さない。ブロックがある部分だけが上書きされる。</li>
+          </ul>
+          <button class="start" id="startBtn">スタート</button>
+          <p class="small">キーボード：1 落とす／2 コピー／3 ペースト、Q・E で回転、矢印で位置、Enter で実行</p>
+        </section>
+        <section class="card" id="ovEnd" hidden>
+          <p class="eyebrow">GAME OVER</p>
+          <h2>12段目を越えた！</h2>
+          <div class="big" id="endScore">0</div>
+          <p class="lede" id="endText"></p>
+          <button class="start" id="againBtn">もう一回</button>
+        </section>
+      </div>
+    </div>
+    <aside class="side">
+      <div class="box bScore"><div class="scores"><div><small>スコア</small><b id="score">0</b></div><div><small>ターン</small><b id="turn">0</b></div><div><small>最大連鎖</small><b id="maxc">0</b></div></div></div>
+      <div class="box bAct">
+        <p class="lbl">このターンの行動</p>
+        <div class="acts">
+          <button class="act" id="aDrop" data-m="drop" aria-pressed="true">落とす<kbd>1</kbd></button>
+          <button class="act" id="aCopy" data-m="copy" aria-pressed="false">コピー<kbd>2</kbd></button>
+          <button class="act" id="aPaste" data-m="paste" aria-pressed="false">ペースト<kbd>3</kbd></button>
+        </div>
+        <div class="rot"><button id="rotL" aria-label="左に回転">⟲ 左回転</button><button id="rotR" aria-label="右に回転">右回転 ⟳</button></div>
+      </div>
+      <div class="box"><p class="lbl">コピー範囲・クリップボード</p><div class="clip"><div class="mini" id="mini"></div><div class="cliptext" id="clipText"></div><div class="nextbox"><small>NEXT</small><div class="mini next" id="nextMini"></div></div></div></div>
+      <div class="box"><button class="go" id="goBtn">ブロックを落とす</button></div>
+    </aside>
+  </div>
+  <div class="status" id="status"><span>スタートを押して始めよう</span></div>
+</div>
+
+<script>
+(()=>{
+const COLS=7, ROWS=13, DANGER=2, COLORS=4;
+const $=id=>document.getElementById(id);
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait=ms=>new Promise(r=>setTimeout(r,reduceMotion?Math.min(ms,80):ms));
+const CNAME=['赤','青','緑','黄'];
+// row 0 is the top (13段目), row 12 is the bottom (1段目)
+let bag=[], nextKind='T', grid=[], mode='drop', shapeKind='L', rot=0, clip=null, cursor={r:9,c:3}, busy=false, state='title', score=0, turn=0, maxChain=0, totalCleared=0, landSet=new Set();
+
+/* ---------- audio ---------- */
+let actx=null, muted=false;
+function initAudio(){ if(actx) return; try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+function tone(f,d,type,v,when){ if(!actx||muted) return; try{ const t=actx.currentTime+(when||0), o=actx.createOscillator(), g=actx.createGain(); o.type=type||'triangle'; o.frequency.setValueAtTime(f,t); g.gain.setValueAtTime(v||0.08,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+d+0.02);}catch(e){} }
+const sfx={ drop:()=>tone(330,0.08,'sine',0.1), copy:()=>{ tone(880,0.05,'square',0.04); tone(1320,0.06,'square',0.03,0.05); }, paste:()=>{ tone(660,0.05,'square',0.05); tone(440,0.08,'triangle',0.08,0.04); }, land:()=>tone(180,0.06,'sine',0.08), rot:()=>tone(1000,0.03,'square',0.03), pop:c=>{ const base=[523,587,659,698,784,880,988,1046][Math.min(7,c-1)]; tone(base,0.12,'triangle',0.1); tone(base*1.5,0.14,'triangle',0.07,0.06); }, bad:()=>tone(150,0.12,'sawtooth',0.05), over:()=>[440,392,330,262].forEach((f,i)=>tone(f,0.25,'triangle',0.08,i*0.14)) };
+
+/* ---------- shapes ---------- */
+// [dr,dc] of the seven tetrominoes
+const BASE={I:[[0,0],[0,1],[0,2],[0,3]], O:[[0,0],[0,1],[1,0],[1,1]], T:[[0,0],[0,1],[0,2],[1,1]], S:[[0,1],[0,2],[1,0],[1,1]], Z:[[0,0],[0,1],[1,1],[1,2]], J:[[0,0],[1,0],[1,1],[1,2]], L:[[0,2],[1,0],[1,1],[1,2]]};
+const KNAME={I:'I',O:'O',T:'T',S:'S',Z:'Z',J:'J',L:'L'};
+function fromBag(){ if(!bag.length){ bag=Object.keys(BASE); for(let i=bag.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [bag[i],bag[j]]=[bag[j],bag[i]]; } } return bag.pop(); }
+function advanceShape(){ shapeKind=nextKind; nextKind=fromBag(); rot=0; }
+function shapeCells(kind,rt){
+  let cells=BASE[kind].map(([r,c])=>[r,c]);
+  for(let k=0;k<((rt%4)+4)%4;k++) cells=cells.map(([r,c])=>[c,-r]); // rotate right
+  const mr=Math.min(...cells.map(x=>x[0])), mc=Math.min(...cells.map(x=>x[1]));
+  return cells.map(([r,c])=>[r-mr,c-mc]);
+}
+function curCells(){ return clip?shapeCellsWithColors():shapeCells(shapeKind,rot).map(([r,c])=>({dr:r,dc:c,col:null})); }
+function shapeCellsWithColors(){ // the clipboard rotates with the shape
+  const base=shapeCells(clip.kind,0), now=shapeCells(clip.kind,rot);
+  // map each base cell through the same rotation, keeping its colour
+  let cells=BASE[clip.kind].map(([r,c],i)=>({r,c,col:clip.cols[i]}));
+  for(let k=0;k<((rot%4)+4)%4;k++) cells=cells.map(o=>({r:o.c,c:-o.r,col:o.col}));
+  const mr=Math.min(...cells.map(x=>x.r)), mc=Math.min(...cells.map(x=>x.c));
+  return cells.map(o=>({dr:o.r-mr,dc:o.c-mc,col:o.col}));
+}
+function placement(r,c){ // anchor the shape so the cursor sits near its middle, and keep it on the board
+  const cells=curCells(); const h=Math.max(...cells.map(x=>x.dr))+1, w=Math.max(...cells.map(x=>x.dc))+1;
+  let r0=r-Math.floor(h/2), c0=c-Math.floor(w/2);
+  r0=Math.max(0,Math.min(ROWS-h,r0)); c0=Math.max(0,Math.min(COLS-w,c0));
+  return cells.map(x=>({r:r0+x.dr,c:c0+x.dc,col:x.col,src:x}));
+}
+
+/* ---------- board ---------- */
+const els=[];
+const boardEl=$('board');
+for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ const b=document.createElement('button'); b.type='button'; b.className='cell'+(r<DANGER?' dz':'')+(r===DANGER-1?' dzline':''); b.tabIndex=-1; b.dataset.r=r; b.dataset.c=c;
+  b.setAttribute('aria-label',(ROWS-r)+'段目 '+(c+1)+'列'); boardEl.appendChild(b); els.push(b); }
+const cellEl=(r,c)=>els[r*COLS+c];
+function render(pops){
+  const P=new Set((pops||[]).map(([r,c])=>r*COLS+c));
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ const e=cellEl(r,c), v=grid[r][c];
+    e.innerHTML=''; if(v!==null){ const b=document.createElement('div'); b.className='blk k'+v+(P.has(r*COLS+c)?' pop':'')+(landSet.has(r*COLS+c)?' land':''); e.appendChild(b); }
+    e.setAttribute('aria-label',(ROWS-r)+'段目 '+(c+1)+'列 '+(v===null?'空き':CNAME[v])); }
+  landSet.clear(); drawGhost(); renderSide();
+}
+function drawGhost(){
+  for(const e of els) e.querySelectorAll('.ghost').forEach(g=>g.remove());
+  if(state!=='play'||busy||mode==='drop') return;
+  if(mode==='paste'&&!clip) return;
+  const cells=placement(cursor.r,cursor.c);
+  const empty=mode==='copy'&&cells.every(x=>grid[x.r][x.c]===null);
+  for(const x of cells){ const g=document.createElement('div'); g.className='ghost '+mode+(empty?' bad':''); if(mode==='paste'&&x.col!==null){ const b=document.createElement('div'); b.className='blk k'+x.col; g.appendChild(b); } cellEl(x.r,x.c).appendChild(g); }
+}
+function renderSide(){
+  $('score').textContent=score.toLocaleString(); $('turn').textContent=turn; $('maxc').textContent=maxChain;
+  for(const [id,m] of [['aDrop','drop'],['aCopy','copy'],['aPaste','paste']]) $(id).setAttribute('aria-pressed',String(mode===m));
+  $('aPaste').disabled=!clip||busy||state!=='play'; $('aDrop').disabled=busy||state!=='play'; $('aCopy').disabled=busy||state!=='play';
+  // mini preview
+  const cells=curCells(); const h=Math.max(...cells.map(x=>x.dr))+1, w=Math.max(...cells.map(x=>x.dc))+1;
+  const mini=$('mini'); mini.style.setProperty('--w',w); mini.innerHTML='';
+  for(let r=0;r<h;r++) for(let c=0;c<w;c++){ const s=document.createElement('span'); const x=cells.find(q=>q.dr===r&&q.dc===c); if(x){ s.className='on'; if(x.col!==null){ const b=document.createElement('div'); b.className='blk k'+x.col; s.appendChild(b); } } mini.appendChild(s); }
+  const kindName=KNAME[clip?clip.kind:shapeKind]+'ミノ';
+  $('clipText').innerHTML=(clip?'<b>'+kindName+'</b>をコピー中（ブロック '+clip.cols.filter(x=>x!==null).length+'個）<br>回転すると中身も回る':'<b>'+kindName+'</b>　コピーは空')+'<br>NEXT：<b>'+KNAME[nextKind]+'ミノ</b>';
+  const nx=shapeCells(nextKind,0), nh=Math.max(...nx.map(x=>x[0]))+1, nw=Math.max(...nx.map(x=>x[1]))+1, nm=$('nextMini'); nm.style.setProperty('--w',nw); nm.innerHTML=''; for(let r=0;r<nh;r++) for(let c=0;c<nw;c++){ const sp=document.createElement('span'); if(nx.some(q=>q[0]===r&&q[1]===c)) sp.className='on'; nm.appendChild(sp); }
+  const go=$('goBtn');
+  go.textContent=mode==='drop'?'ブロックを落とす':mode==='copy'?'ここをコピー':'ここにペースト';
+  go.disabled=busy||state!=='play'||(mode==='paste'&&!clip);
+}
+function say(h){ $('status').innerHTML='<span>'+h+'</span>'; }
+
+/* ---------- rules ---------- */
+function gravity(){ const moved=[]; for(let c=0;c<COLS;c++){ let w=ROWS-1; for(let r=ROWS-1;r>=0;r--){ const v=grid[r][c]; if(v===null) continue; if(w!==r){ grid[w][c]=v; grid[r][c]=null; moved.push(w*COLS+c); } w--; } } moved.forEach(k=>landSet.add(k)); return moved.length>0; }
+function findGroups(){
+  const seen=Array.from({length:ROWS},()=>new Array(COLS).fill(false)), out=[];
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ const v=grid[r][c]; if(v===null||seen[r][c]) continue;
+    const st=[[r,c]], g=[]; seen[r][c]=true;
+    while(st.length){ const [y,x]=st.pop(); g.push([y,x]); for(const [dy,dx] of [[1,0],[-1,0],[0,1],[0,-1]]){ const ny=y+dy, nx=x+dx; if(ny>=0&&ny<ROWS&&nx>=0&&nx<COLS&&!seen[ny][nx]&&grid[ny][nx]===v){ seen[ny][nx]=true; st.push([ny,nx]); } } }
+    if(g.length>=4) out.push(g); }
+  return out;
+}
+async function resolve(){
+  let chain=0;
+  if(gravity()){ render(); sfx.land(); await wait(200); }
+  while(true){
+    const groups=findGroups(); if(!groups.length) break;
+    chain++; const cells=groups.flat();
+    render(cells); sfx.pop(chain);
+    showChain(chain,cells.length);
+    await wait(340);
+    for(const [r,c] of cells) grid[r][c]=null;
+    const colorsN=new Set(groups.map(g=>grid.length&&g.length)).size;
+    const pts=cells.length*10*Math.pow(2,chain-1)*(groups.length>1?groups.length:1);
+    score+=pts; totalCleared+=cells.length; maxChain=Math.max(maxChain,chain);
+    render(); await wait(120);
+    if(gravity()){ render(); sfx.land(); await wait(230); }
+  }
+  return chain;
+}
+function showChain(n,count){ const d=document.createElement('div'); d.className='chain'; d.textContent=n>1?n+' 連鎖！':count+'個 消えた'; $('stage').appendChild(d); setTimeout(()=>d.remove(),900); }
+function overTop(){ for(let r=0;r<DANGER;r++) for(let c=0;c<COLS;c++) if(grid[r][c]!==null) return true; return false; }
+
+/* ---------- actions ---------- */
+async function act(){
+  if(state!=='play'||busy) return;
+  initAudio();
+  let msg='';
+  if(mode==='drop'){
+    const c=Math.floor(Math.random()*COLS), col=Math.floor(Math.random()*COLORS);
+    let r=ROWS-1; while(r>=0&&grid[r][c]!==null) r--;
+    busy=true; renderSide();
+    if(r<0){ busy=false; endGame(); return; }
+    // short drop animation
+    for(let y=0;y<=r;y+=Math.max(1,Math.ceil(r/6))){ grid[y][c]=col; render(); grid[y][c]=null; await wait(28); }
+    grid[r][c]=col; landSet.add(r*COLS+c); sfx.drop();
+    msg=(c+1)+'列目に'+CNAME[col]+'が落ちた';
+  } else if(mode==='copy'){
+    const cells=placement(cursor.r,cursor.c);
+    if(cells.every(x=>grid[x.r][x.c]===null)){ sfx.bad(); say('<span class="x">その範囲にはブロックがありません</span>。ブロックのある場所をコピーしよう'); return; }
+    // store the colours in the shape's own (unrotated) order so that rotating later turns the content too
+    const kind=shapeKind; const base=BASE[kind];
+    let rotated=base.map(([r,c],i)=>({r,c,i})); for(let k=0;k<((rot%4)+4)%4;k++) rotated=rotated.map(o=>({r:o.c,c:-o.r,i:o.i}));
+    const mr=Math.min(...rotated.map(x=>x.r)), mc=Math.min(...rotated.map(x=>x.c));
+    const h=Math.max(...rotated.map(x=>x.r-mr))+1, w=Math.max(...rotated.map(x=>x.c-mc))+1;
+    let r0=cursor.r-Math.floor(h/2), c0=cursor.c-Math.floor(w/2); r0=Math.max(0,Math.min(ROWS-h,r0)); c0=Math.max(0,Math.min(COLS-w,c0));
+    const cols=new Array(4).fill(null); for(const o of rotated) cols[o.i]=grid[r0+o.r-mr][c0+o.c-mc];
+    clip={kind,cols}; sfx.copy(); busy=true;
+    msg=KNAME[shapeKind]+'ミノの範囲をコピーした（ブロック '+cols.filter(x=>x!==null).length+'個）';
+    mode='paste';
+  } else if(mode==='paste'){
+    if(!clip) return;
+    const cells=placement(cursor.r,cursor.c);
+    busy=true;
+    for(const x of cells) if(x.col!==null){ grid[x.r][x.c]=x.col; landSet.add(x.r*COLS+x.c); }
+    sfx.paste();
+    const n=cells.filter(x=>x.col!==null).length;
+    clip=null; advanceShape(); mode='drop';
+    msg='ペーストした（'+n+'個）。次の範囲は'+KNAME[shapeKind]+'ミノ';
+  }
+  turn++; render(); say(msg);
+  await wait(160);
+  const chain=await resolve();
+  if(chain>=2) say(msg+'。<b>'+chain+'連鎖！</b>');
+  else if(chain===1) say(msg+'。消えた！');
+  if(overTop()){ endGame(); return; }
+  busy=false; render();
+}
+function endGame(){
+  state='over'; busy=false; sfx.over(); render();
+  $('endScore').textContent=score.toLocaleString();
+  $('endText').textContent=turn+'ターン。消したブロック '+totalCleared+'個、最大 '+maxChain+'連鎖。';
+  showOverlay('ovEnd');
+}
+
+/* ---------- input ---------- */
+function setMode(m){ if(busy||state!=='play') return; if(m==='paste'&&!clip){ say('まだ何もコピーしていません'); return; } mode=m; render();
+  say(m==='drop'?'「ブロックを落とす」でランダムな列にランダムな色が1つ落ちる':m==='copy'?KNAME[shapeKind]+'ミノを動かして、コピーしたい範囲をえらぼう（黄色の点線）':'貼りつける場所をえらぼう。回転すると中身も回る'); }
+document.querySelectorAll('.act').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
+function rotate(d){ if(busy||state!=='play') return; rot=(rot+d+4)%4; sfx.rot(); render(); }
+$('rotL').addEventListener('click',()=>rotate(-1)); $('rotR').addEventListener('click',()=>rotate(1));
+$('goBtn').addEventListener('click',act);
+let lastTap=null;
+boardEl.addEventListener('pointermove',e=>{ if(e.pointerType!=='mouse') return; const t=e.target.closest('.cell'); if(!t) return; const r=+t.dataset.r, c=+t.dataset.c; if(r!==cursor.r||c!==cursor.c){ cursor={r,c}; drawGhost(); } });
+boardEl.addEventListener('click',e=>{ const t=e.target.closest('.cell'); if(!t||state!=='play'||busy) return; const r=+t.dataset.r, c=+t.dataset.c;
+  if(mode==='drop'){ say('いまは「落とす」モード。右の「ブロックを落とす」で実行（列はランダム）'); return; }
+  const same=lastTap&&lastTap.r===r&&lastTap.c===c;
+  cursor={r,c}; drawGhost();
+  if(e.pointerType==='mouse'||same||(e.detail&&e.detail>0&&matchMedia('(pointer:fine)').matches)){ lastTap=null; act(); }
+  else { lastTap={r,c}; say('もう一度タップするか「'+(mode==='copy'?'ここをコピー':'ここにペースト')+'」で実行'); } });
+addEventListener('keydown',e=>{
+  if(state!=='play') return; const k=e.key;
+  if(k==='1') setMode('drop'); else if(k==='2') setMode('copy'); else if(k==='3') setMode('paste');
+  else if(k==='q'||k==='Q') rotate(-1); else if(k==='e'||k==='E') rotate(1);
+  else if(k.startsWith('Arrow')){ e.preventDefault(); const d={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[k]; cursor={r:Math.max(0,Math.min(ROWS-1,cursor.r+d[0])),c:Math.max(0,Math.min(COLS-1,cursor.c+d[1]))}; drawGhost(); }
+  else if(k==='Enter'||k===' '){ e.preventDefault(); act(); }
+});
+
+/* ---------- flow ---------- */
+function showOverlay(id){ ['ovTitle','ovEnd'].forEach(k=>$(k).hidden=k!==id); $('overlay').hidden=!id; }
+function start(){
+  grid=Array.from({length:ROWS},()=>new Array(COLS).fill(null));
+  bag=[]; nextKind=fromBag(); advanceShape(); mode='drop'; clip=null; cursor={r:9,c:3}; busy=false; score=0; turn=0; maxChain=0; totalCleared=0;
+  state='play'; showOverlay(null); render(); say('まずは「ブロックを落とす」で材料をためよう。テトリミノ形でコピーして、ペーストで同じ色をつなげて連鎖！');
+}
+$('startBtn').addEventListener('click',()=>{ initAudio(); if($('startBtn').textContent==='つづける'){ showOverlay(null); return; } start(); });
+$('againBtn').addEventListener('click',start);
+$('ruleBtn').addEventListener('click',()=>{ $('startBtn').textContent=state==='play'?'つづける':'スタート'; showOverlay('ovTitle'); });
+$('muteBtn').addEventListener('click',()=>{ muted=!muted; $('muteBtn').textContent=muted?'音：オフ':'音：オン'; });
+
+/* boot: a sample board behind the rules */
+nextKind=fromBag(); advanceShape();
+grid=Array.from({length:ROWS},()=>new Array(COLS).fill(null));
+[[12,0,0],[12,1,0],[12,2,1],[12,3,2],[12,4,2],[12,5,3],[11,0,1],[11,1,0],[11,3,2],[11,4,3],[10,0,1],[10,4,3],[12,6,1]].forEach(([r,c,v])=>grid[r][c]=v);
+render();
+})();
+</script>
+
+</body></html>

@@ -1,0 +1,335 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>へこみ3マッチ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: one-screen app. The 7×11 well on the left with the next piece, sink countdown and score in a side panel; panel folds under on phones; touch pad at the bottom on touch devices. Single-theme: a jewel box, faceted gems on deep teal velvet. */
+:root{
+  --bg:#0c1d22;
+  --panel:#13303a;
+  --edge:#25525f;
+  --text:#ecfbff;
+  --muted:#9cc3cc;
+  --gold:#ffd75e;
+  --warn:#ff6b7a;
+  --font-display:"Fredoka","Arial Rounded MT Bold",sans-serif;
+  --font-body:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);overflow:hidden}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.app{height:100%;max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:8px;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top h1{margin:0;font-family:var(--font-display);font-weight:700;font-size:24px;line-height:1;color:var(--gold)}
+.top h1 small{font-family:var(--font-body);font-size:12px;color:var(--muted);margin-left:6px;font-weight:500}
+.tools{display:flex;gap:6px}
+.iconbtn{appearance:none;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:8px;height:32px;padding:0 10px;font:800 12px var(--font-body);cursor:pointer;white-space:nowrap}
+.main{flex:1;min-height:0;display:flex;gap:14px}
+.stage{position:relative;flex:1;min-width:0;min-height:0;container-type:size;display:grid;place-items:center}
+canvas#well{display:block;height:min(100cqh,calc(100cqw*12/7));width:min(100cqw,calc(100cqh*7/12));border-radius:12px;box-shadow:0 0 0 3px var(--edge),0 16px 40px rgba(0,0,0,.45);touch-action:none}
+.side{width:200px;display:flex;flex-direction:column;gap:10px}
+.box{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:10px 12px}
+.lbl{margin:0 0 6px;font-size:11px;color:var(--muted);letter-spacing:.08em}
+.big{font-family:var(--font-display);font-size:30px;line-height:1.05;font-variant-numeric:tabular-nums}
+.row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
+.row b{color:var(--text);font-variant-numeric:tabular-nums}
+#nextCv{display:block;width:44px;height:132px;margin:0 auto}
+.sink{display:flex;gap:6px;align-items:center}
+.sink i{flex:1;height:14px;border-radius:7px;background:rgba(255,255,255,.12);display:block}
+.sink i.on{background:var(--warn)}
+.sinktext{margin:6px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
+.sinktext b{color:var(--warn)}
+.status{min-height:40px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:6px 12px;display:grid;place-items:center;text-align:center;font-size:13px;line-height:1.5}
+.status b{color:var(--gold)}
+.pad{display:none;grid-template-columns:repeat(5,1fr);gap:6px;user-select:none;-webkit-user-select:none}
+@media (pointer:coarse){.pad{display:grid}}
+.pad button{appearance:none;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:10px;height:52px;font:800 16px var(--font-body);touch-action:none}
+.pad button.on{background:var(--edge)}
+.pad .hd{background:#2f7d8e}
+@media (max-width:640px){
+  .main{flex-direction:column;gap:8px}
+  .side{width:auto;flex-direction:row;gap:6px}
+  .side .box{flex:1;padding:6px 8px}
+  .side .bNext{flex:0 0 auto}
+  #nextCv{width:24px;height:72px}
+  .big{font-size:20px}
+  .row{display:none}
+  .sinktext{font-size:11px;margin-top:4px}
+}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;padding:12px;background:rgba(6,16,19,.82);backdrop-filter:blur(3px);z-index:5}
+.card{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.eyebrow{margin:0;font-size:12px;letter-spacing:.14em;color:var(--gold);font-weight:800}
+.card h2{margin:0;font-family:var(--font-display);font-weight:700;font-size:30px;line-height:1.15}
+.rules{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:5px;line-height:1.6;font-size:13px;color:var(--muted)}
+.rules b{color:var(--text)}
+.go{appearance:none;border:0;border-radius:999px;background:var(--gold);color:#2a2000;font:800 16px var(--font-body);padding:11px 24px;cursor:pointer;align-self:flex-start}
+.small{margin:0;font-size:12px;color:var(--muted);line-height:1.7}
+.lede{margin:0;line-height:1.75;font-size:14px}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.overlay{backdrop-filter:none}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <h1>SINK 3<small>へこみ3マッチ</small></h1>
+    <div class="tools"><button class="iconbtn" id="muteBtn">音：オン</button><button class="iconbtn" id="pauseBtn" aria-label="一時停止">II</button></div>
+  </header>
+  <div class="main">
+    <div class="stage" id="stage">
+      <canvas id="well" width="336" height="576" aria-label="7×11の盤面と、へこんだ列だけ使える－1段"></canvas>
+      <div class="overlay" id="overlay">
+        <section class="card" id="ovTitle">
+          <p class="eyebrow">3マッチ × へこむ床</p>
+          <h2>へこみ3マッチ</h2>
+          <ul class="rules">
+            <li>盤面は<b>横7×縦11</b>。縦に3つ並んだ宝石が落ちてくる。左右に動かし、<b>並び順を入れ替えて</b>置こう。</li>
+            <li>同じ色が<b>たて・よこ・ななめに3つ以上</b>並ぶと消える。消えて宙に浮いた宝石はちぎれて落ち、また並べば<b>連鎖</b>。</li>
+            <li><b>へこみカウント3</b>は、次の宝石を引くたびと、<b>1回消すたび</b>に1減る。0になると<b>ランダムな列が1段へこむ</b>（連鎖中でも途中でへこむ）（次にへこむ列は盤の下に「次▼」で予告）。その列は盤の下の<b>－1段</b>まで下がり、宝石もそのまま1段下がる（消えない）。ずれてそろえば連鎖。</li>
+            <li>次に<b>別の列がへこむと、前にへこんでいた列は元に戻る</b>（宝石ごと1段上がる）。－1段の宝石も消える対象で、へこんでいる間にその列で消えると、上の宝石は－1段まで落ちる。</li>
+            <li>盤からあふれたら（11段より上に積もったら）ゲームオーバー。</li>
+          </ul>
+          <button class="go" id="startBtn">スタート</button>
+          <p class="small">キーボード：←→ 移動、↑・X 並び替え、↓ ソフトドロップ、スペース ハードドロップ、P 一時停止</p>
+        </section>
+        <section class="card" id="ovPause" hidden><p class="eyebrow">PAUSE</p><h2>一時停止中</h2><button class="go" id="resumeBtn">つづける</button></section>
+        <section class="card" id="ovEnd" hidden>
+          <p class="eyebrow">GAME OVER</p>
+          <h2>あふれた！</h2>
+          <div class="big" id="endScore">0</div>
+          <p class="lede" id="endText"></p>
+          <button class="go" id="againBtn">もう一回</button>
+        </section>
+      </div>
+    </div>
+    <aside class="side">
+      <div class="box"><p class="lbl">スコア</p><div class="big" id="score">0</div><div class="row"><span>ターン</span><b id="turn">0</b></div><div class="row"><span>最大連鎖</span><b id="maxc">0</b></div><div class="row"><span>ベスト</span><b id="best">0</b></div></div>
+      <div class="box bNext"><p class="lbl">NEXT</p><canvas id="nextCv" width="48" height="144"></canvas></div>
+      <div class="box"><p class="lbl">へこみまで</p><div class="sink" id="sinkBar"><i></i><i></i><i></i></div><p class="sinktext" id="sinkText">あと <b>3</b> ターン</p></div>
+    </aside>
+  </div>
+  <div class="status" id="status"><span>スタートを押してね</span></div>
+  <div class="pad" aria-label="タッチ操作"><button data-a="left" aria-label="左">◀</button><button data-a="right" aria-label="右">▶</button><button data-a="cycle" aria-label="並び替え">⟳</button><button data-a="soft" aria-label="ソフトドロップ">▼</button><button data-a="hard" class="hd" aria-label="ハードドロップ">⤓</button></div>
+</div>
+
+<script>
+(()=>{
+const COLS=7, ROWS=11, PIT=11, TR=12, CS=48, NCOL=5, SINK_EVERY=3; // row 11 is the -1 row, open only in the sunk column
+const GEM=['#ff5a6e','#3d8bff','#3fd47a','#ffcf3c','#b77bff'];
+const GNAME=['赤','青','緑','黄','紫'];
+const $=id=>document.getElementById(id);
+const canvas=$('well'), ctx=canvas.getContext('2d');
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait=ms=>new Promise(r=>setTimeout(r,reduceMotion?Math.min(ms,80):ms));
+let sunk=-1, nextSink=0, sinkLeft=3, raiseFx=null, grid, piece=null, next=null, state='title', busy=false, score=0, turn=0, maxChain=0, best=0, dropT=0, soft=false, das={dir:0,t:0}, pops=new Set(), sinkFx=null, chainFx=null, now=0, landing=new Map();
+try{ best=+localStorage.getItem('sink3-best')||0; }catch(e){}
+
+/* ---------- audio ---------- */
+let actx=null, muted=false;
+function initAudio(){ if(actx) return; try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+function tone(f,d,type,v,when){ if(!actx||muted) return; try{ const t=actx.currentTime+(when||0), o=actx.createOscillator(), g=actx.createGain(); o.type=type||'triangle'; o.frequency.setValueAtTime(f,t); g.gain.setValueAtTime(v||0.08,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+d+0.02);}catch(e){} }
+const sfx={ move:()=>tone(420,0.03,'square',0.02), cycle:()=>tone(880,0.04,'triangle',0.05), land:()=>tone(180,0.07,'sine',0.1), pop:c=>{ const f=[523,587,659,784,880,988,1175][Math.min(6,c-1)]; tone(f,0.12,'triangle',0.1); tone(f*1.5,0.12,'triangle',0.06,0.06); }, sink:()=>{ tone(200,0.25,'sawtooth',0.05); tone(120,0.3,'sine',0.1,0.05); }, over:()=>[440,392,330,262].forEach((f,i)=>tone(f,0.25,'triangle',0.08,i*0.14)) };
+
+/* ---------- pieces ---------- */
+const randPiece=()=>[0,1,2].map(()=>Math.random()*NCOL|0);
+function spawnPiece(){
+  piece={x:3,y:-3,g:next||randPiece()}; next=randPiece(); dropT=0;
+  if(grid[0][3]!==null){ gameOver(); return false; }
+  return true;
+}
+const cellsOf=pc=>pc.g.map((c,i)=>({x:pc.x,y:pc.y+i,c})); // g[0] is the top gem
+const floorOf=x=>x===sunk?PIT:ROWS-1;
+function pickNextSink(avoid){ let x=Math.random()*COLS|0; if(x===avoid) x=(x+1+(Math.random()*(COLS-1)|0))%COLS; return x; }
+function blocked(x,y){ if(x<0||x>=COLS||y>floorOf(x)) return true; if(y<0) return false; return grid[y][x]!==null; }
+function canMove(dx,dy){ return cellsOf(piece).every(c=>!blocked(c.x+dx,c.y+dy)); }
+
+/* ---------- rules ---------- */
+function gravity(){ const moved=[]; for(let x=0;x<COLS;x++){ let w=floorOf(x); for(let y=floorOf(x);y>=0;y--){ if(grid[y][x]===null) continue; if(w!==y){ grid[w][x]=grid[y][x]; grid[y][x]=null; moved.push([x,w,w-y]); } w--; } } return moved; }
+function findMatches(){
+  const hit=new Set();
+  for(let y=0;y<TR;y++) for(let x=0;x<COLS;x++){ const c=grid[y][x]; if(c===null) continue;
+    for(const [dx,dy] of [[1,0],[0,1],[1,1],[1,-1]]){ let n=1; while(true){ const nx=x+dx*n, ny=y+dy*n; if(nx<0||nx>=COLS||ny<0||ny>=TR||grid[ny][nx]!==c) break; n++; }
+      if(n>=3) for(let k=0;k<n;k++) hit.add((y+dy*k)*COLS+(x+dx*k)); } }
+  return [...hit];
+}
+async function resolve(startChain){
+  let chain=startChain||0;
+  while(true){
+    const m=findMatches(); if(!m.length) break;
+    chain++; pops=new Set(m); sfx.pop(chain); chainFx={n:chain,count:m.length,t:0};
+    await wait(320);
+    for(const k of m) grid[Math.floor(k/COLS)][k%COLS]=null;
+    pops=new Set(); const pts=m.length*10*chain*chain; score+=pts; maxChain=Math.max(maxChain,chain);
+    hud(); await wait(90);
+    const mv=gravity(); if(mv.length){ mv.forEach(([x,y,d])=>landing.set(y*COLS+x,{t0:now,d})); await wait(200); }
+    // every clear also counts down; at 0 the board sinks right in the middle of the chain
+    sinkLeft--; hud();
+    if(sinkLeft<=0){ sinkLeft=SINK_EVERY; if(!await doSink(chain)) return chain; }
+  }
+  return chain;
+}
+async function lockPiece(){
+  busy=true;
+  let overflow=false;
+  for(const c of cellsOf(piece)){ if(c.y<0) overflow=true; else grid[c.y][c.x]=c.c; }
+  piece=null; sfx.land(); turn++; hud();
+  if(overflow){ gameOver(); return; }
+  { const chain=await resolve(0); if(state!=='play'){ busy=false; return; } if(chain>=2) say('<b>'+chain+'連鎖！</b>'); else if(chain===1) say('そろった！'); }
+  await drawNext();
+}
+async function doSink(chain){
+  const x=nextSink;
+  // the previously sunk column comes back up first
+  if(sunk>=0){ const o=sunk;
+    if(grid[0][o]!==null){ say((o+1)+'列目が元に戻って、上からあふれた！'); sunk=-1; await wait(400); gameOver(); return false; }
+    for(let y=0;y<PIT;y++) grid[y][o]=grid[y+1][o]; grid[PIT][o]=null; sunk=-1;
+    for(let y=0;y<=PIT;y++) if(grid[y][o]!==null) landing.set(y*COLS+o,{t0:now,d:-1});
+    raiseFx={x:o,t:0}; } else raiseFx=null;
+  // then the new column sinks one step into the -1 row
+  sinkFx={x,t:0}; sfx.sink(); sunk=x;
+  for(let y=PIT;y>0;y--) grid[y][x]=grid[y-1][x]; grid[0][x]=null;
+  for(let y=0;y<=PIT;y++) if(grid[y][x]!==null) landing.set(y*COLS+x,{t0:now,d:1});
+  nextSink=pickNextSink(x);
+  say((chain?'<b>連鎖中に</b>':'')+(x+1)+'列目が<b>－1段へこんだ</b>'+(raiseFx?'。'+(raiseFx.x+1)+'列目は元に戻った':''));
+  hud(); await wait(chain?420:320);
+  return true;
+}
+async function drawNext(){
+  if(state!=='play'){ busy=false; return; }
+  // drawing the next piece counts down one turn
+  sinkLeft--; hud();
+  if(sinkLeft<=0){
+    sinkLeft=SINK_EVERY; const x=nextSink;
+    if(!await doSink(0)){ busy=false; return; }
+    const chain=await resolve(0);
+    if(chain&&state==='play') say((x+1)+'列目がへこんで<b>'+(chain>1?chain+'連鎖！':'そろった！')+'</b>');
+  }
+  if(state!=='play'){ busy=false; return; }
+  busy=false; spawnPiece(); hud();
+}
+function gameOver(){
+  state='over'; busy=false; sfx.over();
+  if(score>best){ best=score; try{ localStorage.setItem('sink3-best',String(best)); }catch(e){} }
+  $('endScore').textContent=score.toLocaleString(); $('endText').textContent=turn+'ターン、最大 '+maxChain+'連鎖。ベスト '+best.toLocaleString()+'。';
+  showOverlay('ovEnd'); hud();
+}
+
+/* ---------- loop ---------- */
+function update(dt){
+  if(busy||!piece) return;
+  if(das.dir){ das.t-=dt; while(das.t<=0){ if(canMove(das.dir,0)) piece.x+=das.dir; das.t+=0.06; } }
+  const g=Math.max(0.12,0.75-turn*0.006);
+  dropT+=dt*(soft?12:1);
+  while(dropT>=g){ dropT-=g; if(canMove(0,1)) piece.y++; else { dropT=0; lockPiece(); return; } }
+}
+function draw(){
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle='#08161a'; ctx.fillRect(0,0,336,576);
+  for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){ ctx.fillStyle=(x+y)%2?'#0e2329':'#102830'; ctx.fillRect(x*CS,y*CS,CS,CS); }
+  // the -1 row: solid floor everywhere except under the sunk column
+  for(let x=0;x<COLS;x++){ if(x===sunk){ ctx.fillStyle='#2a1420'; ctx.fillRect(x*CS,PIT*CS,CS,CS); ctx.strokeStyle='rgba(255,107,122,.8)'; ctx.lineWidth=2; ctx.strokeRect(x*CS+1,PIT*CS+1,CS-2,CS-2); } else { ctx.fillStyle='#1f3a42'; ctx.fillRect(x*CS,PIT*CS,CS,CS); ctx.fillStyle='rgba(0,0,0,.25)'; for(let k=0;k<6;k++) ctx.fillRect(x*CS+k*8,PIT*CS+((k%2)*6),6,CS); } }
+  ctx.fillStyle='rgba(255,255,255,.35)'; ctx.fillRect(0,PIT*CS-1,336,2);
+  if(state==='play'||state==='pause'){ const left=sinkLeft, urgent=left===1, a=urgent?0.55+0.35*Math.sin(now*8):0.45; const nx=nextSink*CS;
+    ctx.fillStyle='rgba(255,107,122,'+(urgent?0.14:0.07)+')'; ctx.fillRect(nx,0,CS,PIT*CS);
+    ctx.strokeStyle='rgba(255,107,122,'+a+')'; ctx.lineWidth=2; ctx.setLineDash([5,5]); ctx.strokeRect(nx+2,PIT*CS+2,CS-4,CS-4); ctx.setLineDash([]);
+    ctx.fillStyle='rgba(255,107,122,'+(a+0.2)+')'; ctx.font='800 13px "M PLUS Rounded 1c",sans-serif'; ctx.textAlign='center'; ctx.fillText('次▼',nx+CS/2,PIT*CS+30); ctx.fillText(left,nx+CS/2,PIT*CS+44); }
+  ctx.fillStyle='rgba(156,195,204,.8)'; ctx.font='800 11px "M PLUS Rounded 1c",sans-serif'; ctx.textAlign='left'; if(sunk<0&&state!=='play'&&state!=='pause') ctx.fillText('－1段（へこんだ列だけ）',6,PIT*CS+28);
+  if(raiseFx){ raiseFx.t+=1/60; const a=Math.max(0,1-raiseFx.t/1.2); ctx.fillStyle='rgba(94,214,255,'+(0.3*a)+')'; ctx.fillRect(raiseFx.x*CS,0,CS,576); ctx.fillStyle='rgba(94,214,255,'+a+')'; ctx.font='800 22px "M PLUS Rounded 1c",sans-serif'; ctx.textAlign='center'; ctx.fillText('▲',raiseFx.x*CS+CS/2,PIT*CS-8-raiseFx.t*10); if(a<=0) raiseFx=null; }
+  // sink highlight
+  if(sinkFx){ sinkFx.t+=1/60; const a=Math.max(0,1-sinkFx.t/1.2); ctx.fillStyle='rgba(255,107,122,'+(0.35*a)+')'; ctx.fillRect(sinkFx.x*CS,0,CS,576); ctx.fillStyle='rgba(255,107,122,'+a+')'; ctx.font='800 22px "M PLUS Rounded 1c",sans-serif'; ctx.textAlign='center'; ctx.fillText('▼',sinkFx.x*CS+CS/2,PIT*CS-8+sinkFx.t*10); if(a<=0) sinkFx=null; }
+  for(let y=0;y<TR;y++) for(let x=0;x<COLS;x++){ const c=grid[y][x]; if(c===null) continue;
+    let oy=0; const L=landing.get(y*COLS+x); if(L){ const k=(now-L.t0)/0.18; if(k<1) oy=-(1-k)*L.d*CS; else landing.delete(y*COLS+x); }
+    gem(x*CS,y*CS+oy,c,pops.has(y*COLS+x)); }
+  if(piece&&!busy){ // ghost
+    let gy=0; while(cellsOf(piece).every(c=>!blocked(c.x,c.y+gy+1))) gy++;
+    for(const c of cellsOf(piece)) if(c.y+gy>=0){ ctx.strokeStyle=GEM[c.c]; ctx.globalAlpha=0.45; ctx.lineWidth=2; ctx.strokeRect(c.x*CS+6,(c.y+gy)*CS+6,CS-12,CS-12); ctx.globalAlpha=1; }
+    for(const c of cellsOf(piece)) if(c.y>=0) gem(c.x*CS,c.y*CS,c.c,false); }
+  if(chainFx){ chainFx.t+=1/60; const a=Math.min(1,chainFx.t*5,(1.1-chainFx.t)*3); if(a<=0) chainFx=null; else { ctx.globalAlpha=a; ctx.font='700 36px "Fredoka",sans-serif'; ctx.textAlign='center'; ctx.lineWidth=6; ctx.strokeStyle='rgba(8,22,26,.9)'; const t=chainFx.n>1?chainFx.n+' CHAIN!':chainFx.count+' GEMS'; ctx.strokeText(t,168,250-chainFx.t*30); ctx.fillStyle='#ffd75e'; ctx.fillText(t,168,250-chainFx.t*30); ctx.globalAlpha=1; } }
+}
+function gem(x,y,c,popping){
+  const k=popping?0.75+0.25*Math.sin(now*40):1; const s=CS*k, ox=x+(CS-s)/2, oy=y+(CS-s)/2;
+  const m=s*0.12;
+  ctx.fillStyle=GEM[c]; ctx.beginPath();
+  // a different cut per colour, so colour is not the only cue
+  const cx=ox+s/2, cy=oy+s/2, r=s/2-m;
+  if(c===0){ ctx.arc(cx,cy,r,0,Math.PI*2); }
+  else if(c===1){ ctx.moveTo(cx,cy-r); ctx.lineTo(cx+r,cy); ctx.lineTo(cx,cy+r); ctx.lineTo(cx-r,cy); ctx.closePath(); }
+  else if(c===2){ for(let i=0;i<6;i++){ const a=Math.PI/6+i*Math.PI/3; i?ctx.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r):ctx.moveTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r); } ctx.closePath(); }
+  else if(c===3){ ctx.rect(cx-r*0.9,cy-r*0.9,r*1.8,r*1.8); }
+  else { ctx.moveTo(cx,cy-r); ctx.lineTo(cx+r,cy+r*0.8); ctx.lineTo(cx-r,cy+r*0.8); ctx.closePath(); }
+  ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(cx-r*0.3,cy-r*0.3,r*0.28,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,.3)'; ctx.lineWidth=2; ctx.stroke();
+  if(popping){ ctx.strokeStyle='#fff'; ctx.lineWidth=3; ctx.strokeRect(x+3,y+3,CS-6,CS-6); }
+}
+
+/* ---------- HUD ---------- */
+function hud(){
+  $('score').textContent=score.toLocaleString(); $('turn').textContent=turn; $('maxc').textContent=maxChain; $('best').textContent=Math.max(best,score).toLocaleString();
+  const left=sinkLeft;
+  [...$('sinkBar').children].forEach((e,i)=>e.classList.toggle('on',i<(SINK_EVERY-left)));
+  $('sinkText').innerHTML='あと <b>'+left+'</b>（ターンか消すたびに－1）で <b>'+(nextSink+1)+'列目</b>がへこむ'+(sunk>=0?'<br>いまは '+(sunk+1)+'列目が－1段':'');
+  if(left===1) $('sinkText').innerHTML='<b>次に消すか、このターンのあと</b> <b>'+(nextSink+1)+'列目</b>がへこむ'+(sunk>=0?'<br>いまは '+(sunk+1)+'列目が－1段（次で元に戻る）':'');
+  drawNextPreview();
+}
+function drawNextPreview(){ const nc=$('nextCv').getContext('2d'); nc.clearRect(0,0,48,144); if(!next) return; next.forEach((c,i)=>gemOn(nc,0,i*48,c)); }
+function gemOn(g,x,y,c){ const s=48, m=s*0.12, cx=x+s/2, cy=y+s/2, r=s/2-m; g.fillStyle=GEM[c]; g.beginPath();
+  if(c===0){ g.arc(cx,cy,r,0,Math.PI*2); } else if(c===1){ g.moveTo(cx,cy-r); g.lineTo(cx+r,cy); g.lineTo(cx,cy+r); g.lineTo(cx-r,cy); g.closePath(); }
+  else if(c===2){ for(let i=0;i<6;i++){ const a=Math.PI/6+i*Math.PI/3; i?g.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r):g.moveTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r); } g.closePath(); }
+  else if(c===3){ g.rect(cx-r*0.9,cy-r*0.9,r*1.8,r*1.8); } else { g.moveTo(cx,cy-r); g.lineTo(cx+r,cy+r*0.8); g.lineTo(cx-r,cy+r*0.8); g.closePath(); }
+  g.fill(); g.fillStyle='rgba(255,255,255,.35)'; g.beginPath(); g.arc(cx-r*0.3,cy-r*0.3,r*0.28,0,Math.PI*2); g.fill(); }
+function say(h){ $('status').innerHTML='<span>'+h+'</span>'; }
+
+/* ---------- input ---------- */
+function act(a){ if(state!=='play'||busy||!piece) return;
+  if(a==='left'&&canMove(-1,0)){ piece.x--; sfx.move(); }
+  if(a==='right'&&canMove(1,0)){ piece.x++; sfx.move(); }
+  if(a==='cycle'){ piece.g.unshift(piece.g.pop()); sfx.cycle(); }
+  if(a==='hard'){ while(canMove(0,1)) piece.y++; lockPiece(); } }
+addEventListener('keydown',e=>{ initAudio(); const k=e.key;
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(k)) e.preventDefault();
+  if(k==='p'||k==='P'||k==='Escape'){ state==='pause'?resume():pause(); return; }
+  if(state!=='play') return;
+  if(k==='ArrowLeft'&&!e.repeat){ act('left'); das={dir:-1,t:0.17}; }
+  if(k==='ArrowRight'&&!e.repeat){ act('right'); das={dir:1,t:0.17}; }
+  if((k==='ArrowUp'||k==='x'||k==='X'||k==='z'||k==='Z')&&!e.repeat) act('cycle');
+  if(k==='ArrowDown') soft=true;
+  if(k===' '&&!e.repeat) act('hard'); });
+addEventListener('keyup',e=>{ if(e.key==='ArrowLeft'&&das.dir===-1) das.dir=0; if(e.key==='ArrowRight'&&das.dir===1) das.dir=0; if(e.key==='ArrowDown') soft=false; });
+addEventListener('blur',()=>{ das.dir=0; soft=false; });
+document.querySelectorAll('.pad button').forEach(b=>{ const a=b.dataset.a;
+  b.addEventListener('pointerdown',e=>{ e.preventDefault(); initAudio(); b.classList.add('on'); if(a==='soft') soft=true; else { act(a); if(a==='left'||a==='right') das={dir:a==='left'?-1:1,t:0.2}; } try{b.setPointerCapture(e.pointerId);}catch(_){} });
+  const up=()=>{ b.classList.remove('on'); if(a==='soft') soft=false; if((a==='left'&&das.dir===-1)||(a==='right'&&das.dir===1)) das.dir=0; };
+  b.addEventListener('pointerup',up); b.addEventListener('pointercancel',up); b.addEventListener('lostpointercapture',up); b.addEventListener('contextmenu',e=>e.preventDefault()); });
+// swipe on the well: left/right moves, tap cycles, swipe down drops
+let sw=null;
+canvas.addEventListener('pointerdown',e=>{ initAudio(); sw={x:e.clientX,y:e.clientY,moved:false}; try{canvas.setPointerCapture(e.pointerId);}catch(_){} });
+canvas.addEventListener('pointermove',e=>{ if(!sw) return; const r=canvas.getBoundingClientRect(), step=r.width/COLS; const dx=e.clientX-sw.x; if(Math.abs(dx)>=step*0.8){ act(dx>0?'right':'left'); sw.x=e.clientX; sw.moved=true; } if(e.clientY-sw.y>step*2&&!sw.moved){ act('hard'); sw=null; } });
+canvas.addEventListener('pointerup',()=>{ if(sw&&!sw.moved) act('cycle'); sw=null; });
+
+/* ---------- flow ---------- */
+function showOverlay(id){ ['ovTitle','ovPause','ovEnd'].forEach(k=>$(k).hidden=k!==id); $('overlay').hidden=!id; }
+function start(){ grid=Array.from({length:TR},()=>new Array(COLS).fill(null)); sunk=-1; nextSink=pickNextSink(-1); raiseFx=null; sinkLeft=SINK_EVERY; score=0; turn=0; maxChain=0; busy=false; next=null; pops=new Set(); landing=new Map(); sinkFx=null; state='play'; showOverlay(null); spawnPiece(); hud(); say('3つ並べて消そう。カウント3（ターンか消すたびに－1）でどこかの列がへこむ'); if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }
+function pause(){ if(state==='play'){ state='pause'; showOverlay('ovPause'); } }
+function resume(){ if(state==='pause'){ state='play'; showOverlay(null); } }
+$('startBtn').addEventListener('click',()=>{ initAudio(); start(); });
+$('againBtn').addEventListener('click',()=>{ initAudio(); start(); });
+$('resumeBtn').addEventListener('click',resume);
+$('pauseBtn').addEventListener('click',()=>{ state==='pause'?resume():pause(); });
+$('muteBtn').addEventListener('click',()=>{ muted=!muted; $('muteBtn').textContent=muted?'音：オフ':'音：オン'; });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) pause(); });
+
+/* boot: a sample stack behind the rules */
+grid=Array.from({length:TR},()=>new Array(COLS).fill(null));
+[[10,0,0],[10,1,1],[10,2,2],[10,3,1],[10,4,3],[10,5,4],[9,0,2],[9,1,3],[9,3,0],[9,4,4],[8,0,1],[10,6,2],[9,6,0]].forEach(([y,x,c])=>grid[y][x]=c);
+next=randPiece(); hud();
+let last=performance.now();
+function frame(ts){ const dt=Math.min(0.05,Math.max(0,(ts-last)/1000)); last=ts; now+=dt; if(state==='play') update(dt); draw(); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

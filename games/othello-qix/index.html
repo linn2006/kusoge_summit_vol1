@@ -1,0 +1,356 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>オセロクイックス</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#070a10;--panel:#111826;--line:#243149;--ink:#e8eefc;--mute:#8b9ab5;--bk:#5fa8ff;--wh:#ffd98a;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:radial-gradient(900px 500px at 50% -10%,#16203a,transparent),var(--bg);color:var(--ink);font-family:system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;-webkit-user-select:none;user-select:none}
+.app{max-width:940px;margin:0 auto;padding:10px max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:8px}
+header{display:flex;align-items:center;gap:10px}
+h1{margin:0;font-size:19px;letter-spacing:.14em;background:linear-gradient(90deg,var(--bk),var(--wh));-webkit-background-clip:text;background-clip:text;color:transparent}
+header .sp{flex:1}
+button{font:inherit;font-size:12px;font-weight:700;color:var(--ink);background:#1b2435;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;touch-action:manipulation}
+button:hover{border-color:#44679c}
+.hud{display:flex;align-items:center;gap:10px;font-size:12px;font-variant-numeric:tabular-nums}
+.bar{flex:1;height:14px;border-radius:7px;overflow:hidden;background:#1b2435;border:1px solid var(--line);display:flex}
+.bar i{display:block;height:100%;transition:width .25s}
+.bar .b{background:linear-gradient(180deg,#6fb6ff,#2d6fc0)}
+.bar .w{background:linear-gradient(180deg,#ffe6ae,#d9a84a)}
+.bar .e{background:#0d1420;flex:1}
+.cnt{min-width:42px;font-weight:800}
+.cnt.b{color:var(--bk)} .cnt.w{color:var(--wh);text-align:right}
+.stage{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#090d15;box-shadow:0 10px 40px #000a}
+canvas{display:block;width:100%;aspect-ratio:60/36;touch-action:none}
+.flash{position:absolute;left:0;right:0;top:38%;text-align:center;font-size:30px;font-weight:900;letter-spacing:.06em;pointer-events:none;text-shadow:0 2px 18px #000}
+.pad{display:none;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,52px);gap:6px;justify-content:center;margin-top:4px}
+@media (pointer:coarse){.pad{display:grid}}
+.pad button{font-size:20px;padding:0}
+.pad .u{grid-area:1/2} .pad .l{grid-area:2/1} .pad .d{grid-area:2/2} .pad .r{grid-area:2/3}
+.ov{position:fixed;inset:0;background:rgba(5,8,14,.9);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.card{max-width:520px;width:100%;max-height:92vh;overflow:auto;background:linear-gradient(180deg,#16203a,#0d1420);border:1px solid #2d3f63;border-radius:14px;padding:20px 22px}
+.card h2{margin:0 0 10px;font-size:23px;letter-spacing:.08em;text-align:center}
+.card p{line-height:1.85;font-size:13.5px;color:#cfdaf0;margin:7px 0}
+.card b.k{color:var(--bk)} .card b.s{color:var(--wh)}
+.card .btns{display:flex;gap:10px;justify-content:center;margin-top:16px}
+.card .btns button{font-size:15px;padding:10px 20px;background:linear-gradient(180deg,#2f6fc0,#1d4480);border-color:#5fa8ff}
+.res{display:flex;justify-content:center;gap:24px;font-size:34px;font-weight:900;margin:8px 0}
+.note{font-size:11.5px;color:var(--mute);line-height:1.7}
+</style>
+<div class="app">
+  <header><h1>オセロクイックス</h1><span class="sp"></span><button id="helpBtn">ルール</button><button id="muteBtn">音：オン</button></header>
+  <div class="hud"><span class="cnt b" id="cb">4</span>
+    <div class="bar"><i class="b" id="barB"></i><i class="e"></i><i class="w" id="barW"></i></div>
+    <span class="cnt w" id="cw">4</span>
+    <span id="life">♥♥♥</span><span id="time">2:00</span></div>
+  <div class="stage"><canvas id="cv"></canvas><div class="flash" id="fl"></div></div>
+  <div class="pad"><button class="u" data-d="u">▲</button><button class="l" data-d="l">◀</button><button class="d" data-d="d">▼</button><button class="r" data-d="r">▶</button></div>
+</div>
+<div class="ov" id="ov"><div class="card" id="card"></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const W=60,H=36,CELL=14,N=W*H,PW=W*CELL,PH=H*CELL;
+const EMPTY=0,BK=1,WH=2,WALL=3,TB=4,TW=5;
+const solid=v=>v===BK||v===WH||v===WALL;
+let G=new Uint8Array(N);
+const hazMask=new Uint8Array(N);
+
+/* ---------- audio ---------- */
+let AC=null,muted=false;
+function tone(f,d=.08,type='square',v=.04,delay=0){ if(muted)return; try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02);}catch(e){} }
+const sfx={
+ tick:()=>tone(520,.02,'square',.015),
+ claim:n=>{for(let i=0;i<4;i++)tone(330*Math.pow(1.26,i),.1,'triangle',.05,i*.045);},
+ flip:n=>{const k=Math.min(10,2+Math.floor(n/8));for(let i=0;i<k;i++)tone(440*Math.pow(1.12,i),.09,'sine',.05,i*.05);},
+ cut:()=>tone(900,.06,'sawtooth',.04),
+ die:()=>{[300,220,150].forEach((f,i)=>tone(f,.22,'sawtooth',.05,i*.1));},
+ end:()=>{[523,659,784,1046].forEach((f,i)=>tone(f,.4,'triangle',.05,i*.14));}
+};
+
+/* ---------- state ---------- */
+let P,C,haz=[],flash=[],state='title',tLeft,boardDirty=true,elapsed=0,msg=0,msgTxt='';
+function idx(x,y){return y*W+x;}
+function inB(x,y){return x>=0&&x<W&&y>=0&&y<H;}
+
+function init(){
+  G.fill(EMPTY);
+  for(let x=0;x<W;x++){G[idx(x,0)]=WALL;G[idx(x,H-1)]=WALL;}
+  for(let y=0;y<H;y++){G[idx(0,y)]=WALL;G[idx(W-1,y)]=WALL;}
+  for(let y=H-7;y<=H-2;y++)for(let x=1;x<=6;x++)G[idx(x,y)]=BK;
+  for(let y=2;y<=7;y++)for(let x=W-7;x<=W-2;x++)G[idx(x,y)]=WH;
+  const cx=30,cy=18; G[idx(cx-1,cy-1)]=WH; G[idx(cx,cy)]=WH; G[idx(cx,cy-1)]=BK; G[idx(cx-1,cy)]=BK;
+  P={x:3,y:H-2,trail:[],sx:3,sy:H-2,lives:5,inv:0,acc:0,dx:0,dy:0,claimed:0};
+  C={x:W-4,y:2,trail:[],sx:W-4,sy:2,plan:null,pi:0,acc:0,cool:.8};
+  haz=[]; addHaz(); addHaz();
+  flash=[]; tLeft=120; elapsed=0; boardDirty=true; state='play'; msg=0;
+  updHud();
+}
+function emptyCells(){let n=0;for(let i=0;i<N;i++)if(G[i]===EMPTY||G[i]===TB||G[i]===TW)n++;return n;}
+function addHaz(){
+  for(let k=0;k<400;k++){ const x=6+Math.random()*(W-12),y=4+Math.random()*(H-8);
+    if(G[idx(x|0,y|0)]!==EMPTY) continue;
+    const sp=()=>{const a=Math.random()*6.283,s=60+Math.random()*30;return[Math.cos(a)*s,Math.sin(a)*s];};
+    const a=sp(),b=sp();
+    haz.push({ax:x*CELL,ay:y*CELL,avx:a[0],avy:a[1],bx:x*CELL+10,by:y*CELL+10,bvx:b[0],bvy:b[1],hist:[]});
+    return; }
+}
+
+/* ---------- claiming ---------- */
+const D8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+function fillAndFlip(g,color,trail){
+  const opp=color===BK?WH:BK, oppT=color===BK?TW:TB;
+  for(const i of trail) g[i]=color;
+  const placed=trail.slice();
+  const seen=new Uint8Array(N); let killedOpp=false;
+  for(let s=0;s<N;s++){
+    if(seen[s])continue; const v0=g[s]; if(v0!==EMPTY&&v0!==oppT) continue;
+    const st=[s]; seen[s]=1; const cells=[]; let hz=false,ot=false;
+    while(st.length){ const c=st.pop(); cells.push(c); if(hazMask[c])hz=true; if(g[c]===oppT)ot=true;
+      const x=c%W,y=(c/W)|0;
+      if(x>0){const n=c-1;if(!seen[n]&&(g[n]===EMPTY||g[n]===oppT)){seen[n]=1;st.push(n);}}
+      if(x<W-1){const n=c+1;if(!seen[n]&&(g[n]===EMPTY||g[n]===oppT)){seen[n]=1;st.push(n);}}
+      if(y>0){const n=c-W;if(!seen[n]&&(g[n]===EMPTY||g[n]===oppT)){seen[n]=1;st.push(n);}}
+      if(y<H-1){const n=c+W;if(!seen[n]&&(g[n]===EMPTY||g[n]===oppT)){seen[n]=1;st.push(n);}}
+    }
+    if(!hz){ for(const c of cells){g[c]=color;placed.push(c);} if(ot)killedOpp=true; }
+  }
+  const fl=new Set();
+  for(const i of placed){
+    const x=i%W,y=(i/W)|0; let near=false;
+    for(const[dx,dy]of D8){const nx=x+dx,ny=y+dy;if(inB(nx,ny)&&g[ny*W+nx]===opp){near=true;break;}}
+    if(!near)continue;
+    for(const[dx,dy]of D8){ let cx=x+dx,cy=y+dy; const run=[];
+      while(inB(cx,cy)){ const v=g[cy*W+cx];
+        if(v===opp){run.push(cy*W+cx);cx+=dx;cy+=dy;}
+        else{ if(v===color&&run.length)for(const r of run)fl.add(r); break; } }
+    }
+  }
+  for(const i of fl) g[i]=color;
+  return {placed,flips:fl.size,killedOpp};
+}
+function doClaim(color,trail){
+  updHazMask();
+  const r=fillAndFlip(G,color,trail);
+  if(r.killedOpp){ if(color===BK){C.trail=[];C.plan=null;C.cool=.6;} else resetPlayer(false); }
+  const now=performance.now();
+  for(const i of r.placed) flash.push({i,t:now,k:0});
+  boardDirty=true;
+  if(color===BK){ P.claimed+=r.placed.length;
+    sfx.claim(); if(r.flips){ sfx.flip(r.flips); say(r.flips+' 枚 返した！'); } }
+  else if(r.flips>14) say('白に '+r.flips+' 枚 返された…','w');
+  updHud();
+  return r;
+}
+function say(t,c){ msgTxt=t; msg=1.1; $('fl').style.color=c==='w'?'#ffd98a':'#9fe8ff'; }
+function updHazMask(){ hazMask.fill(0);
+  for(const h of haz){ for(let k=0;k<=12;k++){ const x=(h.ax+(h.bx-h.ax)*k/12)/CELL|0,y=(h.ay+(h.by-h.ay)*k/12)/CELL|0; if(inB(x,y))hazMask[idx(x,y)]=1; } } }
+
+/* ---------- player ---------- */
+function stepPlayer(dx,dy){
+  const nx=P.x+dx,ny=P.y+dy; if(!inB(nx,ny))return;
+  const i=idx(nx,ny); let v=G[i];
+  if(v===TB)return;
+  if(v===TW){ for(const t of C.trail)G[t]=EMPTY; C.trail=[]; C.plan=null; C.cool=.7; sfx.cut(); say('白の線を切った！'); v=EMPTY; boardDirty=true; }
+  if(v===EMPTY){ if(!P.trail.length){P.sx=P.x;P.sy=P.y;} P.x=nx;P.y=ny;G[i]=TB;P.trail.push(i);sfx.tick(); }
+  else { P.x=nx;P.y=ny; if(P.trail.length){const t=P.trail;P.trail=[];doClaim(BK,t);} }
+}
+function resetPlayer(loseLife=true){
+  for(const i of P.trail)G[i]=EMPTY; P.trail=[]; boardDirty=true;
+  P.x=P.sx;P.y=P.sy;
+  if(loseLife){ P.lives--; P.inv=2; for(const h of haz){ if(Math.hypot(h.ax-P.x*CELL,h.ay-P.y*CELL)<9*CELL){rescueFar(h);} } sfx.die(); say('やられた！','w'); if(P.lives<=0)finish(); }
+  updHud();
+}
+
+/* ---------- cpu ---------- */
+function buildPath(x,y,d,t,a,b){
+  const cells=[]; let cx=x,cy=y;
+  const legs=[[d,a],[t,b],[[-d[0],-d[1]],a+7]];
+  for(let L=0;L<3;L++){ const[dir,len]=legs[L];
+    for(let k=0;k<len;k++){ cx+=dir[0];cy+=dir[1]; if(!inB(cx,cy))return null;
+      const v=G[idx(cx,cy)];
+      if(v===TB||v===TW)return null;
+      if(solid(v)) return cells.length>=3?{cells,ex:cx,ey:cy}:null;
+      cells.push(idx(cx,cy)); if(cells.length>70)return null; } }
+  return null;
+}
+function planCpu(){
+  const fr=[];
+  for(let i=0;i<N;i++){ const v=G[i]; if(v!==BK&&v!==WH&&v!==WALL)continue; const x=i%W,y=(i/W)|0;
+    if((x>0&&G[i-1]===EMPTY)||(x<W-1&&G[i+1]===EMPTY)||(y>0&&G[i-W]===EMPTY)||(y<H-1&&G[i+W]===EMPTY))fr.push(i); }
+  if(!fr.length)return null;
+  updHazMask();
+  const DIR=[[1,0],[-1,0],[0,1],[0,-1]];
+  let best=null,bs=0;
+  for(let k=0;k<14;k++){
+    const i=fr[Math.random()*fr.length|0],x=i%W,y=(i/W)|0;
+    const outs=DIR.filter(d=>inB(x+d[0],y+d[1])&&G[idx(x+d[0],y+d[1])]===EMPTY);
+    if(!outs.length)continue;
+    const d=outs[Math.random()*outs.length|0], t=[-d[1],d[0]];
+    const tt=Math.random()<.5?t:[d[1],-d[0]];
+    const p=buildPath(x,y,d,tt,3+(Math.random()*9|0),4+(Math.random()*16|0));
+    if(!p)continue;
+    const r=fillAndFlip(G.slice(),WH,p.cells);
+    const sc=r.placed.length+r.flips*4-p.cells.length*.3;
+    if(sc>bs){bs=sc;best={...p,sx:x,sy:y};}
+  }
+  return best;
+}
+function stepCpu(){
+  if(!C.plan){ if(C.cool>0)return; C.plan=planCpu(); C.pi=0; if(!C.plan){C.cool=.6;return;} C.x=C.plan.sx;C.y=C.plan.sy;C.sx=C.x;C.sy=C.y; return; }
+  const p=C.plan;
+  if(C.pi>=p.cells.length){ C.x=p.ex;C.y=p.ey; const t=C.trail;C.trail=[];C.plan=null;C.cool=.5+Math.random()*.7; if(t.length)doClaim(WH,t); return; }
+  const i=p.cells[C.pi]; const v=G[i];
+  if(v!==EMPTY){ if(solid(v)){const t=C.trail;C.trail=[];C.plan=null;C.cool=.6;if(t.length)doClaim(WH,t);} else {for(const c of C.trail)G[c]=EMPTY;C.trail=[];C.plan=null;C.cool=.8;boardDirty=true;} return; }
+  C.x=i%W;C.y=(i/W)|0; G[i]=TW; C.trail.push(i); C.pi++;
+}
+
+/* ---------- hazards ---------- */
+function moveHaz(dt){
+  const sp=1+elapsed/200;
+  for(const h of haz){
+    for(const k of ['a','b']){
+      let x=h[k+'x'],y=h[k+'y'],vx=h[k+'vx']*sp,vy=h[k+'vy']*sp;
+      let nx=x+vx*dt,ny=y+vy*dt;
+      if(blocked(nx,y)){h[k+'vx']*=-1;nx=x;}
+      if(blocked(nx,ny)){h[k+'vy']*=-1;ny=y;}
+      h[k+'x']=nx;h[k+'y']=ny;
+      if(blocked(h[k+'x'],h[k+'y'])) rescue(h,k);
+    }
+    h.hist.unshift([h.ax,h.ay,h.bx,h.by]); if(h.hist.length>9)h.hist.pop();
+    for(let s=0;s<=14;s++){ const x=(h.ax+(h.bx-h.ax)*s/14)/CELL|0,y=(h.ay+(h.by-h.ay)*s/14)/CELL|0;
+      if(!inB(x,y))continue; const v=G[idx(x,y)];
+      if(v===TB&&P.inv<=0){ resetPlayer(); return; }
+      if(v===TW){ for(const c of C.trail)G[c]=EMPTY; C.trail=[];C.plan=null;C.cool=.9;boardDirty=true; }
+      if(P.trail.length&&x===P.x&&y===P.y&&P.inv<=0){ resetPlayer(); return; } }
+  }
+}
+function blocked(px,py){ const x=px/CELL|0,y=py/CELL|0; if(!inB(x,y))return true; return solid(G[idx(x,y)]); }
+function rescueFar(h){ for(let k=0;k<300;k++){ const x=1+(Math.random()*(W-2)|0),y=1+(Math.random()*(H-2)|0);
+  if(G[idx(x,y)]===EMPTY&&Math.hypot(x-P.x,y-P.y)>12){h.ax=h.bx=x*CELL+7;h.ay=h.by=y*CELL+7;h.hist.length=0;return;} } }
+function rescue(h,k){ const x0=h[k+'x']/CELL|0,y0=h[k+'y']/CELL|0;
+  for(let r=1;r<14;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){ const x=x0+dx,y=y0+dy;
+    if(inB(x,y)&&G[idx(x,y)]===EMPTY){h[k+'x']=x*CELL+7;h[k+'y']=y*CELL+7;return;} } }
+
+/* ---------- render ---------- */
+const cv=$('cv'),ctx=cv.getContext('2d');
+const SC=Math.min(2,window.devicePixelRatio||1);
+cv.width=PW*SC;cv.height=PH*SC;ctx.setTransform(SC,0,0,SC,0,0);
+const bc=document.createElement('canvas');bc.width=PW*SC;bc.height=PH*SC;
+const bx=bc.getContext('2d');bx.setTransform(SC,0,0,SC,0,0);
+function stone(c,px,py,color){
+  c.fillStyle=color===BK?'#1a2742':'#d9cfb4'; c.fillRect(px,py,CELL,CELL);
+  const g=c.createRadialGradient(px+5,py+4,1,px+7,py+7,7);
+  if(color===BK){g.addColorStop(0,'#49628f');g.addColorStop(1,'#0c1220');}else{g.addColorStop(0,'#fffdf4');g.addColorStop(1,'#bda974');}
+  c.fillStyle=g; c.beginPath(); c.arc(px+7,py+7,5.2,0,7); c.fill();
+}
+function drawBoard(){
+  bx.fillStyle='#0a0f1a'; bx.fillRect(0,0,PW,PH);
+  bx.strokeStyle='rgba(60,90,140,.1)'; bx.lineWidth=1;
+  for(let x=0;x<=W;x+=2){bx.beginPath();bx.moveTo(x*CELL+.5,0);bx.lineTo(x*CELL+.5,PH);bx.stroke();}
+  for(let y=0;y<=H;y+=2){bx.beginPath();bx.moveTo(0,y*CELL+.5);bx.lineTo(PW,y*CELL+.5);bx.stroke();}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){ const v=G[idx(x,y)],px=x*CELL,py=y*CELL;
+    if(v===WALL){ bx.fillStyle='#35456a'; bx.fillRect(px,py,CELL,CELL); bx.fillStyle='rgba(180,210,255,.16)'; bx.fillRect(px+1,py+1,CELL-2,CELL-2); bx.fillStyle='rgba(255,255,255,.1)'; bx.fillRect(px,py,CELL,2); }
+    else if(v===BK||v===WH) stone(bx,px,py,v); }
+  boardDirty=false;
+}
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000); last=now;
+  requestAnimationFrame(frame);
+  if(state==='play'){ update(dt); }
+  render(now);
+}
+function update(dt){
+  elapsed+=dt; tLeft-=dt; if(tLeft<=0){tLeft=0;finish();return;}
+  if(P.inv>0)P.inv-=dt;
+  if(msg>0)msg-=dt;
+  P.acc+=dt; const iv=P.trail.length?.05:.04;
+  while(P.acc>=iv){ P.acc-=iv; if(P.dx||P.dy)stepPlayer(P.dx,P.dy); }
+  C.acc+=dt; if(C.cool>0)C.cool-=dt;
+  while(C.acc>=.062){ C.acc-=.062; stepCpu(); }
+  moveHaz(dt);
+  const pct=1-emptyCells()/(N-2*(W+H)+4);
+  const want=Math.min(4,2+Math.floor(pct*3));
+  while(haz.length<want)addHaz();
+  if(emptyCells()<N*.02) finish();
+  $('time').textContent=Math.floor(tLeft/60)+':'+String(Math.floor(tLeft%60)).padStart(2,'0');
+}
+function render(now){
+  if(boardDirty)drawBoard();
+  ctx.drawImage(bc,0,0,PW,PH);
+  if(!P)return;
+  // flashes
+  const keep=[];
+  for(const f of flash){ const a=1-(now-f.t)/420; if(a<=0)continue; keep.push(f);
+    const x=(f.i%W)*CELL,y=((f.i/W)|0)*CELL;
+    ctx.fillStyle='rgba(255,255,255,'+(a*.55)+')'; ctx.fillRect(x,y,CELL,CELL); }
+  flash=keep.length>3000?keep.slice(-3000):keep;
+  // trails
+  ctx.shadowBlur=8;
+  ctx.shadowColor='#46e0ff'; ctx.fillStyle='#8ff0ff';
+  for(const i of P.trail) ctx.fillRect((i%W)*CELL+2,((i/W)|0)*CELL+2,CELL-4,CELL-4);
+  ctx.shadowColor='#ff7ad9'; ctx.fillStyle='#ffb0e6';
+  for(const i of C.trail) ctx.fillRect((i%W)*CELL+2,((i/W)|0)*CELL+2,CELL-4,CELL-4);
+  ctx.shadowBlur=0;
+  // cursors
+  const t=now/1000;
+  if(P.inv<=0||((t*12)|0)%2){ ctx.fillStyle='#bff4ff'; ctx.shadowBlur=12; ctx.shadowColor='#46e0ff';
+    ctx.beginPath();ctx.arc(P.x*CELL+7,P.y*CELL+7,5.6,0,7);ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=1.4;ctx.stroke();ctx.shadowBlur=0; }
+  ctx.save();ctx.translate(C.x*CELL+7,C.y*CELL+7);ctx.rotate(t*2);ctx.fillStyle='#ffc8ee';ctx.shadowBlur=10;ctx.shadowColor='#ff7ad9';
+  ctx.fillRect(-4.5,-4.5,9,9);ctx.restore();ctx.shadowBlur=0;
+  // hazards
+  for(const h of haz){ for(let k=h.hist.length-1;k>=0;k--){ const s=h.hist[k],a=(1-k/h.hist.length)*.75;
+      ctx.strokeStyle='rgba(255,'+(90+k*14)+',40,'+a+')';ctx.lineWidth=k?1:2.2;
+      ctx.beginPath();ctx.moveTo(s[0],s[1]);ctx.lineTo(s[2],s[3]);ctx.stroke(); }
+    ctx.fillStyle='#fff2c0';ctx.beginPath();ctx.arc(h.ax,h.ay,2.6,0,7);ctx.arc(h.bx,h.by,2.6,0,7);ctx.fill(); }
+  // msg
+  const f=$('fl'); if(msg>0){f.textContent=msgTxt;f.style.opacity=Math.min(1,msg);}else f.style.opacity=0;
+}
+function counts(){ let b=0,w=0; for(let i=0;i<N;i++){const v=G[i];if(v===BK)b++;else if(v===WH)w++;} return[b,w]; }
+function updHud(){ const[b,w]=counts(),tot=N-2*(W+H)+4;
+  $('cb').textContent=b; $('cw').textContent=w;
+  $('barB').style.width=(b/tot*100)+'%'; $('barW').style.width=(w/tot*100)+'%';
+  $('life').textContent='♥'.repeat(Math.max(0,P?P.lives:0)); }
+
+/* ---------- flow ---------- */
+function finish(){
+  if(state!=='play')return; state='over'; sfx.end();
+  const[b,w]=counts(); const win=b>w;
+  openCard('<h2>'+(b===w?'引き分け':win?'勝利！':'敗北…')+'</h2>'+
+   '<div class="res"><span style="color:var(--bk)">⚫ '+b+'</span><span style="color:var(--wh)">'+w+' ⚪</span></div>'+
+   '<p style="text-align:center">'+(P.lives<=0?'残機が尽きた。':tLeft<=0?'時間切れ。':'盤が埋まった。')+'　囲んだマス '+P.claimed+'</p>'+
+   '<p class="note">線を引いて囲った領域はすべて自分の石になり、そのあとオセロの挟み返しが起こる。相手の陣地をぐるりと回りこめば、一度に大量に返せる。</p>'+
+   '<div class="btns"><button id="rs">もう一度</button></div>');
+  $('rs').onclick=()=>{closeCard();init();};
+}
+function openCard(h){$('card').innerHTML=h;$('ov').hidden=false;}
+function closeCard(){$('ov').hidden=true;}
+const RULES='<p><b class="k">青（あなた）</b>を動かして、空いている暗い海に<b>線</b>を引く。線が自分や相手の石・壁にもどって<b>輪が閉じる</b>と、囲んだ空間がまるごと青い石に変わる。</p>'+
+ '<p>そのあと<b>オセロの挟み返し</b>が起こる。新しく置いた石と、もとからあった自分の石とで相手の石を縦横ななめに挟んでいれば、挟まれた石はぜんぶ裏返る。<b class="s">白の陣地を大きく回りこむ</b>のが最大の狙い目。</p>'+
+ '<p>オレンジの<b>クイックス</b>が線に触れると1機失う（石の上を歩いている間は安全）。白のカーソルも同じルールで陣地を広げてくるので、<b>白の線を横切って切断</b>できる。</p>'+
+ '<p class="note">操作：矢印キー／WASD（スマホは画面下の十字ボタン）。2分たつか盤が埋まったら、石の多いほうが勝ち。</p>';
+function title(){ state='title';
+  openCard('<h2>オセロクイックス</h2>'+RULES+'<div class="btns"><button id="st">はじめる</button></div>');
+  $('st').onclick=()=>{closeCard();init();}; }
+$('helpBtn').onclick=()=>{ const prev=state; if(state==='play')state='pause';
+  openCard('<h2>ルール</h2>'+RULES+'<div class="btns"><button id="cl">閉じる</button></div>');
+  $('cl').onclick=()=>{closeCard();if(prev==='play'){state='play';last=performance.now();}}; };
+$('muteBtn').onclick=()=>{muted=!muted;$('muteBtn').textContent='音：'+(muted?'オフ':'オン');};
+const KEY={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0],W:[0,-1],S:[0,1],A:[-1,0],D:[1,0]};
+const held=new Set();
+addEventListener('keydown',e=>{ const k=KEY[e.key]; if(!k)return; e.preventDefault(); held.add(e.key); P&&(P.dx=k[0],P.dy=k[1]); });
+addEventListener('keyup',e=>{ if(!KEY[e.key])return; held.delete(e.key);
+  if(!P)return; let f=null; for(const h of held){if(KEY[h]){f=KEY[h];break;}}
+  if(f){P.dx=f[0];P.dy=f[1];}else{P.dx=0;P.dy=0;} });
+const PD={u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]};
+document.querySelectorAll('.pad button').forEach(b=>{
+  const v=PD[b.dataset.d];
+  const on=e=>{e.preventDefault();if(P){P.dx=v[0];P.dy=v[1];}};
+  const off=e=>{e.preventDefault();if(P){P.dx=0;P.dy=0;}};
+  b.addEventListener('pointerdown',on); b.addEventListener('pointerup',off); b.addEventListener('pointerleave',off); b.addEventListener('pointercancel',off);
+});
+title(); requestAnimationFrame(frame);
+</script>
+
+</body></html>

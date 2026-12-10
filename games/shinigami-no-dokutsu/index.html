@@ -1,0 +1,416 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>死神の洞窟</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#07070a;--panel:#121218;--line:#2a2a36;--ink:#ece6d6;--mute:#9a94a6;--acc:#f0b44a;--blood:#b8322a;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
+.app{max-width:900px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-right)) 18px max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:8px}
+header{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h1{margin:0;font-size:22px;letter-spacing:.2em;color:var(--acc)}
+header small{color:var(--mute);font-size:12px}
+header .sp{flex:1}
+button{font:inherit;font-family:system-ui,"Hiragino Sans",sans-serif;font-size:13px;font-weight:700;color:var(--ink);background:#1e1e28;border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;touch-action:manipulation}
+button:hover{background:#2a2a38}
+button:disabled{opacity:.4;cursor:default}
+.stage{position:relative}
+canvas#cv{display:block;width:100%;aspect-ratio:8/5;border-radius:6px;border:1px solid var(--line);touch-action:manipulation;background:#000}
+#msg{margin:0;min-height:3em;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:15px;line-height:1.6}
+#msg b{color:var(--acc)}
+.inv{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.inv .lbl{font-family:system-ui,sans-serif;font-size:12px;color:var(--mute);margin-right:4px}
+.slot{width:62px;height:62px;border-radius:8px;border:1px solid var(--line);background:#101016;position:relative;cursor:pointer;padding:0}
+.slot canvas{width:100%;height:100%;display:block}
+.slot.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.slot.empty{cursor:default;opacity:.35}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.86);border-radius:6px;padding:12px}
+.card{max-width:540px;max-height:100%;overflow:auto;background:var(--panel);border:1px solid #4a3a5a;border-radius:12px;padding:18px 20px;text-align:center}
+.card h2{margin:0 0 8px;font-size:24px;letter-spacing:.15em;color:var(--acc)}
+.card p{font-size:14px;line-height:1.8;color:#ddd6c6;margin:6px 0}
+.card canvas{width:240px;height:160px;background:#0c0c10;border-radius:8px;border:1px solid var(--line)}
+.card .btns{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.note{background:#e6dcc4;color:#2a2116;border-radius:4px;padding:12px 14px;text-align:left;font-size:14px;line-height:1.9}
+.spell{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.spell button{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:16px;padding:8px 12px}
+.slots{display:flex;gap:6px;justify-content:center;min-height:44px;margin:8px 0}
+.slots span{min-width:90px;border-bottom:2px solid #6a5a7a;padding:6px 4px;font-size:17px;color:var(--acc)}
+</style>
+<div class="app">
+  <header><h1>死神の洞窟</h1><small>アジャラカモクレン テケレッツのパー</small><span class="sp"></span>
+    <button id="hintBtn">ヒント（寿命−1分半）</button><button id="muteBtn">音：オン</button></header>
+  <div class="stage">
+    <canvas id="cv" width="1600" height="1000"></canvas>
+    <div class="ov" id="ovTitle"><div class="card">
+      <h2>死神の洞窟</h2>
+      <p>死神に教わった呪文で、名医ともてはやされた八五郎。<br>欲に目がくらみ、<b>布団をくるりと回して</b>死神を出し抜いた。<br>その晩、連れてこられたのは――無数のろうそくが燃える洞窟。</p>
+      <p>「これが人間の寿命だ。おめえのは……ほれ、<b>そこの消えかけてるやつ</b>だ」</p>
+      <p style="font-size:13px;color:#9a94a6">画面上の<b>八五郎のろうそく</b>が燃え尽きる前に、洞窟から抜け出そう。<br>死神はときどき背後に現れる。<b>足元</b>なら呪文で追い払える。<b>枕元</b>なら……あの晩のように。<br>気になる場所をクリック（タップ）。左右の矢印で向きを変える。<br>持ち物は選んでから場所をクリックすると使える。「調べる」で詳しく見られる。</p>
+      <div class="btns"><button id="startBtn">洞窟を見まわす</button></div>
+    </div></div>
+    <div class="ov" id="ovItem" hidden><div class="card">
+      <h2 id="itName">アイテム</h2><canvas id="itCv" width="480" height="320"></canvas><div id="itDesc"></div>
+      <div class="btns"><button id="itClose">閉じる</button></div>
+    </div></div>
+    <div class="ov" id="ovSpell" hidden><div class="card">
+      <h2>呪文をとなえる</h2>
+      <p style="font-size:13px;color:#9a94a6">言葉を順に四つ選んでとなえ、そのあと手を打つ。</p>
+      <div class="slots" id="spSlots"></div>
+      <div class="spell" id="spWords"></div>
+      <div class="btns"><button id="spClear">やり直す</button><button id="spClap" disabled>手を打つ（ぱん）</button><button id="spClose">やめる</button></div>
+    </div></div>
+    <div class="ov" id="ovEnd" hidden><div class="card">
+      <h2 id="endTitle"></h2><p id="endText"></p><div class="btns"><button id="againBtn">もう一度</button></div>
+    </div></div>
+  </div>
+  <p id="msg">……</p>
+  <div class="inv"><span class="lbl">持ち物</span><div class="row" id="inv"></div><span style="flex:1"></span><button id="lookBtn">調べる</button></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const W=800,H=500,cv=$('cv'),ctx=cv.getContext('2d');ctx.scale(2,2);
+const SERIF='"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif',SANS='system-ui,"Hiragino Sans",sans-serif';
+const LIFE=12*60;
+let state='title',view=0,zoom=null,sel=null,items=[],st,clicks=0,now=0,hintN=0,last=performance.now();
+
+/* ---------- sound ---------- */
+let AC=null,muted=false;
+function ac(){ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); return AC; }
+function tone(f,d=.08,type='sine',v=.06,delay=0,slide=0){ if(muted) return; try{ const a=ac(),t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain(); o.type=type; o.frequency.setValueAtTime(f,t); if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d); g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g).connect(a.destination); o.start(t); o.stop(t+d+.02);}catch(e){} }
+function noise(d,f,q,v,delay=0){ if(muted) return; try{ const a=ac(),t=a.currentTime+delay,n=a.sampleRate*d|0,b=a.createBuffer(1,n,a.sampleRate),c=b.getChannelData(0); for(let i=0;i<n;i++) c[i]=(Math.random()*2-1)*Math.exp(-i/(n*.25)); const s=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain(); s.buffer=b; fl.type='bandpass'; fl.frequency.value=f; fl.Q.value=q; g.gain.value=v; s.connect(fl).connect(g).connect(a.destination); s.start(t);}catch(e){} }
+const sfx={click:()=>tone(600,.04,'triangle',.03),get:()=>{tone(523,.1,'sine',.06);tone(784,.14,'sine',.06,.09)},no:()=>tone(140,.15,'square',.03),
+  open:()=>{tone(110,.4,'sawtooth',.04,0,-40);noise(.4,300,1,.4)},clap:()=>noise(.08,1800,1.5,.9),fwoosh:()=>noise(.3,700,.8,.4),
+  grind:()=>{for(let i=0;i<6;i++) noise(.12,180,2,.5,i*.12)},doom:()=>[220,207,196,185].forEach((f,i)=>tone(f,.6,'sine',.06,i*.4)),
+  win:()=>[392,494,587,784].forEach((f,i)=>tone(f,.3,'sine',.06,i*.15)),
+  drone:()=>{}};
+
+/* ---------- data ---------- */
+const WORDS=['アブラカ','アジャラカ','ナムアミ','モクレン','キュウライス','ソワカ','テケレッツの','パー'];
+const SPELL=['アジャラカ','モクレン','テケレッツの','パー'];
+// candles on the east shelf: 'd'=dying(short lit) 'b'=burning(tall lit) 'u'=unlit
+// 寿命のろうそく：h=残りの長さ（寸） l=火がついているか
+const SHELF=[{n:'お梅',h:7,l:1},{n:'伊勢屋',h:9,l:1},{n:'長兵衛',h:6,l:0},{n:'お花',h:5,l:1},{n:'与太郎',h:3,l:1},{n:'熊五郎',h:2,l:1},{n:'お松',h:8,l:1},{n:'金兵衛',h:4,l:1},{n:'源六',h:1,l:1},{n:'おきく',h:9,l:0},{n:'辰',h:6,l:1},{n:'権助',h:1,l:1},{n:'留吉',h:5,l:1}];
+const CODE=[3,8,1]; // 与太郎・お松・権助
+const SUN=8;
+
+function reset(){
+  st={life:LIFE,lit:true,saved:false,box:false,noteA:false,noteB:false,dial:[0,0,0],chest:false,newCandle:false,crank:false,crankIn:false,rot:0,rotAnim:0,banished:false,gateOpen:false,
+      tr:{hits:0,phase:0},spell:[],claps:0,deskOpen:false,flicker:0,rokumon:false,boxOpen:false,dark:-9,
+      ghost:{next:now+45,active:false,count:0,side:'feet',t0:0,dur:10,turns:0,taunt:false,banished:0}};
+  items=[]; sel=null; view=0; zoom=null; clicks=0; hintN=0; renderInv();
+}
+const ITEMS={
+  noteA:{name:'札の切れ端（上）',desc:()=>'<div class="note">死神より 教えの事<br>病人の<b>足元</b>にわしが座っていたら、こう唱えよ<br>「<b>アジャラカ</b>　<b>モク</b>……」</div>'},
+  noteB:{name:'札の切れ端（下）',desc:()=>'<div class="note">……<b>レン</b>　<b>テケレッツの</b>　<b>パー</b>」<br>唱えたら、<b>手を二つ</b>打て。<br>ただし<b>枕元</b>に座っていたら、そいつはもう助からねえ。</div>'},
+  newCandle:{name:'新しいろうそく',desc:()=>'まだ火のついていない、長いろうそく。<br>これに火を<b>継ぎ足せ</b>ば、寿命がのびる……？'},
+  crank:{name:'鉄の取っ手',desc:()=>'L字の重い鉄の取っ手。どこかの穴にはまりそうだ。'},
+  ledger:{name:'閻魔帳',desc:()=>'<div class="note">――死神の帳面――<br>伊勢屋の旦那　布団を回され、命拾い<br>八五郎　布団を回した罰として 寿命を取り替え<br>　　　　　　　　　　……<br>長持の錠は、<b>与太郎</b>・<b>お松</b>・<b>権助</b>の<br>残り寿命を<b>寸</b>で並べよ</div>'},
+  rokumon:{name:'六文銭',desc:()=>'穴あき銭が六枚。三途の川の渡し賃だ。<br>……どこかに納めるものか。'}
+};
+function addItem(it){ items.push(it); sfx.get(); renderInv(); }
+function removeItem(it){ items=items.filter(x=>x!==it); if(sel===it) sel=null; renderInv(); }
+function has(id){ return items.find(i=>i.id===id); }
+function renderInv(){
+  const box=$('inv'); box.innerHTML='';
+  for(let i=0;i<6;i++){ const it=items[i]; const b=document.createElement('button'); b.className='slot'+(it?'':' empty')+(it&&it===sel?' sel':'');
+    const c=document.createElement('canvas'); c.width=124; c.height=124; b.appendChild(c);
+    if(it){ const g=c.getContext('2d'); g.scale(124/120,124/120); drawItem(g,it,60,60,1); b.title=ITEMS[it.id].name;
+      b.onclick=()=>{ sel=sel===it?null:it; sfx.click(); say(sel?'<b>'+ITEMS[it.id].name+'</b>を手に持った。使いたい場所をクリック。':'手から離した。'); renderInv(); }; }
+    box.appendChild(b); }
+}
+function drawItem(g,it,cx,cy,s){
+  g.save(); g.translate(cx,cy); g.scale(s,s);
+  if(it.id==='noteA'||it.id==='noteB'){ g.fillStyle='#e6dcc4'; g.beginPath(); if(it.id==='noteA'){ g.moveTo(-20,-30); g.lineTo(20,-30); g.lineTo(20,4); g.lineTo(8,-2); g.lineTo(-4,6); g.lineTo(-20,0); } else { g.moveTo(-20,-4); g.lineTo(-6,4); g.lineTo(8,-4); g.lineTo(20,2); g.lineTo(20,30); g.lineTo(-20,30); } g.fill(); g.fillStyle='#7a2a2a'; for(let i=0;i<3;i++) g.fillRect(-12,(it.id==='noteA'?-22:10)+i*7,24,2); }
+  if(it.id==='newCandle'){ g.fillStyle='#f2ead6'; g.fillRect(-7,-34,14,62); g.fillStyle='#333'; g.fillRect(-1,-40,2,7); }
+  if(it.id==='crank'){ g.strokeStyle='#7a7a86'; g.lineWidth=7; g.lineCap='round'; g.beginPath(); g.moveTo(-20,24); g.lineTo(-20,-18); g.lineTo(20,-18); g.lineTo(20,-4); g.stroke(); }
+  if(it.id==='rokumon'){ for(let i=0;i<6;i++){ const x=-16+(i%3)*16,y=-8+Math.floor(i/3)*16; g.fillStyle='#8a6a2e'; g.beginPath(); g.arc(x,y,8,0,7); g.fill(); g.fillStyle='#2a1c0c'; g.fillRect(x-2,y-2,4,4); } }
+  if(it.id==='ledger'){ g.fillStyle='#2a1a1a'; g.fillRect(-24,-30,48,60); g.fillStyle='#e6dcc4'; g.fillRect(-10,-24,20,48); g.fillStyle='#2a1a1a'; g.font='bold 11px '+SERIF; g.textAlign='center'; g.fillText('閻',0,-8); g.fillText('魔',0,6); g.fillText('帳',0,20); }
+  g.restore();
+}
+
+/* ---------- message / inspect ---------- */
+function say(h){ $('msg').innerHTML=h; }
+function inspect(it){
+  if(!it){ say('「調べる」は、持ち物を1つ選んでから押してね。'); return; }
+  $('itName').textContent=ITEMS[it.id].name; $('itDesc').innerHTML='<p>'+ITEMS[it.id].desc(it)+'</p>';
+  const g=$('itCv').getContext('2d'); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,480,320); drawItem(g,it,240,160,2.3); $('ovItem').hidden=false;
+}
+$('itClose').onclick=()=>{ $('ovItem').hidden=true; };
+$('lookBtn').onclick=()=>inspect(sel);
+
+/* ---------- drawing ---------- */
+function poly(pts,fill){ ctx.beginPath(); ctx.moveTo(pts[0],pts[1]); for(let i=2;i<pts.length;i+=2) ctx.lineTo(pts[i],pts[i+1]); ctx.closePath(); ctx.fillStyle=fill; ctx.fill(); }
+function txt(s,x,y,size,col,font=SERIF,align='center'){ ctx.font='bold '+size+'px '+font; ctx.fillStyle=col; ctx.textAlign=align; ctx.textBaseline='middle'; ctx.fillText(s,x,y); }
+function flame(x,y,s=1,a=1){ const f=1+Math.sin(now*13+x)*.12+Math.sin(now*7.3+y)*.08; ctx.save(); ctx.globalAlpha=a;
+  const g=ctx.createRadialGradient(x,y-4*s,1,x,y-4*s,18*s); g.addColorStop(0,'rgba(255,220,140,.5)'); g.addColorStop(1,'rgba(255,160,60,0)'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y-4*s,18*s,0,7); ctx.fill();
+  ctx.fillStyle='#ffcf6a'; ctx.beginPath(); ctx.moveTo(x-3.5*s,y); ctx.quadraticCurveTo(x-4*s,y-8*s*f,x,y-14*s*f); ctx.quadraticCurveTo(x+4*s,y-8*s*f,x+3.5*s,y); ctx.fill();
+  ctx.fillStyle='#fff6d0'; ctx.beginPath(); ctx.ellipse(x,y-4*s,1.5*s,3.5*s*f,0,0,7); ctx.fill(); ctx.restore(); }
+function candle(x,base,h,w,litC){ ctx.fillStyle='#e8dfc8'; ctx.fillRect(x-w/2,base-h,w,h); ctx.fillStyle='#cfc4a8'; ctx.fillRect(x-w/2,base-h,w,3); ctx.fillStyle='#222'; ctx.fillRect(x-.8,base-h-5,1.6,5); if(litC) flame(x,base-h-4,w/10); }
+function cave(){
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#0c0b10'); g.addColorStop(1,'#16131a'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#1d1a22'; ctx.beginPath(); ctx.moveTo(0,0); for(let x=0;x<=W;x+=40) ctx.lineTo(x,40+Math.sin(x*.05)*14); ctx.lineTo(W,0); ctx.fill();
+  ctx.fillStyle='#211d26'; ctx.beginPath(); ctx.moveTo(0,H); for(let x=0;x<=W;x+=40) ctx.lineTo(x,400+Math.sin(x*.07+1)*10); ctx.lineTo(W,H); ctx.fill();
+  // distant candles everywhere
+  for(let i=0;i<70;i++){ const x=(i*97)%W, y=70+((i*53)%300); ctx.globalAlpha=.25+.15*Math.sin(now*3+i); ctx.fillStyle='#ffb85a'; ctx.beginPath(); ctx.arc(x,y,1.6,0,7); ctx.fill(); }
+  ctx.globalAlpha=1;
+}
+function arrows(){ const c='rgba(236,230,214,'+(.3+.15*Math.sin(now*3))+')'; poly([12,250,40,226,40,274],c); poly([788,250,760,226,760,274],c); }
+function backBtn(){ ctx.fillStyle='rgba(255,255,255,.08)'; ctx.fillRect(330,462,140,32); txt('▼ もどる',400,478,15,'#ece6d6',SANS); }
+function shinigami(x,y,s,dir){
+  ctx.save(); ctx.translate(x,y); ctx.scale(s*dir,s);
+  ctx.fillStyle='#3a3644'; ctx.beginPath(); ctx.moveTo(-26,40); ctx.quadraticCurveTo(-30,-10,0,-24); ctx.quadraticCurveTo(28,-10,26,40); ctx.fill();
+  ctx.fillStyle='#d8d2c8'; ctx.beginPath(); ctx.arc(4,-30,13,0,7); ctx.fill(); ctx.fillStyle='#1a1820'; ctx.beginPath(); ctx.arc(9,-31,3,0,7); ctx.fill(); ctx.fillRect(2,-22,10,2);
+  ctx.fillStyle='#5a5462'; ctx.fillRect(-4,-46,4,20); ctx.beginPath(); ctx.arc(2,-40,10,3.1,5.5); ctx.fill();
+  ctx.restore();
+}
+function lifeBar(){
+  const r=Math.max(0,st.life/LIFE); const x=20,y=12;
+  ctx.fillStyle='rgba(0,0,0,.6)'; ctx.fillRect(x-6,y-4,190,34);
+  txt(st.saved?'八五郎のろうそく（継いだ）':'八五郎のろうそく',x,y+6,11,'#c8bfae',SERIF,'left');
+  const len=Math.max(2,160*r); ctx.fillStyle='#e8dfc8'; ctx.fillRect(x,y+16,len,8); if(st.lit) flame(x+len+6,y+21,.6);
+  { const sec=Math.ceil(st.life); txt(Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'),x+178,y+6,11,r<.2?'#ff6b5a':'#9a94a6',SANS,'right'); }
+}
+const DIRNAME=['北','東','南','西'];
+function bed(cx,cy,rot,scale=1){
+  // stone bed with a sick stone figure; shinigami sits at pillow (rot 0) or feet (rot 1)
+  ctx.save(); ctx.translate(cx,cy); ctx.scale(scale,scale); ctx.rotate(rot*Math.PI);
+  ctx.fillStyle='#4a4652'; ctx.fillRect(-110,-36,220,72); ctx.fillStyle='#6a6474'; ctx.fillRect(-100,-28,200,56);
+  ctx.fillStyle='#8a8494'; ctx.fillRect(-96,-16,40,32); // pillow
+  ctx.fillStyle='#5a5664'; ctx.beginPath(); ctx.ellipse(-72,0,14,12,0,0,7); ctx.fill(); ctx.fillRect(-60,-14,140,28);
+  ctx.restore();
+}
+function drawView(){
+  cave();
+  if(view===0){ // gate & stone bed
+    ctx.fillStyle='#14121a'; ctx.beginPath(); ctx.moveTo(300,385); ctx.lineTo(300,170); ctx.quadraticCurveTo(400,90,500,170); ctx.lineTo(500,385); ctx.fill();
+    if(st.gateOpen){ const g=ctx.createRadialGradient(400,260,10,400,260,140); g.addColorStop(0,'rgba(220,230,255,.9)'); g.addColorStop(1,'rgba(120,140,200,0)'); ctx.fillStyle=g; ctx.fillRect(300,120,200,270); }
+    else { ctx.fillStyle='#3a3642'; ctx.beginPath(); ctx.moveTo(310,385); ctx.lineTo(310,178); ctx.quadraticCurveTo(400,104,490,178); ctx.lineTo(490,385); ctx.fill(); ctx.strokeStyle='#26222c'; ctx.lineWidth=2; for(let y=200;y<385;y+=30){ ctx.beginPath(); ctx.moveTo(310,y); ctx.lineTo(490,y+6); ctx.stroke(); } }
+    const rot=st.rotAnim; bed(400,420,rot,.9);
+    if(!st.banished){ const a=rot*Math.PI, px=400+Math.cos(a)*-118*.9; shinigami(px,404,.9,px<400?1:-1); }
+    ctx.fillStyle='#0a0a0e'; ctx.beginPath(); ctx.arc(530,420,6,0,7); ctx.fill();
+  }
+  if(view===1){ // candle shelves
+    ctx.fillStyle='#2a2028'; for(let r=0;r<3;r++) ctx.fillRect(170,170+r*90,460,10);
+    SHELF.forEach((c,i)=>{ const r=Math.floor(i/5),k=i%5, x=210+k*90+(r===2?45:0), base=170+r*90; candle(x,base,c.h*6,12,!!c.l); });
+    // own candle on a small stand
+    ctx.fillStyle='#3a2a2a'; ctx.fillRect(660,330,60,8); const h=st.saved?60:Math.max(2,30*st.life/LIFE); candle(690,330,st.saved?4:h,12,st.lit&&!st.saved);
+    if(st.saved) candle(690,330,60,12,true);
+    txt('八五郎',690,350,11,'#c8bfae');
+    // chest (nagamochi)
+    ctx.fillStyle='#3a261a'; ctx.fillRect(250,380,200,60); ctx.fillStyle=st.chest?'#120c08':'#5a3a24'; ctx.fillRect(256,386,188,20); ctx.fillStyle='#b8862e'; ctx.fillRect(340,410,20,14);
+  }
+  if(view===2){ // desk of shinigami
+    ctx.fillStyle='#2a1c18'; ctx.fillRect(250,280,300,20); ctx.fillRect(266,300,12,90); ctx.fillRect(522,300,12,90); ctx.fillStyle=st.deskOpen?'#100a08':'#3a2620'; ctx.fillRect(330,302,140,30);
+    if(!has('ledger')&&!st.ledger){ ctx.fillStyle='#1a1010'; ctx.fillRect(360,262,70,18); ctx.fillStyle='#e6dcc4'; ctx.fillRect(386,264,18,14); }
+    candle(290,280,40,10,true); candle(510,280,26,10,true);
+    ctx.fillStyle='#e6dcc4'; ctx.fillRect(560,110,60,120); txt('寿',590,140,22,'#2a1a1a'); txt('命',590,170,22,'#2a1a1a'); txt('帳',590,200,22,'#2a1a1a');
+  }
+  if(view===3){ // altar
+    ctx.fillStyle='#2a2028'; ctx.fillRect(280,240,240,140); ctx.fillStyle='#3a2a32'; ctx.fillRect(270,230,260,14);
+    ctx.fillStyle='#6a5a3a'; ctx.fillRect(360,300,80,50); ctx.fillStyle='#1a140c'; for(let i=0;i<5;i++) ctx.fillRect(366+i*15,304,8,4); txt('賽銭',400,330,12,'#d9c8a8');
+    candle(310,230,40,10,true); candle(490,230,40,10,true);
+    ctx.fillStyle='#4a4652'; ctx.beginPath(); ctx.arc(400,168,20,0,7); ctx.fill(); ctx.fillRect(382,182,36,46); ctx.fillStyle=st.rokumon?'#7a2a2a':'#b8322a'; ctx.beginPath(); ctx.moveTo(380,188); ctx.lineTo(420,188); ctx.lineTo(400,212); ctx.closePath(); ctx.fill(); txt('地蔵',400,240,11,'#9a94a6');
+  }
+  arrows(); txt(DIRNAME[view],400,30,13,'#6a6474',SANS);
+}
+function drawZoom(){
+  ctx.fillStyle='#0c0b10'; ctx.fillRect(0,0,W,H); const z=zoom;
+  if(z==='bed'){
+    ctx.fillStyle='#14121a'; ctx.fillRect(80,60,640,360);
+    const rot=st.rotAnim; bed(400,240,rot,2);
+    if(!st.banished){ const a=rot*Math.PI, px=400+Math.cos(a)*-235; shinigami(px,230,1.8,px<400?1:-1); }
+    txt(st.rot===0?'死神が 枕元 に座っている':'死神が 足元 に座っている',400,90,16,st.rot===0?'#ff8a7a':'#9fe0a0');
+    ctx.fillStyle='#0a0a0e'; ctx.beginPath(); ctx.arc(660,380,10,0,7); ctx.fill(); txt(has('crank')?'取っ手を持ってクリックで回す':'台座に四角い穴',660,405,12,'#9a94a6');
+    if(st.banished) txt('死神は消えた',400,380,16,'#9fe0a0');
+  }
+  if(z==='shelf'){
+    ctx.fillStyle='#2a2028'; for(let r=0;r<3;r++) ctx.fillRect(100,170+r*118,600,10);
+    for(let r=0;r<3;r++){ const base=170+r*118; for(let k=1;k<=9;k++){ const y=base-k*SUN; ctx.strokeStyle='rgba(200,190,170,'+(k%5?.07:.16)+')'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(130,y); ctx.lineTo(700,y); ctx.stroke(); }
+      ctx.fillStyle='#8a6a3a'; ctx.fillRect(104,base-9*SUN-4,22,9*SUN+4); for(let k=0;k<=9;k++){ ctx.fillStyle='#2a1a0a'; ctx.fillRect(118,base-k*SUN-.5,8,1); if(k%3===0) txt(String(k),111,base-k*SUN,8,'#1a1006',SANS); } }
+    SHELF.forEach((c,i)=>{ const r=Math.floor(i/5),k=i%5, x=190+k*115+(r===2?57:0), base=170+r*118; candle(x,base,c.h*SUN,14,!!c.l); txt(c.n,x,base+19,11,'#9a94a6'); });
+    txt('人の寿命のろうそく。燃えさかる長いもの、消えかけの短いもの、まだ火のないもの……',400,62,13,'#c8bfae');
+  }
+  if(z==='mine'){
+    ctx.fillStyle='#3a2a2a'; ctx.fillRect(280,330,240,14);
+    if(!st.saved){ const h=Math.max(2,60*st.life/LIFE); candle(360,330,h,22,st.lit); }
+    else { candle(360,330,6,22,false); }
+    if(st.saved) candle(440,330,140,22,true); else if(has('newCandle')&&sel&&sel.id==='newCandle') candle(440,330,140,22,false);
+    txt('八五郎のろうそく',360,360,14,'#c8bfae');
+    if(st.tr.phase){ // transfer minigame
+      const sp=1.9+st.tr.hits*.55, v=Math.sin(now*sp*2.4)*Math.sin(now*sp*1.3+1);
+      ctx.fillStyle='#1a1820'; ctx.fillRect(220,110,360,40); ctx.fillStyle='rgba(120,200,120,.35)'; ctx.fillRect(383,110,34,40);
+      ctx.fillStyle='#ffcf6a'; ctx.fillRect(400+v*170-3,104,6,52); st.tr.v=v;
+      txt('手がふるえる……まん中で「火を移す」（あと'+(4-st.tr.hits)+'回）',400,92,14,'#ffcf6a');
+      ctx.fillStyle='#4a3a20'; ctx.fillRect(330,170,140,40); txt('火を移す',400,190,16,'#fff');
+    } else if(st.saved) txt('長いろうそくに、火が移った――',400,120,18,'#9fe0a0');
+    else txt('今にも消えそうだ……',400,120,16,'#ff8a7a');
+  }
+  if(z==='chest'){
+    ctx.fillStyle='#3a261a'; ctx.fillRect(160,120,480,260);
+    if(!st.chest){ txt('長持の錠',400,150,18,'#e6dcc4'); for(let d=0;d<3;d++){ const x=280+d*120; ctx.fillStyle='#120c08'; ctx.fillRect(x-40,180,80,120); txt('▲',x,198,16,'#c8bfae',SANS); txt(String(st.dial[d]),x,242,40,'#f0b44a',SANS); txt('▼',x,284,16,'#c8bfae',SANS); txt(['消えかけ','燃えさかる','火のない'][d],x,316,11,'#c8bfae'); }
+      ctx.fillStyle='#5a3a24'; ctx.fillRect(360,330,80,34); txt('開ける',400,347,14,'#fff'); }
+    else { ctx.fillStyle='#0c0806'; ctx.fillRect(180,140,440,220); if(!st.newCandle){ ctx.fillStyle='#f2ead6'; ctx.fillRect(300,170,18,150); } if(!st.crank){ ctx.strokeStyle='#8a8a96'; ctx.lineWidth=8; ctx.beginPath(); ctx.moveTo(430,310); ctx.lineTo(430,230); ctx.lineTo(500,230); ctx.lineTo(500,250); ctx.stroke(); } if(st.newCandle&&st.crank) txt('空っぽだ',400,250,14,'#6a6474'); }
+  }
+  if(z==='box'&&!st.boxOpen){ ctx.fillStyle='#6a5a3a'; ctx.fillRect(220,140,360,220); ctx.fillStyle='#1a140c'; for(let i=0;i<6;i++) ctx.fillRect(250+i*52,170,36,10); txt('賽銭箱。ふたが固く閉じている',400,240,15,'#2a1a0a'); txt('「渡し賃を納めよ」と彫ってある',400,275,13,'#3a2a1a'); }
+  else if(z==='box'){ ctx.fillStyle='#6a5a3a'; ctx.fillRect(220,140,360,220); ctx.fillStyle='#1a140c'; ctx.fillRect(240,160,320,40); if(!st.noteA){ ctx.fillStyle='#e6dcc4'; ctx.beginPath(); ctx.moveTo(360,260); ctx.lineTo(440,250); ctx.lineTo(450,300); ctx.lineTo(370,310); ctx.fill(); txt('紙切れ',410,330,12,'#e6dcc4'); } else txt('空っぽだ',400,280,14,'#2a2016'); }
+  if(z==='desk'){ ctx.fillStyle='#3a2620'; ctx.fillRect(180,160,440,200); if(!st.deskOpen){ txt('引き出しは固く閉じている。鍵穴はない……',400,250,14,'#c8bfae'); txt('（取っ手のようなもので こじれば……）',400,280,12,'#9a94a6'); } else { ctx.fillStyle='#100a08'; ctx.fillRect(200,180,400,160); if(!st.noteB){ ctx.fillStyle='#e6dcc4'; ctx.beginPath(); ctx.moveTo(340,240); ctx.lineTo(420,250); ctx.lineTo(430,300); ctx.lineTo(350,290); ctx.fill(); } else txt('空っぽだ',400,260,14,'#6a6474'); } }
+  backBtn();
+}
+function draw(){
+  ctx.clearRect(0,0,W,H); if(!st){ cave(); return; }
+  if(zoom) drawZoom(); else drawView();
+  lifeBar();
+  drawGhost(); if(now-st.dark<2.5){ ctx.fillStyle='rgba(0,0,0,'+Math.max(0,.92-(now-st.dark)*.37)+')'; ctx.fillRect(0,0,W,H); }
+  const r=st.life/LIFE; if(r<.25){ ctx.fillStyle='rgba(0,0,0,'+(.25-r)*1.6+')'; ctx.fillRect(0,0,W,H); }
+  if(sel){ ctx.fillStyle='rgba(240,180,74,.15)'; ctx.fillRect(0,0,W,3); }
+}
+
+/* ---------- hotspots ---------- */
+function hs(){
+  const L=[],add=(x,y,w,h,f)=>L.push({x,y,w,h,f});
+  if(zoom){ add(330,460,140,40,()=>{ zoom=null; sfx.click(); say(''); });
+    if(zoom==='bed'){ add(620,330,100,80,useCrank); add(150,160,500,160,bedClick); }
+    if(zoom==='shelf') add(100,100,600,340,()=>say('棚の左はしに<b>物差し</b>（寸の目盛り）。ろうそくの長さが、そのまま残りの寿命だ。'));
+    if(zoom==='mine'){ if(st.tr.phase) add(330,170,140,40,transferPress); else add(300,180,200,170,mineClick); }
+    if(zoom==='chest'){ if(!st.chest){ for(let d=0;d<3;d++){ const x=280+d*120; add(x-40,180,80,40,()=>{ st.dial[d]=(st.dial[d]+1)%10; sfx.click(); }); add(x-40,262,80,40,()=>{ st.dial[d]=(st.dial[d]+9)%10; sfx.click(); }); } add(360,330,80,34,tryChest); }
+      else { if(!st.newCandle) add(280,160,60,170,()=>{ st.newCandle=true; addItem({id:'newCandle'}); say('<b>新しいろうそく</b>を手に入れた。長い……これがあれば。'); }); if(!st.crank) add(410,210,110,110,()=>{ st.crank=true; addItem({id:'crank'}); say('<b>鉄の取っ手</b>を手に入れた。'); }); } }
+    if(zoom==='box'&&!st.boxOpen) add(220,140,360,220,()=>{ if(sel&&sel.id==='rokumon'){ st.boxOpen=true; removeItem(sel); sfx.open(); say('六文銭を納めると、ちゃりん……<b>賽銭箱のふたが開いた</b>。'); } else say('賽銭箱に「<b>渡し賃を納めよ</b>」。……三途の川の渡し賃といえば。'); });
+    else if(zoom==='box'&&!st.noteA) add(350,240,110,80,()=>{ st.noteA=true; addItem({id:'noteA'}); say('賽銭箱の中に<b>札の切れ端（上）</b>。「調べる」で読める。'); });
+    if(zoom==='desk'){ if(!st.deskOpen) add(180,160,440,200,()=>{ if(sel&&sel.id==='crank'){ st.deskOpen=true; sfx.open(); say('取っ手をすきまに差しこんで、<b>引き出しをこじ開けた</b>。'); } else say('引き出しは固い。鍵穴はない。'); });
+      else if(!st.noteB) add(330,230,110,80,()=>{ st.noteB=true; addItem({id:'noteB'}); say('引き出しの奥に<b>札の切れ端（下）</b>。'); }); }
+    ghostSpot(add); return L; }
+  add(0,200,50,100,()=>{ view=(view+3)%4; sfx.click(); if(!ghostTurn()) say(''); });
+  add(750,200,50,100,()=>{ view=(view+1)%4; sfx.click(); if(!ghostTurn()) say(''); });
+  ghostSpot(add);
+  if(view===0){ add(300,120,200,250,()=>{ if(st.gateOpen){ escape(); return; } say('岩の扉がぴたりと閉じている。手前の石の寝床と、そこに座る<b>死神の石像</b>が気になる。'); });
+    add(280,370,280,100,()=>{ zoom='bed'; say(st.rot===0?'石の寝床に横たわる石の病人。死神の石像が<b>枕元</b>に座っている。':''); }); }
+  if(view===1){ add(170,100,460,200,()=>{ zoom='shelf'; say(''); }); add(650,250,80,110,()=>{ zoom='mine'; say(st.saved?'':'八五郎のろうそく。……もう、ほとんど残っていない。'); }); add(250,380,200,60,()=>{ zoom='chest'; say(st.chest?'':'長持（ながもち）。三つの数字の錠がかかっている。'); }); }
+  if(view===2){ add(330,300,140,34,()=>{ zoom='desk'; say(''); }); add(355,258,80,26,()=>{ if(!st.ledger){ st.ledger=true; addItem({id:'ledger'}); say('机の上の<b>閻魔帳</b>を手に入れた。「調べる」で読める。'); } });
+    add(560,110,60,120,()=>say('「寿命帳」と書かれた掛け札。')); }
+  if(view===3){ add(360,300,80,50,()=>{ zoom='box'; say(''); }); add(375,145,50,95,()=>{ if(!st.rokumon){ st.rokumon=true; addItem({id:'rokumon'}); say('お地蔵さまの<b>よだれかけ</b>の裏から、<b>六文銭</b>が出てきた。'); } else say('石のお地蔵さま。……少し、気が落ち着く。'); }); }
+  return L;
+}
+
+/* ---------- logic ---------- */
+function tryChest(){ if(st.dial.every((v,i)=>v===CODE[i])){ st.chest=true; sfx.open(); say('カチリ。<b>長持が開いた</b>。'); } else { sfx.no(); say('開かない。……物差しで、もう一度長さを読んでみよう。'); } }
+function useCrank(){
+  if(st.banished) return;
+  if(!(sel&&sel.id==='crank')){ say(st.crankIn?'取っ手は手もとにない。持って、もう一度穴へ。':'台座に四角い穴がある。何かをはめて回すしかけか？'); return; }
+  st.crankIn=true;
+  if(st.rotating) return; st.rotating=true; sfx.grind(); const from=st.rotAnim, to=from+1, t0=now;
+  const tick=()=>{ const p=Math.min(1,(now-t0)/1.4); st.rotAnim=from+(to-from)*(1-Math.cos(p*Math.PI))/2; if(p<1) requestAnimationFrame(tick); else { st.rotAnim=to%2; st.rot=st.rotAnim; st.rotating=false; say(st.rot===1?'ゴゴゴ……寝床がくるりと回り、死神が<b>足元</b>に来た。――布団を回した、あの晩のように。':'寝床が回って、死神はまた<b>枕元</b>に。'); } };
+  tick();
+}
+function bedClick(){
+  if(st.banished){ say('寝床だけが残っている。'); return; }
+  say(st.rot===0?'死神の石像が<b>枕元</b>に座っている。……枕元じゃ、呪文は効かないはずだ。':'死神の石像が<b>足元</b>にいる。今なら――呪文を。');
+  openSpell();
+}
+let spellCtx='statue';
+function openSpell(c){ spellCtx=c||'statue'; st.spell=[]; st.claps=0; renderSpell(); $('ovSpell').hidden=false; }
+function renderSpell(){
+  $('spSlots').innerHTML=[0,1,2,3].map(i=>'<span>'+(st.spell[i]||'　')+'</span>').join('');
+  $('spWords').innerHTML=''; WORDS.forEach(w=>{ const b=document.createElement('button'); b.textContent=w; b.disabled=st.spell.length>=4; b.onclick=()=>{ st.spell.push(w); sfx.click(); renderSpell(); }; $('spWords').appendChild(b); });
+  $('spClap').disabled=st.spell.length<4; $('spClap').textContent=st.claps?'もう一つ（ぱん）':'手を打つ（ぱん）';
+}
+$('spClear').onclick=()=>{ st.spell=[]; st.claps=0; renderSpell(); };
+$('spClose').onclick=()=>{ $('ovSpell').hidden=true; };
+$('spClap').onclick=()=>{
+  sfx.clap(); st.claps++; if(st.claps<2){ renderSpell(); return; }
+  $('ovSpell').hidden=true;
+  const ok=st.spell.every((w,i)=>w===SPELL[i]);
+  if(spellCtx==='ghost'){ ghostSpell(ok); return; }
+  if(!ok){ sfx.no(); say('「'+st.spell.join('')+'」……ぱん、ぱん。……何も起きない。呪文が違うようだ。'); return; }
+  if(st.rot===0){ sfx.doom(); st.life-=30; say('「アジャラカモクレン テケレッツのパー」ぱん、ぱん。……石像がにやりと笑った。<b>枕元じゃ効かねえよ</b>。（寿命が縮んだ気がする）'); return; }
+  st.banished=true; st.gateOpen=true; sfx.open(); setTimeout(()=>sfx.win(),400);
+  say('「アジャラカモクレン テケレッツのパー」ぱん、ぱん！――死神の石像がくずれ、<b>岩の扉が開いた</b>！');
+};
+function mineClick(){
+  if(st.saved){ say('長いろうそくに、自分の火が灯っている。'); return; }
+  if(sel&&sel.id==='newCandle'){ st.tr={hits:0,phase:1}; say('新しいろうそくを近づける。手が……ふるえる。'); return; }
+  say('八五郎のろうそく。……もう、ほとんど残っていない。'+(has('newCandle')?'（新しいろうそくを手に持って、もう一度）':''));
+}
+function transferPress(){
+  const v=Math.abs(st.tr.v||1);
+  if(v<.1){ st.tr.hits++; sfx.fwoosh(); if(st.tr.hits>=4){ st.tr.phase=0; st.saved=true; st.life=LIFE; removeItem(has('newCandle')); sfx.win(); say('……灯った。新しいろうそくに、<b>火が移った</b>！ これで寿命がのびた。<br>どこからか「……ちっ、継ぎやがったか」と声がした。'); } else say('よし……もう少し……'); }
+  else { st.life-=25; sfx.no(); say('ふっ――炎がゆらいだ！（寿命が25秒縮んだ）'); }
+}
+function escape(){
+  state='end'; const left=Math.ceil(st.life);
+  if(st.saved){ $('endTitle').textContent='脱出成功'; $('endText').innerHTML='岩の扉をぬけると、夜明けの光。<br>手の中には、長いろうそくの灯がしっかり燃えている。<br>……もう、布団を回すのはやめにしよう。<br><br>クリック '+clicks+' 回／ヒント '+hintN+' 回／追い払った死神 '+st.ghost.banished+' 回'; sfx.win(); }
+  else { $('endTitle').textContent='……消える'; $('endText').innerHTML='岩の扉をぬけ、外の風が吹きこんだ、その時――<br>手もとの短いろうそくが、ふっと揺れて。<br><br>「ほうら……消える」<br><br><span style="font-size:12px;color:#9a94a6">（新しいろうそくに火を継いでから出よう。もう一度挑戦できる）</span>'; sfx.doom(); }
+  $('ovEnd').hidden=false;
+}
+function die(){ state='end'; st.lit=false; sfx.doom(); $('endTitle').textContent='……消える'; $('endText').innerHTML='ろうそくの炎が、ふっと小さくなって――<br>「ほうら……消える」<br><br>八五郎は、その場にばったりと倒れた。<br><span style="font-size:12px;color:#9a94a6">（ヒントは寿命を1分半削る。死神は足元なら呪文、枕元ならくるりと半回転）</span>'; $('ovEnd').hidden=false; }
+/* ---------- the wandering shinigami ---------- */
+function ghostUpdate(){
+  const g=st.ghost; if(st.gateOpen){ g.active=false; return; }
+  if(st.tr.phase||!$('ovItem').hidden) { if(!g.active) g.next=Math.max(g.next,now+3); }
+  if(!g.active){ if(now>=g.next&&!st.tr.phase&&$('ovItem').hidden){ g.active=true; g.t0=now; g.turns=0; g.count++; g.side=Math.random()<.55?'head':'feet'; sfx.doom();
+      if(g.count===1){ g.taunt=true; g.dur=5; say('……背すじに冷たい気配。<b>死神</b>だ！「へっへ……まだ消えねえか。せいぜい あがきな」'); }
+      else { g.taunt=false; g.dur=11; say(g.side==='head'?'死神が<b>枕元</b>に立った！ 枕元じゃ呪文は効かねえ……'+(g.count<=3?'（あの晩、布団をどうした？ <b>くるりと半回転</b>すれば……）':''):'死神が<b>足元</b>に立った！ 今のうちに呪文を！（死神をクリック）'); } }
+    return; }
+  if(now-g.t0>g.dur){ g.active=false; g.next=now+38+Math.random()*22; $('ovSpell').hidden=true;
+    if(g.taunt){ say('死神は すうっと消えた。……また来る気だ。'); return; }
+    st.life-=40; st.dark=now; sfx.fwoosh(); sfx.doom(); say('死神が <b>ふっ</b> と息を吹きかけた――ろうそくが大きく縮んだ！（寿命−40秒）'); }
+}
+function ghostTurn(){
+  const g=st.ghost; if(!g.active||g.taunt) return false;
+  g.turns++; if(g.turns>=2){ g.turns=0; g.side=g.side==='head'?'feet':'head'; sfx.grind(); say(g.side==='feet'?'くるりと半回転――死神が<b>足元</b>に来た！ 今だ、呪文を！':'くるりと回ったら、死神が<b>枕元</b>に戻ってしまった！'); }
+  else say('向きを変えた……（あと一回で半回転）');
+  return true;
+}
+function ghostSpot(add){ const g=st.ghost; if(!g.active||g.taunt) return; const x=g.side==='head'?60:600; add(x,110,140,290,()=>{ zoomKeep=zoom; openSpell('ghost'); }); }
+let zoomKeep=null;
+function ghostSpell(ok){
+  const g=st.ghost; if(!g.active) return;
+  if(!ok){ st.life-=15; sfx.no(); say('「'+st.spell.join('')+'」ぱん、ぱん……死神は鼻で笑った。「そんな呪文があるかい」（寿命−15秒）'); return; }
+  if(g.side==='head'){ st.life-=15; sfx.doom(); say('「アジャラカモクレン テケレッツのパー」ぱん、ぱん……「<b>枕元</b>じゃ効かねえって 教えたろう」（寿命−15秒）'); return; }
+  g.active=false; g.banished++; g.next=now+40+Math.random()*20; sfx.clap(); setTimeout(()=>sfx.win(),200);
+  say('「アジャラカモクレン テケレッツのパー」ぱん、ぱん！――死神は「<b>ちっ</b>」と舌打ちして消えた。');
+}
+function drawGhost(){
+  const g=st.ghost; if(!g||!g.active) return;
+  const a=Math.min(1,(now-g.t0)/.8);
+  ctx.save(); ctx.globalAlpha=.55*a; ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H); ctx.restore();
+  // your futon along the bottom: pillow on the left, feet on the right
+  ctx.save(); ctx.globalAlpha=a; ctx.fillStyle='#3a3a6a'; ctx.fillRect(150,420,500,46); ctx.fillStyle='#e6e0d0'; ctx.fillRect(120,424,60,38); ctx.fillStyle='#e8c49a'; ctx.beginPath(); ctx.arc(205,440,15,0,7); ctx.fill();
+  txt('枕元',150,412,13,'#ff9a8a'); txt('足元',640,412,13,'#9fe0a0');
+  const x=g.side==='head'?130:670, wob=Math.sin(now*3)*4;
+  ctx.globalAlpha=a*(g.taunt?.7:1); shinigami(x,300+wob,3.2,g.side==='head'?1:-1);
+  const left=Math.max(0,g.dur-(now-g.t0));
+  if(!g.taunt){ ctx.strokeStyle=g.side==='head'?'#ff6b5a':'#9fe0a0'; ctx.lineWidth=5; ctx.beginPath(); ctx.arc(400,90,26,-Math.PI/2,-Math.PI/2+6.283*left/g.dur); ctx.stroke(); txt(String(Math.ceil(left)),400,91,20,'#fff',SANS);
+    txt(g.side==='head'?'枕元に死神――向きを二度変えて半回転！':'足元に死神――クリックして呪文！',400,136,16,g.side==='head'?'#ff9a8a':'#9fe0a0');
+    if(g.turns) txt('向きを変えた '+g.turns+'/2',400,160,13,'#c8bfae'); }
+  ctx.restore();
+}
+function hint(){
+  if(state!=='play') return; hintN++; st.life-=90; sfx.doom();
+  let h;
+  if(st.ghost.active&&!st.ghost.taunt) h=st.ghost.side==='head'?'枕元の死神には呪文が効かない。左右の矢印で二回向きを変えれば（ズーム中は「もどる」してから）、死神が足元に来る。':'足元の死神をクリックして、呪文を唱えて手を二つ打とう。';
+  else if(!st.ledger) h='南の机の上に帳面がある。';
+  else if(!st.chest) h='閻魔帳：与太郎・お松・権助の長さを、東の棚（クリックで拡大）の左はしの物差しで読む。3寸・8寸・1寸 → 3・8・1。';
+  else if(!st.newCandle||!st.crank) h='開いた長持の中のものを全部取ろう。';
+  else if(!st.saved) h='新しいろうそくを手に持って、東の「八五郎」のろうそくをクリック。揺れる印が緑のまん中に来た瞬間に「火を移す」を4回。';
+  else if(st.rot===0) h='北の石の寝床（クリックで拡大）の右下に四角い穴。鉄の取っ手を手に持ってクリックすると、寝床が回って死神が足元に来る。';
+  else if(!st.noteA||!st.noteB) h=!st.boxOpen?'西の賽銭箱は「渡し賃」で開く。三途の川の渡し賃＝六文銭は、お地蔵さまのよだれかけの裏。':'呪文の札は二つに破れている。西の賽銭箱と、南の机の引き出し（鉄の取っ手でこじ開ける）。';
+  else if(!st.banished) h='死神が足元にいるうちに、石像をクリックして「アジャラカ・モクレン・テケレッツの・パー」、手を二つ打つ。';
+  else h='開いた北の扉へ。';
+  say('<b>ヒント</b>（寿命が1分半縮んだ）：'+h);
+}
+
+/* ---------- loop / input ---------- */
+function loop(t){ const dt=Math.min(.1,(t-last)/1000); last=t; now+=dt;
+  if(state==='play'){ st.life-=dt*(st.saved?.25:1); ghostUpdate(); if(st.life<=0){ st.life=0; die(); } }
+  draw(); requestAnimationFrame(loop); }
+function pos(e){ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]; }
+cv.addEventListener('click',e=>{ if(state!=='play') return; const[x,y]=pos(e); clicks++; const L=hs(); for(let i=L.length-1;i>=0;i--){ const h=L[i]; if(x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h){ h.f(); return; } } });
+cv.addEventListener('mousemove',e=>{ if(state!=='play'){ cv.style.cursor='default'; return; } const[x,y]=pos(e); cv.style.cursor=hs().some(h=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h)?'pointer':'default'; });
+function start(){ reset(); state='play'; $('ovTitle').hidden=true; $('ovEnd').hidden=true; say('「せいぜい、あがいてみな」――死神の声が消えた。洞窟には、無数のろうそくの灯……'); }
+$('startBtn').onclick=start; $('againBtn').onclick=start; $('hintBtn').onclick=hint;
+$('muteBtn').onclick=()=>{ muted=!muted; $('muteBtn').textContent='音：'+(muted?'オフ':'オン'); };
+renderInv(); requestAnimationFrame(loop);
+</script>
+
+</body></html>

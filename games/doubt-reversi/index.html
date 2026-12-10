@@ -1,0 +1,366 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>ダウトリバーシ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: one-screen app. Opponent strip (hidden hand, pile, deck) on top, lettered reversi board in the middle, the call bar and your hand of column cards below. Single-theme: a smoky card room, oxblood felt edges, cream cards, brass highlights. */
+:root{
+  --room:#150f12;
+  --panel:#23191d;
+  --edge:#4a3239;
+  --text:#f5ece2;
+  --muted:#c0a9a6;
+  --felt:#1c6b47;
+  --brass:#e2ae4a;
+  --ox:#8e2236;
+  --font-display:"Abril Fatface","Didot","Bodoni 72",serif;
+  --font-body:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--room);color:var(--text);font-family:var(--font-body);overflow:hidden}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.app{height:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:7px;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.top h1{margin:0;font-family:var(--font-display);font-weight:400;font-size:26px;line-height:1;color:var(--brass);letter-spacing:.02em}
+.ctrls{display:flex;gap:6px}
+.seg{display:flex;border:1px solid var(--edge);border-radius:8px;overflow:hidden}
+.seg button{appearance:none;border:0;background:var(--panel);color:var(--text);padding:6px 10px;font:700 12px var(--font-body);cursor:pointer;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--edge)}
+.seg button[aria-pressed="true"]{background:var(--brass);color:#2a1a05}
+.btn{appearance:none;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:8px;padding:6px 10px;font:700 12px var(--font-body);cursor:pointer;white-space:nowrap}
+
+.opp,.me{display:flex;align-items:center;gap:10px;background:var(--panel);border:2px solid var(--edge);border-radius:12px;padding:6px 10px;transition:border-color .2s,box-shadow .2s}
+.opp.turn,.me.turn{border-color:var(--brass);box-shadow:0 0 0 3px rgba(226,174,74,.15)}
+.who{display:flex;flex-direction:column;min-width:0;width:7em}
+.who b{font-size:13px;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.who small{font-size:11px;color:var(--muted)}
+.chip{width:16px;height:16px;border-radius:50%;display:inline-block;flex:0 0 auto}
+.chip.b{background:radial-gradient(circle at 35% 30%,#5a5a5a,#111 62%);box-shadow:0 0 0 1px #665}
+.chip.w{background:radial-gradient(circle at 35% 30%,#fff,#d4cec2 70%)}
+.backs{flex:1;display:flex;min-width:0}
+.backs i{width:22px;height:32px;border-radius:3px;background:repeating-linear-gradient(45deg,#8e2236 0 3px,#6e1a2a 3px 6px);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25),0 1px 0 rgba(0,0,0,.4);margin-left:-8px;display:block}
+.backs i:first-child{margin-left:0}
+.piles{display:flex;gap:8px;font-size:11px;color:var(--muted);text-align:center}
+.piles b{display:block;font-family:var(--font-display);font-weight:400;font-size:20px;color:var(--text);line-height:1.1}
+
+.stage{position:relative;flex:1;min-height:0;container-type:size;display:grid;place-items:center}
+.boardwrap{width:min(100cqw,100cqh);height:min(100cqw,100cqh);display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr;gap:3px}
+.cols{grid-column:2;display:grid;grid-template-columns:repeat(8,1fr);text-align:center;font-family:var(--font-display);font-size:14px;color:var(--brass)}
+.cols span.hl{color:#fff;text-shadow:0 0 6px var(--brass)}
+.rows{grid-row:2;display:grid;grid-template-rows:repeat(8,1fr);align-items:center;font-size:11px;color:var(--muted);padding-right:3px}
+.board{grid-column:2;grid-row:2;display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:4px;background:#0c3a26;border-radius:8px;box-shadow:0 0 0 3px var(--ox),0 14px 34px rgba(0,0,0,.5);min-height:0}
+.cell{position:relative;border:0;padding:0;border-radius:4px;background:var(--felt);cursor:default;min-width:0;min-height:0}
+.cell.legal{cursor:pointer}
+.cell.legal::after{content:"";position:absolute;inset:38%;border-radius:50%;background:rgba(255,255,255,.25)}
+.cell.legal:hover,.cell.legal:focus-visible{background:#26845a;outline:none}
+.cell.pick{background:#2e9a69;box-shadow:inset 0 0 0 3px var(--brass)}
+.cell.pick::after{background:var(--brass);inset:34%}
+.cell .d{position:absolute;inset:9%;border-radius:50%}
+.cell .d.b{background:radial-gradient(circle at 35% 30%,#5c5c5c,#141414 62%);box-shadow:0 2px 0 rgba(0,0,0,.45)}
+.cell .d.w{background:radial-gradient(circle at 35% 30%,#fff,#d8d2c5 70%);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.cell .d.flip{animation:flip .35s ease}
+@keyframes flip{50%{transform:scaleX(.05)}}
+.cell .d.ghost{opacity:.35}
+.cell.last .d{outline:2px solid var(--brass);outline-offset:1px}
+.cell.undo{animation:undo .6s ease}
+@keyframes undo{0%{background:#ff6b6b}100%{background:var(--felt)}}
+
+.call{display:flex;gap:8px;align-items:stretch}
+.status{flex:1;min-height:46px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:6px 12px;display:grid;place-items:center;text-align:center;font-size:13px;line-height:1.5}
+.status b{color:var(--brass)}
+.status .x{color:#ff8c8c}
+.doubt{appearance:none;border:0;border-radius:10px;background:var(--ox);color:#fff;font:700 16px var(--font-display);padding:0 16px;cursor:pointer;letter-spacing:.04em}
+.pass{appearance:none;border:1px solid var(--edge);border-radius:10px;background:var(--panel);color:var(--text);font:700 14px var(--font-body);padding:0 14px;cursor:pointer}
+.hand{flex:1;display:flex;gap:5px;min-width:0;overflow-x:auto;padding:4px 2px 6px}
+.card{flex:0 0 auto;width:40px;height:56px;border:0;padding:0;border-radius:5px;background:#fffaf0;color:#2a1a10;font-family:var(--font-display);font-size:24px;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 3px 0 #9a8460,0 4px 8px rgba(0,0,0,.4);cursor:default;transition:transform .12s;position:relative}
+.card small{font-family:var(--font-body);font-size:9px;font-weight:700;margin-top:2px}
+.card.j{color:var(--ox)}
+.card.can{cursor:pointer}
+.card.can:hover,.card.can:focus-visible{transform:translateY(-6px);outline:none}
+.card.honest{box-shadow:0 3px 0 #9a8460,0 0 0 3px #6fd38f,0 4px 8px rgba(0,0,0,.4)}
+.card.honest small{color:#2f8a4c}
+.card.lie small{color:var(--ox)}
+.card.dim{opacity:.45}
+
+.reveal{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,6,8,.55);z-index:4;pointer-events:none}
+.bigcard{width:110px;height:154px;border-radius:12px;background:#fffaf0;color:#2a1a10;font-family:var(--font-display);font-size:64px;display:grid;place-items:center;box-shadow:0 20px 40px rgba(0,0,0,.6);animation:turnin .5s ease}
+.bigcard.lie{box-shadow:0 0 0 6px #ff6b6b,0 20px 40px rgba(0,0,0,.6)}
+.bigcard.ok{box-shadow:0 0 0 6px #6fd38f,0 20px 40px rgba(0,0,0,.6)}
+@keyframes turnin{0%{transform:rotateY(90deg) scale(.6)}100%{transform:none}}
+.stamp{position:absolute;font-family:var(--font-display);font-size:44px;color:#fff;text-shadow:0 4px 0 var(--ox),0 0 20px rgba(0,0,0,.6);transform:rotate(-12deg);margin-top:-150px}
+
+.overlay{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;padding:12px;background:rgba(14,9,11,.8);backdrop-filter:blur(3px);z-index:6}
+.panel{width:100%;max-width:440px;background:var(--text);color:#2a1a10;border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.eyebrow{margin:0;font-size:12px;font-weight:700;letter-spacing:.18em;color:var(--ox)}
+.panel h2{margin:0;font-family:var(--font-display);font-weight:400;font-size:38px;line-height:1.05;color:#2a1a10}
+.lede{margin:0;line-height:1.75;font-size:14px}
+.rules{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:5px;line-height:1.6;font-size:13px;color:#5a4440}
+.rules b{color:#2a1a10}
+.go{appearance:none;border:0;border-radius:999px;background:var(--ox);color:#fff;font:700 16px var(--font-body);padding:11px 24px;cursor:pointer;align-self:flex-start}
+.final{display:flex;align-items:center;justify-content:center;gap:16px;font-family:var(--font-display);font-size:36px;font-variant-numeric:tabular-nums}
+.final span{display:flex;align-items:center;gap:8px}
+.final .chip{width:24px;height:24px}
+button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+@media (max-width:520px){.top h1{font-size:21px}.who{width:5.6em}.card{width:34px;height:48px;font-size:20px}.panel h2{font-size:30px}.status{font-size:12px}.doubt{font-size:14px;padding:0 10px}.pass{padding:0 10px;font-size:12px}}
+@media (prefers-reduced-motion:reduce){.cell .d.flip,.bigcard,.cell.undo{animation:none}.overlay{backdrop-filter:none}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <h1>Doubt Reversi</h1>
+    <div class="ctrls">
+      <div class="seg" id="modeSeg"><button data-v="cpu" aria-pressed="true">CPU</button><button data-v="pvp" aria-pressed="false">2人</button></div>
+      <button class="btn" id="newBtn">新しく始める</button>
+      <button class="btn" id="ruleBtn">ルール</button>
+    </div>
+  </header>
+  <section class="opp" id="s1"><div class="who"><b><i class="chip w"></i><span id="n1">CPU</span></b><small>石 <span id="c1">2</span>・手札 <span id="hc1">5</span></small></div><div class="backs" id="backs1"></div><div class="piles"><div><b id="pile">0</b>場の山</div><div><b id="deck">0</b>山札</div></div></section>
+  <div class="stage" id="stage">
+    <div class="boardwrap">
+      <div class="cols" id="cols"></div>
+      <div class="rows" id="rows"></div>
+      <div class="board" id="board" role="grid" aria-label="盤"></div>
+    </div>
+    <div class="reveal" id="reveal" hidden></div>
+    <div class="overlay" id="overlay">
+      <section class="panel" id="ovTitle">
+        <p class="eyebrow">ダウト × リバーシ</p>
+        <h2>Doubt Reversi</h2>
+        <p class="lede">盤の列には A〜H の名前。石を置くには、<b>その列のカードを伏せて出して</b>「Cです」と宣言する。でも、<b>うそをついてもいい</b>。</p>
+        <ul class="rules">
+          <li>自分の番に山札から1枚引く。置けるマスをえらび、手札を1枚伏せて出すと、そのマスの列を宣言したことになる。<b>ジョーカーはどの列でも本当</b>。</li>
+          <li>相手は「<b>ダウト！</b>」か「通す」をえらぶ。</li>
+          <li>ダウトして<b>うそだったら</b>：置いた石は取り消し、うそをついた人の石が<b>2つ相手の色</b>に。</li>
+          <li>ダウトして<b>本当だったら</b>：ダウトした人の石が<b>2つ相手の色</b>に。</li>
+          <li>ダウトのたびに場の山はオープンされて捨て札に。どちらも置けなくなったら終わり。<b>石の多いほうの勝ち</b>。</li>
+        </ul>
+        <button class="go" id="startBtn">カードを配る</button>
+      </section>
+      <section class="panel" id="ovPass" hidden>
+        <p class="eyebrow">2人モード</p>
+        <h2 id="passTitle">黒の番です</h2>
+        <p class="lede">相手に手札を見られないように、端末を渡してから「見る」を押してください。</p>
+        <button class="go" id="passBtn">手札を見る</button>
+      </section>
+      <section class="panel" id="ovEnd" hidden>
+        <p class="eyebrow">GAME OVER</p>
+        <h2 id="endTitle">あなたの勝ち</h2>
+        <div class="final"><span><i class="chip b"></i><b id="f0">0</b></span><span style="color:#9a8a86">–</span><span><b id="f1">0</b><i class="chip w"></i></span></div>
+        <p class="lede" id="endText"></p>
+        <button class="go" id="againBtn">もう一ゲーム</button>
+      </section>
+    </div>
+  </div>
+  <div class="call">
+    <div class="status" id="status"><span>カードを配って始めよう</span></div>
+    <button class="doubt" id="doubtBtn" hidden>DOUBT!</button>
+    <button class="pass" id="okBtn" hidden>通す</button>
+  </div>
+  <section class="me" id="s0"><div class="who"><b><i class="chip b"></i><span id="n0">あなた</span></b><small>石 <span id="c0">2</span>・手札 <span id="hc0">5</span></small></div><div class="hand" id="hand" aria-label="あなたの手札"></div></section>
+</div>
+
+<script>
+(()=>{
+const N=8, L='ABCDEFGH', J=8, HAND0=5, HANDMAX=8;
+const D8=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+const $=id=>document.getElementById(id);
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait=ms=>new Promise(r=>setTimeout(r,reduceMotion?Math.min(ms,250):ms));
+let bd=[], deck=[], hands=[[],[]], pile=[], seen=new Array(9).fill(0), cur=0, mode='cpu', over=true, phase='idle', pick=-1, pending=null, last=-1, stats={lies:[0,0],caught:[0,0],doubts:[0,0],wrong:[0,0]};
+const NAMES=()=>mode==='cpu'?['あなた','CPU']:['黒','白'];
+const COL=['黒','白'];
+const human=p=>mode==='pvp'||p===0;
+
+/* ---------- audio ---------- */
+let actx=null, muted=false;
+function initAudio(){ if(actx) return; try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+function tone(f,d,type,v,when){ if(!actx||muted) return; try{ const t=actx.currentTime+(when||0), o=actx.createOscillator(), g=actx.createGain(); o.type=type||'triangle'; o.frequency.setValueAtTime(f,t); g.gain.setValueAtTime(v||0.08,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+d+0.02);}catch(e){} }
+const sfx={ card:()=>tone(1800,0.03,'square',0.03), place:()=>{ tone(1400,0.03,'square',0.04); tone(420,0.06,'triangle',0.09,0.01); }, flip:k=>tone(640+k*45,0.05,'square',0.03,k*0.05), doubt:()=>{ tone(200,0.1,'sawtooth',0.07); tone(150,0.18,'sawtooth',0.07,0.1); }, caught:()=>[392,330,262].forEach((f,i)=>tone(f,0.2,'triangle',0.09,i*0.12)), safe:()=>[523,659,784].forEach((f,i)=>tone(f,0.16,'triangle',0.09,i*0.09)), end:()=>[523,659,784,1046].forEach((f,i)=>tone(f,0.22,'triangle',0.1,i*0.11)) };
+
+/* ---------- reversi ---------- */
+function flipsFor(i,p){ if(bd[i]!==-1) return []; const r=Math.floor(i/N), c=i%N, out=[];
+  for(const [dr,dc] of D8){ const line=[]; let rr=r+dr, cc=c+dc; while(rr>=0&&rr<N&&cc>=0&&cc<N&&bd[rr*N+cc]===1-p){ line.push(rr*N+cc); rr+=dr; cc+=dc; } if(line.length&&rr>=0&&rr<N&&cc>=0&&cc<N&&bd[rr*N+cc]===p) out.push(...line); }
+  return out; }
+const legal=p=>{ const Lm=[]; for(let i=0;i<N*N;i++){ const f=flipsFor(i,p); if(f.length) Lm.push({i,f}); } return Lm; };
+const count=p=>bd.reduce((a,x)=>a+(x===p),0);
+function penalize(p,n){ // n of p's stones turn to the other colour
+  const mine=[]; for(let i=0;i<N*N;i++) if(bd[i]===p) mine.push(i);
+  const got=[]; for(let k=0;k<n&&mine.length>1;k++){ const j=mine.splice(Math.random()*mine.length|0,1)[0]; bd[j]=1-p; got.push(j); } return got;
+}
+
+/* ---------- cards ---------- */
+function newDeck(){ deck=[]; for(let c=0;c<8;c++) for(let k=0;k<4;k++) deck.push(c); deck.push(J,J); for(let i=deck.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [deck[i],deck[j]]=[deck[j],deck[i]]; } }
+let discard=[];
+function draw(p){ if(!deck.length&&(discard.length+pile.length)>0){ deck=discard.concat(pile); discard=[]; pile=[]; seen=new Array(9).fill(0); for(let i=deck.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [deck[i],deck[j]]=[deck[j],deck[i]]; } }
+  if(deck.length&&hands[p].length<HANDMAX){ hands[p].push(deck.pop()); hands[p].sort((a,b)=>a-b); return true; } return false; }
+
+/* ---------- DOM ---------- */
+const els=[];
+for(let c=0;c<N;c++){ const s=document.createElement('span'); s.textContent=L[c]; $('cols').appendChild(s); }
+for(let r=0;r<N;r++){ const s=document.createElement('span'); s.textContent=r+1; $('rows').appendChild(s); }
+for(let i=0;i<N*N;i++){ const b=document.createElement('button'); b.type='button'; b.className='cell'; b.setAttribute('role','gridcell'); b.tabIndex=-1;
+  b.addEventListener('click',()=>onCell(i));
+  b.addEventListener('keydown',e=>{ const r=Math.floor(i/N), c=i%N; let j=null; if(e.key==='ArrowRight') j=r*N+Math.min(N-1,c+1); else if(e.key==='ArrowLeft') j=r*N+Math.max(0,c-1); else if(e.key==='ArrowDown') j=Math.min(N-1,r+1)*N+c; else if(e.key==='ArrowUp') j=Math.max(0,r-1)*N+c; if(j!==null){ e.preventDefault(); els[j].tabIndex=0; els[j].focus(); } });
+  $('board').appendChild(b); els.push(b); }
+
+function render(flipped,ghost){
+  const F=new Set(flipped||[]);
+  const myTurn=!over&&phase==='choose'&&human(cur);
+  const Lm=myTurn?legal(cur):[]; const LS=new Set(Lm.map(m=>m.i));
+  let ft=false;
+  for(let i=0;i<N*N;i++){ const b=els[i], v=bd[i];
+    b.className='cell'+(LS.has(i)?' legal':'')+(i===pick?' pick':'')+(i===last?' last':'');
+    if(v===-1&&ghost!==i){ b.innerHTML=''; }
+    else { let d=b.querySelector('.d'); if(!d){ b.innerHTML='<span class="d"></span>'; d=b.firstChild; } d.className='d '+((ghost===i?cur:v)===0?'b':'w')+(ghost===i?' ghost':''); if(F.has(i)&&!reduceMotion){ void d.offsetWidth; d.classList.add('flip'); } }
+    b.tabIndex=LS.has(i)&&!ft?(ft=true,0):-1;
+    b.setAttribute('aria-label',L[i%N]+(Math.floor(i/N)+1)+' '+(v===0?'黒':v===1?'白':'空き')+(LS.has(i)?'（置ける）':'')); }
+  [...$('cols').children].forEach((s,c)=>s.classList.toggle('hl',pick>=0&&pick%N===c));
+  // hands: the viewer sees the hand of whoever is "me" — in pvp that's the current player
+  const viewer=mode==='pvp'?cur:0, other=1-viewer;
+  const hEl=$('hand'); hEl.innerHTML='';
+  hands[viewer].forEach((c,k)=>{ const b=document.createElement('button'); b.type='button'; b.className='card'+(c===J?' j':''); b.innerHTML=(c===J?'★':L[c])+'<small></small>';
+    const canPlay=myTurn&&viewer===cur&&pick>=0;
+    if(canPlay){ b.classList.add('can'); const honest=c===J||c===pick%N; b.classList.add(honest?'honest':'lie'); b.querySelector('small').textContent=honest?'本当':'うそ'; b.addEventListener('click',()=>playCard(k)); }
+    else if(myTurn&&viewer===cur){ b.classList.add('dim'); b.tabIndex=-1; }
+    b.setAttribute('aria-label',(c===J?'ジョーカー':L[c]+'のカード')+(canPlay?(c===J||c===pick%N?'（本当）':'（うそ）'):''));
+    hEl.appendChild(b); });
+  const bk=$('backs1'); bk.innerHTML=''; for(let k=0;k<hands[other].length;k++) bk.appendChild(document.createElement('i'));
+  $('n0').textContent=NAMES()[viewer]; $('n1').textContent=NAMES()[other];
+  $('s0').querySelector('.chip').className='chip '+(viewer===0?'b':'w'); $('s1').querySelector('.chip').className='chip '+(other===0?'b':'w');
+  $('c0').textContent=count(viewer); $('c1').textContent=count(other); $('hc0').textContent=hands[viewer].length; $('hc1').textContent=hands[other].length;
+  $('pile').textContent=pile.length; $('deck').textContent=deck.length;
+  $('s0').classList.toggle('turn',!over&&cur===viewer); $('s1').classList.toggle('turn',!over&&cur===other);
+}
+function say(h){ $('status').innerHTML='<span>'+h+'</span>'; }
+function showCall(on){ $('doubtBtn').hidden=!on; $('okBtn').hidden=!on; if(on) $('doubtBtn').focus(); }
+
+/* ---------- turn flow ---------- */
+function beginTurn(){
+  if(over) return;
+  const Lm=legal(cur);
+  if(!Lm.length){
+    if(!legal(1-cur).length){ finish(); return; }
+    say(NAMES()[cur]+'は置ける場所がないのでパス'); cur=1-cur; render(); setTimeout(beginTurn,1100); return; }
+  const drew=draw(cur); pick=-1; phase='choose';
+  if(mode==='pvp'){ $('passTitle').textContent=COL[cur]+'の番です'; showOverlay('ovPass'); render(); return; }
+  render();
+  if(!human(cur)){ say('CPUの番。カードをえらんでいます…'); setTimeout(cpuMove,900); }
+  else say(hands[cur].length?'<b>'+NAMES()[cur]+'</b>の番'+(drew?'（1枚引いた）':'')+'。置くマスをえらんでから、出すカードをタップ':'<b>'+NAMES()[cur]+'</b>の番。手札がないので、置くマスをタップするだけ');
+}
+function onCell(i){
+  initAudio();
+  if(over||phase!=='choose'||!human(cur)) return;
+  if(!flipsFor(i,cur).length) return;
+  if(!hands[cur].length){ makeMove(cur,i,null); return; }
+  pick=pick===i?-1:i; render();
+  if(pick>=0){ const have=hands[cur].some(c=>c===pick%N||c===J); say('<b>'+L[i%N]+(Math.floor(i/N)+1)+'</b> に置く。「'+L[i%N]+'です」と言って出すカードをえらんで'+(have?'（緑は本当）':'（'+L[i%N]+'のカードがない。<span class="x">うそ</span>をつくしかない）')); }
+}
+function playCard(k){ if(pick<0) return; const c=hands[cur].splice(k,1)[0]; makeMove(cur,pick,c); }
+async function makeMove(p,i,card){
+  phase='wait'; const claim=i%N, f=flipsFor(i,p);
+  bd[i]=p; for(const j of f) bd[j]=p; last=i; pick=-1;
+  if(card===null){ sfx.place(); f.slice(0,6).forEach((_,k)=>sfx.flip(k)); render(f); say(NAMES()[p]+'は手札がないので、カードなしで '+L[claim]+(Math.floor(i/N)+1)+' に置いた'); await wait(900); pending=null; return endTurn(); }
+  pending={p,i,f,card,claim}; pile.push(card);
+  sfx.card(); sfx.place(); f.slice(0,6).forEach((_,k)=>sfx.flip(k)); render(f);
+  if(card!==J&&card!==claim) stats.lies[p]++;
+  const opp=1-p;
+  if(human(opp)){
+    if(mode==='pvp'){ $('passTitle').textContent=COL[opp]+'がダウトするか決める番'; showOverlay('ovPass'); passThen=()=>{ render(); say(NAMES()[p]+'は「<b>'+L[claim]+'です</b>」と言って '+L[claim]+(Math.floor(i/N)+1)+' に置いた。ダウトする？'); showCall(true); }; return; }
+    say(NAMES()[p]+'は「<b>'+L[claim]+'です</b>」と言って '+L[claim]+(Math.floor(i/N)+1)+' に置いた。ダウトする？'); showCall(true);
+  } else {
+    say(NAMES()[p]+'は「<b>'+L[claim]+'です</b>」と言って置いた。CPUが考えています…');
+    await wait(900); respond(cpuShouldDoubt(pending));
+  }
+}
+async function respond(doubt){
+  showCall(false);
+  const {p,i,f,card,claim}=pending; const caller=1-p;
+  if(!doubt){ say(NAMES()[caller]+'は通した。'+L[claim]+(Math.floor(i/N)+1)+' の石はそのまま'); await wait(800); return endTurn(); }
+  stats.doubts[caller]++; sfx.doubt();
+  // reveal
+  const honest=card===J||card===claim;
+  for(const c of pile) seen[c]++;
+  const rv=$('reveal'); rv.hidden=false; rv.innerHTML='<div class="stamp">DOUBT!</div><div class="bigcard '+(honest?'ok':'lie')+'">'+(card===J?'★':L[card])+'</div>';
+  await wait(1200);
+  if(!honest){
+    stats.caught[p]++;
+    bd[i]=-1; for(const j of f) bd[j]=1-p; els[i].classList.add('undo');
+    const pen=penalize(p,2); sfx.caught(); render([...f,...pen]);
+    say('<span class="x">うそだった！</span>　'+NAMES()[p]+'が出したのは '+(card===J?'★':L[card])+'。置いた石は取り消し、さらに石 '+pen.length+'つが'+COL[1-p]+'に');
+  } else {
+    stats.wrong[caller]++;
+    const pen=penalize(caller,2); sfx.safe(); render(pen);
+    say('本当だった！　'+NAMES()[caller]+'のダウトは外れ。'+NAMES()[caller]+'の石 '+pen.length+'つが'+COL[p]+'に');
+  }
+  discard.push(...pile); pile=[]; await wait(1300); rv.hidden=true; rv.innerHTML=''; endTurn();
+}
+function endTurn(){ pending=null; phase='idle'; cur=1-cur; render(); setTimeout(beginTurn,350); }
+
+/* ---------- CPU ---------- */
+const W8=[[30,-12,0,-1,-1,0,-12,30],[-12,-15,-3,-3,-3,-3,-15,-12],[0,-3,0,-1,-1,0,-3,0],[-1,-3,-1,-1,-1,-1,-3,-1],[-1,-3,-1,-1,-1,-1,-3,-1],[0,-3,0,-1,-1,0,-3,0],[-12,-15,-3,-3,-3,-3,-15,-12],[30,-12,0,-1,-1,0,-12,30]];
+function cpuMove(){
+  const p=cur, ms=legal(p), h=hands[p];
+  if(!h.length){ let b=ms[0], bv=-1e9; for(const m of ms){ const v=m.f.length*0.6+W8[Math.floor(m.i/N)][m.i%N]+Math.random(); if(v>bv){ bv=v; b=m; } } makeMove(p,b.i,null); return; }
+  let best=null, bv=-1e9;
+  for(const m of ms){ const col=m.i%N; const honestIdx=h.findIndex(c=>c===col); const jIdx=h.indexOf(J);
+    const base=m.f.length*0.6+W8[Math.floor(m.i/N)][col];
+    let v, k;
+    if(honestIdx>=0){ v=base+2; k=honestIdx; }
+    else if(jIdx>=0&&base>10){ v=base+1; k=jIdx; }
+    else { v=base-6-Math.random()*4; k=null; } // a lie costs risk
+    v+=Math.random()*1.2;
+    if(v>bv){ bv=v; best={m,k}; } }
+  let k=best.k;
+  if(k===null){ // choose the least useful card to bluff with: one whose column has no legal move
+    const useful=new Set(ms.map(m=>m.i%N)); let pickK=0, low=1e9; h.forEach((c,ix)=>{ if(c===J) return; const s=(useful.has(c)?5:0)+Math.random(); if(s<low){ low=s; pickK=ix; } }); k=pickK; }
+  const card=h.splice(k,1)[0];
+  makeMove(p,best.m.i,card);
+}
+function cpuShouldDoubt(pd){
+  const col=pd.claim, mine=hands[1].filter(c=>c===col).length;
+  const unseen=4-mine-seen[col]-(0); // cards of that letter not in CPU hand or already revealed
+  if(unseen<=0&&seen[J]+hands[1].filter(c=>c===J).length>=2) return true;
+  let pr=0.12;
+  const r=Math.floor(pd.i/N), c=pd.i%N; if((r===0||r===7)&&(c===0||c===7)) pr+=0.35; else if(r===0||r===7||c===0||c===7) pr+=0.1;
+  pr+=mine*0.15; pr+=pd.f.length>=4?0.1:0;
+  return Math.random()<pr;
+}
+
+/* ---------- end & controls ---------- */
+function finish(){
+  over=true; phase='idle'; render(); sfx.end(); showCall(false);
+  const a=count(0), b=count(1); $('f0').textContent=a; $('f1').textContent=b;
+  $('endTitle').textContent=a===b?'引き分け':mode==='cpu'?(a>b?'あなたの勝ち':'CPUの勝ち'):(a>b?'黒':'白')+'の勝ち';
+  const n=NAMES();
+  $('endText').textContent='うそをついた回数 '+n[0]+stats.lies[0]+'・'+n[1]+stats.lies[1]+'／ばれた回数 '+stats.caught[0]+'・'+stats.caught[1]+'／ダウトが外れた回数 '+stats.wrong[0]+'・'+stats.wrong[1]+'。';
+  showOverlay('ovEnd');
+}
+let passThen=null;
+function showOverlay(id){ ['ovTitle','ovPass','ovEnd'].forEach(k=>$(k).hidden=k!==id); $('overlay').hidden=!id; }
+function start(){
+  bd=new Array(N*N).fill(-1); bd[27]=1; bd[36]=1; bd[28]=0; bd[35]=0;
+  newDeck(); discard=[]; hands=[[],[]]; for(let k=0;k<HAND0;k++){ draw(0); draw(1); } pile=[]; seen=new Array(9).fill(0);
+  cur=0; over=false; phase='idle'; pick=-1; last=-1; stats={lies:[0,0],caught:[0,0],doubts:[0,0],wrong:[0,0]};
+  showOverlay(null); showCall(false); render(); beginTurn();
+}
+$('doubtBtn').addEventListener('click',()=>{ initAudio(); if(pending&&human(1-pending.p)) respond(true); });
+$('okBtn').addEventListener('click',()=>{ initAudio(); if(pending&&human(1-pending.p)) respond(false); });
+$('passBtn').addEventListener('click',()=>{ showOverlay(null); if(passThen){ const f=passThen; passThen=null; f(); } else { render(); say('<b>'+COL[cur]+'</b>の番。置くマスをえらんでから、出すカードをタップ'); } });
+function segInit(id,fn){ const seg=$(id); seg.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); fn(b.dataset.v); })); }
+segInit('modeSeg',v=>{ mode=v; start(); });
+$('newBtn').addEventListener('click',start);
+$('startBtn').addEventListener('click',()=>{ initAudio(); if($('startBtn').textContent==='つづける'){ showOverlay(null); return; } start(); });
+$('againBtn').addEventListener('click',start);
+$('ruleBtn').addEventListener('click',()=>{ $('startBtn').textContent=over?'カードを配る':'つづける'; showOverlay('ovTitle'); });
+addEventListener('keydown',e=>{ if(!pending||!human(1-pending.p)||$('doubtBtn').hidden) return; if(e.key==='d'||e.key==='D') respond(true); if(e.key==='Enter'&&document.activeElement===document.body) respond(false); });
+
+/* boot: sample table */
+bd=new Array(N*N).fill(-1); bd[27]=1; bd[36]=1; bd[28]=0; bd[35]=0; hands=[[0,2,2,5,J],[1,1,1,1,1]]; deck=new Array(24).fill(0); render();
+})();
+</script>
+
+</body></html>

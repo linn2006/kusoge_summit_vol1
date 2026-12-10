@@ -1,0 +1,335 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>時そば脱出</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#0e0a08;--panel:#1a1411;--line:#3a2c22;--ink:#f3ead6;--mute:#a8987f;--acc:#e9b44c;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
+.app{max-width:900px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-right)) 18px max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:8px}
+header{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h1{margin:0;font-size:22px;letter-spacing:.2em;color:var(--acc)}
+header small{color:var(--mute);font-size:12px}
+header .sp{flex:1}
+button{font:inherit;font-family:system-ui,"Hiragino Sans",sans-serif;font-size:13px;font-weight:700;color:var(--ink);background:#2a201a;border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;touch-action:manipulation}
+button:hover{background:#3a2c22}
+.stage{position:relative}
+canvas#cv{display:block;width:100%;aspect-ratio:8/5;border-radius:6px;border:1px solid var(--line);touch-action:manipulation;background:#000}
+#msg{margin:0;min-height:3em;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:15px;line-height:1.6}
+#msg b{color:var(--acc)}
+.inv{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.inv .lbl{font-family:system-ui,sans-serif;font-size:12px;color:var(--mute);margin-right:4px}
+.slot{width:62px;height:62px;border-radius:8px;border:1px solid var(--line);background:#16110e;position:relative;cursor:pointer;padding:0}
+.slot canvas{width:100%;height:100%;display:block}
+.slot.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.slot.empty{cursor:default;opacity:.35}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.84);border-radius:6px;padding:12px}
+.card{max-width:540px;max-height:100%;overflow:auto;background:var(--panel);border:1px solid #6a4a2a;border-radius:12px;padding:18px 20px;text-align:center}
+.card h2{margin:0 0 8px;font-size:24px;letter-spacing:.15em;color:var(--acc)}
+.card p{font-size:14px;line-height:1.75;color:#e0d6c0;margin:6px 0}
+.card canvas{width:240px;height:160px;background:#120d0a;border-radius:8px;border:1px solid var(--line)}
+.card .btns{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.note{background:#ece3cc;color:#2a2116;border-radius:4px;padding:12px 14px;text-align:left;font-size:14px;line-height:1.9}
+</style>
+<div class="app">
+  <header><h1>時そば脱出</h1><small>そば屋の蔵から、十六文で出られるか</small><span class="sp"></span>
+    <button id="hintBtn">ヒント</button><button id="muteBtn">音：オン</button></header>
+  <div class="stage">
+    <canvas id="cv" width="1600" height="1000"></canvas>
+    <div class="ov" id="ovTitle"><div class="card">
+      <h2>時そば脱出</h2>
+      <p>屋台のそばを食べすぎて、うっかり寝こんでしまった。<br>目が覚めると、そこは<b>そば屋の蔵</b>の中。扉には妙な錠前。<br>「勘定 <b>十六文</b> にて 開錠」――</p>
+      <p style="font-size:13px;color:#a8987f">気になる場所をクリック（タップ）して調べよう。左右の矢印で向きを変えられる。<br>持ち物は下の欄でクリックして選び、選んだまま場所をクリックすると使える。「調べる」で詳しく見られる。</p>
+      <div class="btns"><button id="startBtn">目を覚ます</button></div>
+    </div></div>
+    <div class="ov" id="ovItem" hidden><div class="card">
+      <h2 id="itName">アイテム</h2><canvas id="itCv" width="480" height="320"></canvas><div id="itDesc"></div>
+      <div class="btns"><button id="actBtn" hidden>割る</button><button id="itClose">閉じる</button></div>
+    </div></div>
+    <div class="ov" id="ovEnd" hidden><div class="card">
+      <h2>脱出成功</h2><p id="endText"></p><div class="btns"><button id="againBtn">もう一度</button></div>
+    </div></div>
+  </div>
+  <p id="msg">……う、ううん。</p>
+  <div class="inv"><span class="lbl">持ち物</span><div class="row" id="inv"></div><span style="flex:1"></span><button id="lookBtn">調べる</button></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const W=800,H=500,cv=$('cv'),ctx=cv.getContext('2d');ctx.scale(2,2);
+const SERIF='"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif',SANS='system-ui,"Hiragino Sans",sans-serif';
+let state='title',view=0,zoom=null,sel=null,items=[],st,t0=0,clicks=0,now=0,hintN=0;
+
+/* ---------- sound ---------- */
+let AC=null,muted=false;
+function ac(){ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); return AC; }
+function tone(f,d=.08,type='sine',v=.06,delay=0,slide=0){ if(muted) return; try{ const a=ac(),t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain(); o.type=type; o.frequency.setValueAtTime(f,t); if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(40,f+slide),t+d); g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g).connect(a.destination); o.start(t); o.stop(t+d+.02);}catch(e){} }
+const sfx={click:()=>tone(700,.04,'triangle',.04),get:()=>{tone(660,.08,'sine',.07);tone(990,.12,'sine',.07,.08)},no:()=>tone(160,.12,'square',.03),
+  coin:()=>{tone(2600,.12,'triangle',.05);tone(3900,.08,'sine',.03,.01)},open:()=>{tone(220,.15,'sawtooth',.04,0,-80);tone(440,.2,'sine',.06,.15)},
+  bell:()=>[[98,.2,3],[196.5,.08,2.5],[247,.05,2],[392,.03,1.4]].forEach(([f,v,d])=>tone(f,d,'sine',v)),
+  snap:()=>{tone(900,.04,'square',.05,0,-500);tone(500,.05,'square',.04,.03)},win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.25,'sine',.07,i*.13))};
+
+/* ---------- data ---------- */
+const COUNT=['〇','ひい','ふう','みい','よう','いつ','むう','なな','やあ','ここのつ','とお','十一','十二','十三','十四','十五','十六'];
+const KOKU=[{n:9,eto:'子'},{n:8,eto:'丑'},{n:7,eto:'寅'},{n:6,eto:'卯'},{n:5,eto:'辰'},{n:4,eto:'巳'},{n:9,eto:'午'},{n:8,eto:'未'},{n:7,eto:'申'},{n:6,eto:'酉'},{n:5,eto:'戌'},{n:4,eto:'亥'}];
+const KNUM={4:'四つ',5:'五つ',6:'六つ',7:'七つ',8:'八つ',9:'九つ'};
+const ICONS=['看板','割箸','器','出汁','麺','竹輪'];
+const ANSWER=[0,1,2];
+
+function reset(){
+  st={wallet:false,zabuton:false,drawerTop:false,dial:[3,5,4],drawerOpen:false,hashiTaken:false,bowlCoins:false,clockHand:false,clockIdx:4,
+      coinsIn:0,count:0,asked:false,doorOpen:false,lastWord:'',wordT:-9,lastAns:'',ansT:-9,busy:false};
+  items=[]; sel=null; view=0; zoom=null; clicks=0; hintN=0; t0=performance.now(); renderInv();
+}
+const ITEMS={
+  zeni:{name:'銭',desc:it=>'寛永通宝。穴あき銭が <b>'+it.n+'文</b>。<br>勘定錠に入れるときは、一文ずつ数えながら。'},
+  hashi:{name:'割り箸',desc:it=>it.split===2?'割った割り箸。二本そろっている。':it.split===1?'割り箸の片方。一本だけ。':'まだ割っていない、まっさらな割り箸。<br>このままじゃ使えない。'},
+  makimono:{name:'巻物',desc:()=>'<div class="note">――時そば 抜き書き――<br>「おう、そば屋。<b>当たり屋</b>たぁ 縁起のいい<b>看板</b>だ」<br>「<b>割り箸</b>が割ってねえのがいい。清潔だ」<br>「いい<b>器</b>を使ってるねえ」<br>「<b>だし</b>が効いてる」「<b>麺</b>が細い」「<b>竹輪</b>が厚い」<br>……「ひい、ふう、みい、よう、いつ、むう、なな、<b>やあ</b>、今なんどきだい？」「へい、<b>九つ</b>で」「とお、十一……」</div>'}
+};
+function zeni(){ return items.find(i=>i.id==='zeni'); }
+function addZeni(n){ const z=zeni(); if(z) z.n+=n; else items.push({id:'zeni',n}); sfx.coin(); renderInv(); }
+function addItem(it){ items.push(it); sfx.get(); renderInv(); }
+function removeItem(it){ items=items.filter(x=>x!==it); if(sel===it) sel=null; renderInv(); }
+function renderInv(){
+  const box=$('inv'); box.innerHTML='';
+  for(let i=0;i<5;i++){ const it=items[i]; const b=document.createElement('button'); b.className='slot'+(it?'':' empty')+(it&&it===sel?' sel':'');
+    const c=document.createElement('canvas'); c.width=124; c.height=124; b.appendChild(c);
+    if(it){ const g=c.getContext('2d'); g.scale(124/120,124/120); drawItem(g,it,60,60,1); b.title=ITEMS[it.id].name;
+      b.onclick=()=>{ sel=sel===it?null:it; sfx.click(); say(sel?'<b>'+ITEMS[it.id].name+'</b>を手に持った。使いたい場所をクリック。':'手から離した。'); renderInv(); }; }
+    box.appendChild(b); }
+}
+function coinShape(g,x,y,r){ g.fillStyle='#b8862e'; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); g.strokeStyle='#6a4a18'; g.lineWidth=1.2; g.stroke(); g.fillStyle='#2a1c0c'; g.fillRect(x-r*.28,y-r*.28,r*.56,r*.56); }
+function drawItem(g,it,cx,cy,s){
+  g.save(); g.translate(cx,cy); g.scale(s,s);
+  if(it.id==='zeni'){ for(let i=0;i<Math.min(it.n,6);i++) coinShape(g,-14+(i%3)*14,-8+Math.floor(i/3)*16-(i%2)*2,9); g.fillStyle='#f3ead6'; g.font='bold 16px '+SERIF; g.textAlign='center'; g.fillText(it.n+'文',0,40); }
+  if(it.id==='hashi'){ g.rotate(-.6); g.fillStyle='#e8d9a8';
+    if(it.split===0){ g.fillRect(-4,-40,8,80); g.fillStyle='#b8a878'; g.fillRect(-.5,-10,1,50); }
+    else { g.fillRect(-8,-40,4,80); if(it.split===2){ g.rotate(.12); g.fillRect(4,-40,4,80); } } }
+  if(it.id==='makimono'){ g.fillStyle='#ece3cc'; g.fillRect(-26,-18,52,36); g.fillStyle='#7a2a1a'; g.fillRect(-32,-22,8,44); g.fillRect(24,-22,8,44); g.fillStyle='#555'; for(let i=0;i<4;i++) g.fillRect(-18,-10+i*7,36,2); }
+  g.restore();
+}
+
+/* ---------- message / inspect ---------- */
+function say(h){ $('msg').innerHTML=h; }
+let inspecting=null;
+function inspect(it){
+  if(!it){ say('「調べる」は、持ち物を1つ選んでから押してね。'); return; }
+  inspecting=it; $('itName').textContent=ITEMS[it.id].name; $('itDesc').innerHTML='<p>'+ITEMS[it.id].desc(it)+'</p>';
+  $('actBtn').hidden=!(it.id==='hashi'&&it.split===0); $('actBtn').textContent='割る';
+  const g=$('itCv').getContext('2d'); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,480,320); drawItem(g,it,240,160,2.3);
+  $('ovItem').hidden=false;
+}
+$('actBtn').onclick=()=>{ const it=inspecting; if(it&&it.id==='hashi'&&it.split===0){ it.split=2; sfx.snap(); say('パキッ。割り箸を<b>割った</b>。'); inspect(it); renderInv(); } };
+$('itClose').onclick=()=>{ $('ovItem').hidden=true; inspecting=null; };
+$('lookBtn').onclick=()=>inspect(sel);
+
+/* ---------- drawing helpers ---------- */
+function poly(pts,fill){ ctx.beginPath(); ctx.moveTo(pts[0],pts[1]); for(let i=2;i<pts.length;i+=2) ctx.lineTo(pts[i],pts[i+1]); ctx.closePath(); ctx.fillStyle=fill; ctx.fill(); }
+function txt(s,x,y,size,col,font=SERIF,align='center'){ ctx.font='bold '+size+'px '+font; ctx.fillStyle=col; ctx.textAlign=align; ctx.textBaseline='middle'; ctx.fillText(s,x,y); }
+function room(){
+  poly([0,0,800,0,690,50,110,50],'#1d140e');
+  poly([0,0,110,50,110,385,0,500],'#3a2718'); poly([800,0,690,50,690,385,800,500],'#3a2718');
+  ctx.fillStyle='#4a3220'; ctx.fillRect(110,50,580,335);
+  ctx.fillStyle='rgba(0,0,0,.18)'; for(let x=110;x<690;x+=36) ctx.fillRect(x,50,2,335);
+  ctx.fillStyle='#2a1c12'; ctx.fillRect(110,372,580,13);
+  poly([110,385,690,385,800,500,0,500],'#b8a46a');
+  ctx.strokeStyle='#7a6a3a'; ctx.lineWidth=2;
+  for(const k of [0,.5,1]){ ctx.beginPath(); ctx.moveTo(110+580*k,385); ctx.lineTo(800*k,500); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(55,442); ctx.lineTo(745,442); ctx.stroke();
+  const lg=ctx.createRadialGradient(400,40,10,400,200,420); lg.addColorStop(0,'rgba(255,200,120,.12)'); lg.addColorStop(1,'rgba(0,0,0,.35)'); ctx.fillStyle=lg; ctx.fillRect(0,0,W,H);
+}
+function arrows(){ const c='rgba(243,234,214,'+(.35+.15*Math.sin(now*3))+')'; poly([12,250,40,226,40,274],c); poly([788,250,760,226,760,274],c); }
+function backBtn(){ ctx.fillStyle='rgba(255,255,255,.08)'; ctx.fillRect(330,462,140,32); txt('▼ もどる',400,478,15,'#f3ead6',SANS); }
+function lantern(x,y,s){ ctx.save(); ctx.translate(x,y); ctx.scale(s,s); ctx.fillStyle='rgba(255,180,90,.15)'; ctx.beginPath(); ctx.arc(0,30,55,0,7); ctx.fill();
+  ctx.fillStyle='#f3d9a0'; ctx.beginPath(); ctx.roundRect(-24,0,48,64,10); ctx.fill(); ctx.fillStyle='#2a1a10'; ctx.fillRect(-26,-4,52,6); ctx.fillRect(-26,62,52,6);
+  ctx.strokeStyle='#c8463b'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(0,18,9,0,7); ctx.stroke(); ctx.beginPath(); ctx.arc(0,18,3,0,7); ctx.stroke(); ctx.font='bold 11px '+SERIF; ctx.fillStyle='#1a1a1a'; ctx.textAlign='center'; ctx.fillText('当たり屋',0,44); ctx.restore(); }
+function iconDraw(i,x,y,s){
+  ctx.save(); ctx.translate(x,y); ctx.scale(s,s);
+  if(i===0){ ctx.fillStyle='#f3d9a0'; ctx.fillRect(-10,-14,20,26); ctx.strokeStyle='#c8463b'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,-4,5,0,7); ctx.stroke(); }
+  if(i===1){ ctx.fillStyle='#e8d9a8'; ctx.save(); ctx.rotate(.5); ctx.fillRect(-3,-16,6,32); ctx.restore(); }
+  if(i===2){ ctx.fillStyle='#7a1c1c'; ctx.beginPath(); ctx.moveTo(-15,-4); ctx.quadraticCurveTo(0,20,15,-4); ctx.fill(); ctx.fillStyle='#1a1a1a'; ctx.beginPath(); ctx.ellipse(0,-4,15,4,0,0,7); ctx.fill(); }
+  if(i===3){ ctx.strokeStyle='#ddd'; ctx.lineWidth=2.5; for(let k=-1;k<=1;k++){ ctx.beginPath(); ctx.moveTo(k*7,10); ctx.quadraticCurveTo(k*7-6,0,k*7,-12); ctx.stroke(); } }
+  if(i===4){ ctx.strokeStyle='#efe2b8'; ctx.lineWidth=2; for(let k=0;k<5;k++){ ctx.beginPath(); ctx.moveTo(-14,-8+k*4); ctx.quadraticCurveTo(0,-4+k*4,14,-8+k*4); ctx.stroke(); } }
+  if(i===5){ ctx.fillStyle='#d9a35a'; ctx.beginPath(); ctx.ellipse(0,0,14,9,0,0,7); ctx.fill(); ctx.fillStyle='#f5ead0'; ctx.beginPath(); ctx.ellipse(0,0,6,4,0,0,7); ctx.fill(); }
+  ctx.restore();
+}
+const DIRNAME=['北','東','南','西'];
+
+/* ---------- scenes ---------- */
+function drawView(){
+  room();
+  if(view===0){ // door with kanjo-lock
+    ctx.fillStyle='#2a1c12'; ctx.fillRect(300,100,200,285); ctx.fillStyle=st.doorOpen?'#0b0b1a':'#5a3e26'; ctx.fillRect(310,110,180,275);
+    if(st.doorOpen){ ctx.fillStyle='#f6edc8'; ctx.beginPath(); ctx.arc(420,170,16,0,7); ctx.fill(); ctx.fillStyle='#0b0b1a'; ctx.beginPath(); ctx.arc(426,165,14,0,7); ctx.fill(); ctx.fillStyle='#5a3e26'; ctx.fillRect(310,110,40,275); }
+    else { ctx.strokeStyle='#3a2716'; ctx.lineWidth=3; for(let y=140;y<385;y+=40){ ctx.beginPath(); ctx.moveTo(310,y); ctx.lineTo(490,y); ctx.stroke(); }
+      ctx.fillStyle='#1a1a1a'; ctx.fillRect(370,210,60,70); ctx.fillStyle='#b8862e'; ctx.fillRect(378,218,44,8); ctx.fillStyle='#e9e2cf'; ctx.fillRect(378,232,44,22); txt(COUNT[st.count],400,243,11,'#2a1810');
+      ctx.strokeStyle='#c8463b'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(430,220); ctx.quadraticCurveTo(470,200,520,110); ctx.stroke(); ctx.fillStyle='#c8463b'; ctx.beginPath(); ctx.arc(430,285,6,0,7); ctx.fill(); ctx.beginPath(); ctx.moveTo(430,270); ctx.lineTo(430,285); ctx.stroke(); }
+    ctx.fillStyle='#e9e2cf'; ctx.fillRect(520,190,90,56); txt('勘定 十六文',565,208,12,'#2a1810'); txt('にて 開錠',565,228,12,'#2a1810');
+  }
+  if(view===1){ // wa-dokei
+    ctx.fillStyle='#2a1c12'; ctx.fillRect(360,250,80,135); ctx.fillStyle='#3a2716'; ctx.fillRect(340,90,120,160);
+    ctx.fillStyle='#e9e2cf'; ctx.beginPath(); ctx.arc(400,170,52,0,7); ctx.fill();
+    KOKU.forEach((k,i)=>{ const a=i/12*6.283-1.571; txt(k.eto,400+Math.cos(a)*42,170+Math.sin(a)*42,9,'#2a1810'); });
+    if(st.clockHand){ const a=st.clockIdx/12*6.283-1.571; ctx.strokeStyle='#c8a868'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(400,170); ctx.lineTo(400+Math.cos(a)*34,170+Math.sin(a)*34); ctx.stroke(); }
+    ctx.fillStyle='#b8862e'; ctx.beginPath(); ctx.arc(400,170,5,0,7); ctx.fill();
+    ctx.strokeStyle='#c8463b'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(460,140); ctx.quadraticCurveTo(560,90,690,60); ctx.stroke();
+    txt('からくり和時計',400,75,12,'#d9c8a8');
+  }
+  if(view===2){ // yatai
+    ctx.fillStyle='#5a3a22'; ctx.fillRect(230,220,340,130); ctx.fillStyle='#6e4a2c'; ctx.fillRect(220,290,360,16);
+    ctx.fillStyle='#3a2414'; ctx.fillRect(230,130,10,160); ctx.fillRect(560,130,10,160);
+    poly([200,135,400,105,600,135,600,145,200,145],'#2a1a10');
+    ctx.fillStyle='#d9cfb3'; for(let i=0;i<6;i++) ctx.fillRect(245+i*52,145,46,30); ctx.font='bold 16px '+SERIF; ctx.fillStyle='#1a1d33'; ctx.textAlign='center'; ctx.textBaseline='middle'; ['そ','ば','御','膳','二','八'].forEach((c,i)=>ctx.fillText(c,268+i*52,161));
+    lantern(250,190,1);
+    ctx.fillStyle='#7a1c1c'; ctx.beginPath(); ctx.moveTo(420,272); ctx.quadraticCurveTo(450,300,480,272); ctx.fill(); ctx.fillStyle='#1a1a1a'; ctx.beginPath(); ctx.ellipse(450,272,30,7,0,0,7); ctx.fill();
+    if(!st.bowlCoins){ ctx.fillStyle='#d9a35a'; ctx.beginPath(); ctx.ellipse(445,270,8,4,0,0,7); ctx.fill(); }
+    // zabuton on floor
+    ctx.fillStyle=st.zabuton?'#5a1a24':'#8e2a3a'; ctx.beginPath(); ctx.moveTo(160,420); ctx.lineTo(300,420); ctx.lineTo(320,470); ctx.lineTo(140,470); ctx.closePath(); ctx.fill();
+    if(st.zabuton){ ctx.fillStyle='#8e2a3a'; ctx.save(); ctx.translate(180,400); ctx.rotate(-.3); ctx.fillRect(-60,-14,120,28); ctx.restore(); }
+  }
+  if(view===3){ // tansu + scroll
+    ctx.fillStyle='#e9e2cf'; ctx.fillRect(170,80,100,220); ctx.fillStyle='#7a2a1a'; ctx.fillRect(160,74,120,10); ctx.fillRect(160,296,120,10);
+    if(!st.makimono){ ctx.strokeStyle='#555'; ctx.lineWidth=1; for(let i=0;i<9;i++){ ctx.beginPath(); ctx.moveTo(250-i*9,100); ctx.lineTo(250-i*9,270); ctx.stroke(); } }
+    else txt('（巻物を外した）',220,190,11,'#8a7a6a');
+    ctx.fillStyle='#6e4a2c'; ctx.fillRect(380,170,240,215); ctx.fillStyle='#5a3a22';
+    for(let i=0;i<3;i++){ ctx.fillStyle=(i===0&&st.drawerTop)||(i===2&&st.drawerOpen)?'#120c08':'#8a5e36'; ctx.fillRect(392,182+i*66,216,56); if(!((i===0&&st.drawerTop)||(i===2&&st.drawerOpen))){ ctx.fillStyle='#1a1a1a'; ctx.fillRect(488,206+i*66,24,6); } }
+  }
+  arrows(); txt(DIRNAME[view]+'の壁',400,22,13,'#8a7a6a',SANS);
+}
+function drawZoom(){
+  ctx.fillStyle='#120d0a'; ctx.fillRect(0,0,W,H); const z=zoom;
+  if(z==='lock'){
+    ctx.fillStyle='#5a3e26'; ctx.fillRect(140,30,520,420); ctx.fillStyle='#1a1a1a'; ctx.fillRect(230,70,340,300);
+    txt('勘定錠',400,95,20,'#e9b44c');
+    ctx.fillStyle='#b8862e'; ctx.fillRect(270,125,120,16); txt('銭入れ口',330,155,12,'#d9c8a8');
+    ctx.fillStyle='#e9e2cf'; ctx.fillRect(270,175,260,80); txt(COUNT[st.count],400,206,34,'#2a1810'); txt('入れた銭 '+st.coinsIn+'文',400,240,12,'#6a5a4a');
+    if(now-st.wordT<1.2){ ctx.globalAlpha=Math.max(0,1.2-(now-st.wordT)); txt('「'+st.lastWord+'」',400,290,22,'#ffd56a'); ctx.globalAlpha=1; }
+    if(now-st.ansT<2.2){ ctx.globalAlpha=Math.max(0,2.2-(now-st.ansT)); txt(st.lastAns,400,320,16,'#9cd0ff'); ctx.globalAlpha=1; }
+    // cord
+    ctx.strokeStyle='#c8463b'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(520,70); ctx.lineTo(520,145); ctx.stroke(); ctx.fillStyle='#c8463b'; ctx.beginPath(); ctx.arc(520,152,10,0,7); ctx.fill();
+    txt('なんどき紐',560,128,12,'#ffb0a0',SERIF,'left'); txt('（和時計につながっている）',548,165,10,'#a8987f',SERIF,'left');
+    ctx.fillStyle='#3a2a20'; ctx.fillRect(600,330,60,60); txt('もどし',630,360,12,'#d9c8a8');
+    txt('一文ずつ数えて入れる。十六で開く',400,410,12,'#a8987f');
+    if(st.doorOpen) txt('— 開錠 —',400,355,18,'#8fd18f');
+  }
+  if(z==='clock'){
+    ctx.fillStyle='#3a2716'; ctx.fillRect(220,30,360,400); ctx.fillStyle='#e9e2cf'; ctx.beginPath(); ctx.arc(400,220,160,0,7); ctx.fill();
+    KOKU.forEach((k,i)=>{ const a=i/12*6.283-1.571; txt(k.eto,400+Math.cos(a)*132,220+Math.sin(a)*132,20,'#2a1810'); txt(KNUM[k.n],400+Math.cos(a)*98,220+Math.sin(a)*98,11,'#7a2a1a'); });
+    if(st.clockHand){ const a=st.clockIdx/12*6.283-1.571; ctx.strokeStyle='#c8a868'; ctx.lineWidth=7; ctx.beginPath(); ctx.moveTo(400,220); ctx.lineTo(400+Math.cos(a)*80,220+Math.sin(a)*80); ctx.stroke(); txt('（針は割り箸）',400,300,12,'#7a6a5a'); }
+    else txt('針が折れてなくなっている',400,300,13,'#7a2a1a');
+    ctx.fillStyle='#b8862e'; ctx.beginPath(); ctx.arc(400,220,10,0,7); ctx.fill();
+    if(st.clockHand){ ctx.fillStyle='rgba(255,255,255,.1)'; ctx.fillRect(160,190,50,60); ctx.fillRect(590,190,50,60); txt('◀',185,220,22,'#f3ead6',SANS); txt('▶',615,220,22,'#f3ead6',SANS); }
+    txt('紐を引くと、針の指す刻を答えるからくり',400,412,12,'#d9c8a8');
+  }
+  if(z==='yatai'){
+    ctx.fillStyle='#5a3a22'; ctx.fillRect(80,300,640,40); lantern(170,90,1.6);
+    ctx.fillStyle='#7a1c1c'; ctx.beginPath(); ctx.moveTo(380,230); ctx.quadraticCurveTo(480,330,580,230); ctx.fill(); ctx.fillStyle='#1a1a1a'; ctx.beginPath(); ctx.ellipse(480,230,100,26,0,0,7); ctx.fill();
+    ctx.fillStyle='#4a2e14'; ctx.beginPath(); ctx.ellipse(480,232,90,20,0,0,7); ctx.fill();
+    if(!st.bowlCoins){ for(const dx of [-24,14]){ ctx.fillStyle='#d9a35a'; ctx.beginPath(); ctx.ellipse(480+dx,228,18,11,0,0,7); ctx.fill(); ctx.fillStyle='#f5ead0'; ctx.beginPath(); ctx.ellipse(480+dx,228,8,5,0,0,7); ctx.fill(); }
+      ctx.fillStyle='rgba(255,220,120,'+(.4+.4*Math.sin(now*4))+')'; ctx.beginPath(); ctx.arc(462,240,3,0,7); ctx.fill(); }
+    txt('食べかけのしっぽく',480,380,14,'#d9c8a8');
+  }
+  if(z==='drawer'){
+    ctx.fillStyle='#8a5e36'; ctx.fillRect(140,100,520,280);
+    if(!st.drawerOpen){ txt('三つの絵柄の錠',400,135,16,'#2a1810');
+      for(let d=0;d<3;d++){ const x=260+d*140; ctx.fillStyle='#1a1410'; ctx.fillRect(x-50,165,100,140); txt('▲',x,180,16,'#d9c8a8',SANS); iconDraw(st.dial[d],x,232,2); txt(ICONS[st.dial[d]],x,272,13,'#e9e2cf'); txt('▼',x,294,16,'#d9c8a8',SANS); }
+      ctx.fillStyle='#3a2a20'; ctx.fillRect(360,322,80,36); txt('引く',400,340,14,'#e9e2cf'); txt('一の札',260,320,11,'#2a1810'); txt('二の札',400,320-0,11,'rgba(0,0,0,0)'); }
+    else { ctx.fillStyle='#120c08'; ctx.fillRect(160,120,480,240); if(!st.hashiTaken) drawItem(ctx,{id:'hashi',split:0},400,240,2); txt('引き出しは開いている',400,145,13,'#8a7a6a'); }
+  }
+  if(z==='top'){ ctx.fillStyle='#120c08'; ctx.fillRect(160,120,480,240); if(!st.wallet){ ctx.fillStyle='#4a6a8a'; ctx.beginPath(); ctx.roundRect(340,200,120,80,10); ctx.fill(); ctx.fillStyle='#2a4a6a'; ctx.fillRect(340,220,120,8); txt('財布',400,300,13,'#d9c8a8'); } else txt('空っぽだ',400,240,14,'#8a7a6a'); }
+  backBtn();
+}
+function draw(){ ctx.clearRect(0,0,W,H); if(!st){ room(); return; } if(zoom) drawZoom(); else drawView(); if(sel){ ctx.fillStyle='rgba(233,180,76,.15)'; ctx.fillRect(0,0,W,4); } }
+
+/* ---------- hotspots ---------- */
+function hs(){
+  const L=[],add=(x,y,w,h,f)=>L.push({x,y,w,h,f});
+  if(zoom){ add(330,460,140,40,()=>{ zoom=null; sfx.click(); say(''); });
+    if(zoom==='lock'){ add(260,115,140,40,insertCoin); add(500,130,40,40,pullCord); add(270,175,260,80,()=>say('勘定錠の数え窓。いまは「<b>'+COUNT[st.count]+'</b>」。')); add(600,330,60,60,giveBack); }
+    if(zoom==='clock'){ add(240,60,320,320,()=>{ if(!st.clockHand){ if(sel&&sel.id==='hashi'){ if(sel.split===0){ sfx.no(); say('割っていない割り箸は太すぎて、はまらない。'); return; } st.clockHand=true; sel.split-=1; if(!sel.split) removeItem(sel); else renderInv(); sfx.click(); say('割り箸を一本、<b>時計の針</b>としてはめこんだ。'); } else say('からくり和時計。針が折れてなくなっている。細い棒があれば代わりになりそうだ。'); } else say('針はいま「<b>'+KOKU[st.clockIdx].eto+'の刻（'+KNUM[KOKU[st.clockIdx].n]+'）</b>」を指している。'); });
+      if(st.clockHand){ add(160,190,50,60,()=>{ st.clockIdx=(st.clockIdx+11)%12; sfx.click(); }); add(590,190,50,60,()=>{ st.clockIdx=(st.clockIdx+1)%12; sfx.click(); }); } }
+    if(zoom==='yatai'){ add(380,200,200,80,bowlClick); add(110,60,120,140,()=>say('「当たり屋」の行灯。的に矢が当たった絵が描いてある。縁起のいい看板だ。')); }
+    if(zoom==='drawer'){ if(!st.drawerOpen){ for(let d=0;d<3;d++){ const x=260+d*140; add(x-50,165,100,35,()=>{ st.dial[d]=(st.dial[d]+5)%6; sfx.click(); }); add(x-50,275,100,35,()=>{ st.dial[d]=(st.dial[d]+1)%6; sfx.click(); }); } add(360,322,80,36,tryDrawer); }
+      else if(!st.hashiTaken) add(300,180,200,120,()=>{ st.hashiTaken=true; addItem({id:'hashi',split:0}); say('<b>割り箸</b>を手に入れた。まだ割っていない。'); }); }
+    if(zoom==='top'&&!st.wallet) add(330,190,140,100,()=>{ st.wallet=true; addZeni(8); say('財布の中に <b>銭が8文</b>。……そば一杯には足りない。'); });
+    return L; }
+  add(0,200,50,100,()=>{ view=(view+3)%4; sfx.click(); say(''); });
+  add(750,200,50,100,()=>{ view=(view+1)%4; sfx.click(); say(''); });
+  if(view===0){ add(310,110,180,275,()=>{ if(st.doorOpen){ escape(); return; } zoom='lock'; say('扉の<b>勘定錠</b>。銭入れ口と数え窓、それに赤い「なんどき紐」。'); }); add(520,190,90,56,()=>say('札：「勘定 十六文 にて 開錠」')); }
+  if(view===1){ add(340,90,120,160,()=>{ zoom='clock'; say(''); }); add(460,60,230,90,()=>say('赤い紐が、北の扉の錠前のほうへ伸びている。')); }
+  if(view===2){ add(230,130,340,220,()=>{ zoom='yatai'; say('蔵の中に、屋台がしまってある。'); });
+    add(140,410,180,64,()=>{ if(!st.zabuton){ st.zabuton=true; addZeni(2); say('座布団をめくると、<b>銭が2文</b>落ちていた。'); } else say('めくった座布団。もう何もない。'); }); }
+  if(view===3){ add(160,74,120,232,()=>{ if(!st.makimono){ st.makimono=true; addItem({id:'makimono'}); say('掛け軸のかわりに<b>巻物</b>が掛かっていた。持ち物から「調べる」で読める。'); } else say('巻物を外した跡。'); });
+    add(392,182,216,56,()=>{ if(!st.drawerTop){ st.drawerTop=true; sfx.click(); } zoom='top'; say(''); });
+    add(392,248,216,56,()=>say('この引き出しは空っぽだ。'));
+    add(392,314,216,56,()=>{ zoom='drawer'; say(st.drawerOpen?'':'いちばん下の引き出しに、三つの絵柄を合わせる錠。'); }); }
+  return L;
+}
+
+/* ---------- logic ---------- */
+function tryDrawer(){ if(st.dial.every((v,i)=>v===ANSWER[i])){ st.drawerOpen=true; sfx.open(); say('カチリ。<b>引き出しが開いた</b>。'); } else { sfx.no(); say('ガタッ……開かない。絵柄の順番が違うようだ。'); } }
+function bowlClick(){
+  if(st.bowlCoins){ say('つゆだけが残っている。'); return; }
+  if(!sel||sel.id!=='hashi'){ say('食べかけのしっぽく。<b>竹輪の下</b>に、何か光るものが見える。……手でつかむのは熱そうだ。'); return; }
+  if(sel.split===0){ sfx.no(); say('割り箸を割らないと、つまめない。（持ち物を「調べる」）'); return; }
+  st.bowlCoins=true; addZeni(5); say('箸で竹輪をどけると、つゆの底から<b>銭が5文</b>！'+(sel.split===1?'（一本でも、なんとかつまめた）':''));
+}
+function insertCoin(){
+  if(st.doorOpen) return;
+  const z=zeni(); if(!z||!sel||sel.id!=='zeni'){ say(z?'銭を手に持ってから入れよう。':'入れる銭を持っていない。'); return; }
+  z.n--; if(!z.n){ removeItem(z); } else renderInv();
+  st.coinsIn++; st.count++; st.lastWord=COUNT[st.count]; st.wordT=now; sfx.coin();
+  if(st.count>=16){ st.doorOpen=true; setTimeout(()=>{ sfx.open(); say('「十六！」――カチャリ。<b>勘定錠が開いた！</b>'+(st.coinsIn<16?' 払ったのは '+st.coinsIn+'文……一文浮いた！':'')); },400); }
+  else say('チャリン。「<b>'+COUNT[st.count]+'</b>」'+(st.count===15&&!zeni()?'……もう銭がない。あと一文足りない……！':''));
+}
+function pullCord(){
+  if(st.doorOpen) return;
+  if(st.asked){ say('紐はもう引いた。「もどし」で最初からにすれば、また引ける。'); return; }
+  if(!st.count){ say('まだ一文も入れていない。数えはじめてから聞くのが粋ってもんだ。'); return; }
+  st.asked=true; sfx.bell(); st.lastWord='今なんどきだい？'; st.wordT=now;
+  if(!st.clockHand){ st.lastAns='……（時計は答えない）'; st.ansT=now; say('「今なんどきだい？」……和時計からは、何の返事もない。'); return; }
+  const N=KOKU[st.clockIdx].n, skip=N-st.count;
+  setTimeout(()=>{
+    st.lastAns='からくり「へい、'+KNUM[N]+'で」'; st.ansT=now; sfx.bell();
+    if(skip>1){ say('「へい、'+KNUM[N]+'で」――ガシャン！ 「<b>数が飛んでるじゃねえか</b>」と錠が怒って、銭が全部戻ってきた。'); setTimeout(()=>giveBack(true),900); return; }
+    st.count=N; st.lastWord=COUNT[N]+'…'; st.wordT=now+.6;
+    say('「へい、'+KNUM[N]+'で」　数え窓が「<b>'+COUNT[N]+'</b>」になった。'+(skip===1?'――しめた、続きを数えよう。':'……あれ、数が戻った？'));
+  },700);
+}
+function giveBack(silent){
+  if(st.doorOpen) return;
+  if(st.coinsIn) addZeni(st.coinsIn); st.coinsIn=0; st.count=0; st.asked=false;
+  if(silent!==true) say('「もどし」を引くと、入れた銭が全部戻ってきた。');
+}
+function escape(){
+  state='end'; const sec=Math.round((performance.now()-t0)/1000);
+  $('endText').innerHTML='蔵の外は、ちょうど夜も更けた頃。<br>どこからか「そばぁ〜うぅ〜」と売り声が聞こえる。<br>……もう一杯、食っていくか。<br><br>脱出時間 <b>'+Math.floor(sec/60)+'分'+String(sec%60).padStart(2,'0')+'秒</b>／クリック '+clicks+' 回／ヒント '+hintN+' 回';
+  $('ovEnd').hidden=false; sfx.win();
+}
+function hint(){
+  if(state!=='play') return; hintN++;
+  let h;
+  const total=(zeni()?zeni().n:0)+st.coinsIn;
+  if(!st.wallet) h='西の箪笥、いちばん上の引き出しを見てみよう。';
+  else if(!st.makimono) h='西の壁の掛け軸を調べよう。';
+  else if(!st.drawerOpen) h='箪笥の下の引き出しの錠。巻物で客が「ほめた順」に、最初の三つを合わせよう（看板→割り箸→器）。';
+  else if(!st.zabuton) h='南の壁、床の座布団をめくってみよう。';
+  else if(!st.bowlCoins) h='割り箸は「調べる」→「割る」。割った箸を持って、屋台の丼（竹輪の下）を調べよう。';
+  else if(!st.clockHand) h='東の和時計は針がない。割った割り箸を持って時計をクリックすると、一本を針にできる。';
+  else if(!st.doorOpen) h='銭は'+total+'文しかない。時計の刻を「九つ（子か午）」に合わせ、扉の錠に「やあ（8）」まで入れたところで、なんどき紐を引こう。答えた刻の続きから数えてくれる。（他の刻でも「刻の数−1」まで入れて聞けばいい）';
+  else h='扉が開いた。北の扉をクリック！';
+  say('<b>ヒント</b>：'+h);
+}
+
+/* ---------- loop / input ---------- */
+function loop(t){ now=t/1000; draw(); requestAnimationFrame(loop); }
+function pos(e){ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]; }
+cv.addEventListener('click',e=>{ if(state!=='play') return; const[x,y]=pos(e); clicks++; const L=hs(); for(let i=L.length-1;i>=0;i--){ const h=L[i]; if(x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h){ h.f(); return; } } });
+cv.addEventListener('mousemove',e=>{ if(state!=='play'){ cv.style.cursor='default'; return; } const[x,y]=pos(e); cv.style.cursor=hs().some(h=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h)?'pointer':'default'; });
+function start(){ reset(); state='play'; $('ovTitle').hidden=true; $('ovEnd').hidden=true; say('……ここは、そば屋の蔵か。扉には錠前。まずは周りを調べてみよう。'); }
+$('startBtn').onclick=start; $('againBtn').onclick=start; $('hintBtn').onclick=hint;
+$('muteBtn').onclick=()=>{ muted=!muted; $('muteBtn').textContent='音：'+(muted?'オフ':'オン'); };
+renderInv(); requestAnimationFrame(loop);
+</script>
+
+</body></html>

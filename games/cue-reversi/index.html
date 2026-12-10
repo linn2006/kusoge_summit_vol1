@@ -1,0 +1,365 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>キューリバーシ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Limelight&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: one-screen app. Score row with shot counter on top, the square pool table in the middle, power meter + status at the bottom. Single-theme: a smoky billiard hall, green baize under a brass lamp, mahogany rails. */
+:root{
+  --hall:#14110e;
+  --panel:#221c17;
+  --edge:#43362a;
+  --text:#f3eadb;
+  --muted:#bba98f;
+  --brass:#d9a441;
+  --red:#d6403a;
+  --font-display:"Limelight","Didot","Bodoni 72",serif;
+  --font-body:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--hall);color:var(--text);font-family:var(--font-body);overflow:hidden}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.app{height:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:8px;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.top h1{margin:0;font-family:var(--font-display);font-weight:400;font-size:26px;line-height:1;color:var(--brass)}
+.ctrls{display:flex;gap:6px}
+.seg{display:flex;border:1px solid var(--edge);border-radius:8px;overflow:hidden}
+.seg button{appearance:none;border:0;background:var(--panel);color:var(--text);padding:6px 10px;font:700 12px var(--font-body);cursor:pointer}
+.seg button+button{border-left:1px solid var(--edge)}
+.seg button[aria-pressed="true"]{background:var(--brass);color:#2a1c05}
+.btn{appearance:none;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:8px;padding:6px 10px;font:700 12px var(--font-body);cursor:pointer;white-space:nowrap}
+.score{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.pl{display:flex;align-items:center;gap:8px;background:var(--panel);border:2px solid var(--edge);border-radius:10px;padding:6px 10px;min-width:0;transition:border-color .2s,box-shadow .2s}
+.pl.r{flex-direction:row-reverse;text-align:right}
+.pl.turn{border-color:var(--brass);box-shadow:0 0 0 3px rgba(217,164,65,.15)}
+.chip{width:24px;height:24px;border-radius:50%;flex:0 0 auto}
+.chip.b{background:radial-gradient(circle at 35% 30%,#5a5a5a,#111 62%);box-shadow:0 0 0 1px #554}
+.chip.w{background:radial-gradient(circle at 35% 30%,#fff,#d4cec2 70%)}
+.pi{display:flex;flex-direction:column;min-width:0}
+.pn{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc{font-family:var(--font-display);font-size:26px;line-height:1.05;font-variant-numeric:tabular-nums}
+.pk{font-size:10px;color:var(--muted)}
+.shots{text-align:center;font-size:11px;color:var(--muted);line-height:1.3}
+.shots b{display:block;font-family:var(--font-display);font-size:22px;color:var(--text);font-weight:400;font-variant-numeric:tabular-nums}
+.stage{position:relative;flex:1;min-height:0;container-type:size;display:grid;place-items:center}
+canvas#table{display:block;width:min(100cqw,100cqh);height:min(100cqw,100cqh);touch-action:none;cursor:crosshair}
+.foot{display:flex;gap:10px;align-items:center}
+.meter{width:110px;flex:0 0 auto;display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted)}
+.bar{height:10px;border-radius:5px;background:#0d0b09;border:1px solid var(--edge);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7bc96f,var(--brass),var(--red))}
+.status{flex:1;min-height:44px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:6px 12px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;line-height:1.5}
+.status b{color:var(--brass)}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;padding:12px;background:rgba(14,11,8,.8);backdrop-filter:blur(3px);z-index:5}
+.card{width:100%;max-width:440px;background:var(--text);color:#2a2118;border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.eyebrow{margin:0;font-size:12px;font-weight:700;letter-spacing:.18em;color:#9a6a1a}
+.card h2{margin:0;font-family:var(--font-display);font-weight:400;font-size:40px;line-height:1.05;color:#1d5a3a}
+.lede{margin:0;line-height:1.75;font-size:14px}
+.rules{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:5px;line-height:1.6;font-size:13px;color:#5a4a38}
+.rules b{color:#2a2118}
+.go{appearance:none;border:0;border-radius:999px;background:#1d5a3a;color:#fff;font:700 16px var(--font-body);padding:11px 24px;cursor:pointer;align-self:flex-start}
+.small{margin:0;font-size:12px;color:#6a5a48;line-height:1.7}
+.final{display:flex;align-items:center;justify-content:center;gap:16px;font-family:var(--font-display);font-size:36px;font-variant-numeric:tabular-nums}
+.final span{display:flex;align-items:center;gap:8px}
+button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+@media (max-width:520px){.top h1{font-size:21px}.pc{font-size:21px}.chip{width:20px;height:20px}.pl{padding:5px 8px;gap:6px}.meter{width:70px}.card h2{font-size:32px}.status{font-size:12px}}
+@media (prefers-reduced-motion:reduce){.overlay{backdrop-filter:none}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <h1>Cue Reversi</h1>
+    <div class="ctrls">
+      <div class="seg" id="modeSeg"><button data-v="cpu" aria-pressed="true">CPU</button><button data-v="pvp" aria-pressed="false">2人</button></div>
+      <button class="btn" id="newBtn">新しく始める</button>
+      <button class="btn" id="ruleBtn">ルール</button>
+    </div>
+  </header>
+  <div class="score">
+    <div class="pl" id="p0"><span class="chip b"></span><div class="pi"><span class="pn" id="n0">あなた（黒）</span><span class="pc" id="c0">0</span><span class="pk" id="k0">落とした 0</span></div></div>
+    <div class="shots">のこり<b id="left">24</b>ショット</div>
+    <div class="pl r" id="p1"><span class="chip w"></span><div class="pi"><span class="pn" id="n1">CPU（白）</span><span class="pc" id="c1">0</span><span class="pk" id="k1">落とした 0</span></div></div>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="table" aria-label="オセロ盤のビリヤード台"></canvas>
+    <div class="overlay" id="overlay">
+      <section class="card" id="ovTitle">
+        <p class="eyebrow">ビリヤード × リバーシ</p>
+        <h2>Cue Reversi</h2>
+        <p class="lede">台のラシャには8×8のマス目。赤い手球を突いて、石に当てて、自分の色に返そう。</p>
+        <ul class="rules">
+          <li>手球が<b>直接当たった石</b>は、突いた人の色に返る。</li>
+          <li>全部止まると、石は<b>いちばん近いマス</b>に収まる。そこで、返した石や動いた自分の石から、リバーシのルールで<b>相手の石をはさんで返す</b>。</li>
+          <li>ポケットに落ちた石は台から消える。手球を落とすと<b>ファウル</b>で、自分の石が1つ相手の色になる。</li>
+          <li>ひとり12ショット、合計24ショットで終わり。<b>台に残った自分の色の石</b>が多いほうが勝ち。</li>
+        </ul>
+        <button class="go" id="startBtn">ブレイク！</button>
+        <p class="small">操作：台の上をドラッグして引っぱり、はなして突く（パチンコの要領）。引くほど強い。<br>キーボード：←→で狙い、↑↓で強さ、スペースで突く。</p>
+      </section>
+      <section class="card" id="ovEnd" hidden>
+        <p class="eyebrow">GAME OVER</p>
+        <h2 id="endTitle">あなたの勝ち</h2>
+        <div class="final"><span><i class="chip b"></i><b id="f0">0</b></span><span style="color:#9a8a76">–</span><span><b id="f1">0</b><i class="chip w"></i></span></div>
+        <p class="lede" id="endText"></p>
+        <button class="go" id="againBtn">もう一ゲーム</button>
+      </section>
+    </div>
+  </div>
+  <div class="foot">
+    <div class="meter"><span>パワー</span><div class="bar"><i id="pw"></i></div></div>
+    <div class="status" id="status" aria-live="polite">ブレイクを押して始めよう</div>
+  </div>
+</div>
+
+<script>
+(()=>{
+const N=8, CELL=60, RAIL=34, T=N*CELL+RAIL*2, X0=RAIL, Y0=RAIL, BR=CELL*0.4, POCKET=26, SHOTS=24, MAXV=1500, FRIC=520;
+const D8=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+const POCKETS=[[X0,Y0],[X0+N*CELL,Y0],[X0,Y0+N*CELL],[X0+N*CELL,Y0+N*CELL],[X0,Y0+N*CELL/2],[X0+N*CELL,Y0+N*CELL/2]];
+const $=id=>document.getElementById(id);
+const canvas=$('table'), ctx=canvas.getContext('2d');
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let balls=[], cur=0, mode='cpu', shot=0, state='title', aim=-Math.PI/2, power=0.5, drag=null, potted=[0,0], fouls=[0,0], sim=null, msgT=null, now=0;
+const NAMES=()=>mode==='cpu'?['あなた','CPU']:['黒','白'];
+const COL=['黒','白'];
+const human=()=>mode==='pvp'||cur===0;
+const cellC=(r,c)=>[X0+c*CELL+CELL/2,Y0+r*CELL+CELL/2];
+
+/* ---------- audio ---------- */
+let actx=null, muted=false;
+function initAudio(){ if(actx) return; try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+function tone(f,d,type,v,when){ if(!actx||muted) return; try{ const t=actx.currentTime+(when||0), o=actx.createOscillator(), g=actx.createGain(); o.type=type||'triangle'; o.frequency.setValueAtTime(f,t); g.gain.setValueAtTime(v||0.08,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+d+0.02);}catch(e){} }
+const sfx={ cue:v=>tone(220,0.06,'square',0.04+v*0.06), clack:v=>tone(1600+Math.random()*400,0.03,'square',Math.min(0.08,0.015+v*0.06)), rail:()=>tone(140,0.05,'sine',0.06), pot:()=>{ tone(300,0.1,'sine',0.1); tone(180,0.2,'sine',0.08,0.08); }, flip:k=>tone(700+k*50,0.05,'square',0.03,k*0.05), foul:()=>tone(160,0.35,'sawtooth',0.06), end:()=>[523,659,784,1046].forEach((f,i)=>tone(f,0.22,'triangle',0.1,i*0.11)) };
+
+/* ---------- setup ---------- */
+function rack(){
+  balls=[];
+  // a reversi-style checker block in the middle, plus a few stones on each side
+  const pts=[[2,3,1],[2,4,0],[3,2,1],[3,3,0],[3,4,1],[3,5,0],[4,2,0],[4,3,1],[4,4,0],[4,5,1],[5,3,0],[5,4,1],[1,1,0],[1,6,1],[6,1,1],[6,6,0]];
+  for(const [r,c,p] of pts){ const [x,y]=cellC(r,c); balls.push({x,y,vx:0,vy:0,p,id:balls.length}); }
+  const [x,y]=cellC(7,3); balls.push({x:x+CELL/2,y,vx:0,vy:0,p:-1,cue:true,id:balls.length});
+}
+const cueBall=()=>balls.find(b=>b.cue);
+function count(p){ return balls.filter(b=>!b.cue&&b.p===p).length; }
+
+/* ---------- physics (shared by the real shot and the CPU's look-ahead) ---------- */
+function clone(bs){ return bs.map(b=>({...b})); }
+function physStep(bs,dt,ev){
+  for(const b of bs){ if(b.gone) continue; const sp=Math.hypot(b.vx,b.vy); if(sp>0){ const ns=Math.max(0,sp-FRIC*dt); b.vx*=ns/sp; b.vy*=ns/sp; } b.x+=b.vx*dt; b.y+=b.vy*dt;
+    if(b.x<X0+BR){ b.x=X0+BR; b.vx=Math.abs(b.vx)*0.82; ev&&ev.rail++; } if(b.x>X0+N*CELL-BR){ b.x=X0+N*CELL-BR; b.vx=-Math.abs(b.vx)*0.82; ev&&ev.rail++; }
+    if(b.y<Y0+BR){ b.y=Y0+BR; b.vy=Math.abs(b.vy)*0.82; ev&&ev.rail++; } if(b.y>Y0+N*CELL-BR){ b.y=Y0+N*CELL-BR; b.vy=-Math.abs(b.vy)*0.82; ev&&ev.rail++; }
+    for(const [px,py] of POCKETS) if(Math.hypot(b.x-px,b.y-py)<POCKET){ b.gone=true; b.vx=b.vy=0; ev&&ev.pots.push(b); break; } }
+  for(let i=0;i<bs.length;i++){ const a=bs[i]; if(a.gone) continue;
+    for(let j=i+1;j<bs.length;j++){ const b=bs[j]; if(b.gone) continue;
+      const dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy);
+      if(d<BR*2&&d>0){ const nx=dx/d, ny=dy/d, ov=BR*2-d; a.x-=nx*ov/2; a.y-=ny*ov/2; b.x+=nx*ov/2; b.y+=ny*ov/2;
+        const rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+        if(rv<0){ const imp=-rv*0.96; a.vx-=imp*nx; a.vy-=imp*ny; b.vx+=imp*nx; b.vy+=imp*ny;
+          if(ev){ ev.clack=Math.max(ev.clack,-rv/MAXV); if(a.cue&&!b.cue) ev.hit.add(b.id); if(b.cue&&!a.cue) ev.hit.add(a.id); } } } } }
+}
+const moving=bs=>bs.some(b=>!b.gone&&Math.hypot(b.vx,b.vy)>2);
+function settle(bs,shooter,hitIds){
+  // stones (and the cue ball) snap to the nearest free cell
+  const taken=new Map(); const active=new Set();
+  const order=bs.filter(b=>!b.gone).map(b=>{ const c=Math.max(0,Math.min(N-1,Math.floor((b.x-X0)/CELL))), r=Math.max(0,Math.min(N-1,Math.floor((b.y-Y0)/CELL))); const [cx,cy]=cellC(r,c); return {b,d:Math.hypot(b.x-cx,b.y-cy)}; }).sort((a,b)=>a.d-b.d);
+  for(const {b} of order){
+    let best=null, bd=1e9;
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++){ if(taken.has(r*N+c)) continue; const [cx,cy]=cellC(r,c); const d=Math.hypot(b.x-cx,b.y-cy); if(d<bd){ bd=d; best=[r,c]; } }
+    const [r,c]=best; taken.set(r*N+c,b); b.r=r; b.c=c; if(bd>CELL*0.25||hitIds.has(b.id)) active.add(b);
+  }
+  // hit stones become the shooter's
+  const flipped=[];
+  for(const b of bs) if(!b.gone&&!b.cue&&hitIds.has(b.id)&&b.p!==shooter){ b.p=shooter; flipped.push(b); }
+  // reversi captures from every shooter stone that was hit or moved
+  const at=(r,c)=>taken.get(r*N+c);
+  const caps=new Set();
+  for(const b of active){ if(b.cue||b.p!==shooter) continue;
+    for(const [dr,dc] of D8){ const line=[]; let rr=b.r+dr, cc=b.c+dc;
+      while(rr>=0&&rr<N&&cc>=0&&cc<N){ const o=at(rr,cc); if(!o||o.cue) { line.length=0; break; } if(o.p===1-shooter){ line.push(o); rr+=dr; cc+=dc; continue; } break; }
+      if(line.length&&rr>=0&&rr<N&&cc>=0&&cc<N){ const e=at(rr,cc); if(e&&!e.cue&&e.p===shooter) line.forEach(o=>caps.add(o)); } } }
+  for(const o of caps) o.p=shooter;
+  return {flipped,caps:[...caps],taken};
+}
+
+/* ---------- shooting ---------- */
+function shoot(ang,pw){
+  if(state!=='aim') return;
+  const cb=cueBall(); const v=MAXV*(0.15+0.85*pw);
+  cb.vx=Math.cos(ang)*v; cb.vy=Math.sin(ang)*v;
+  for(const b of balls){ b.sx=b.x; b.sy=b.y; }
+  sim={ev:{hit:new Set(),pots:[],clack:0,rail:0},shooter:cur,potsHandled:0};
+  state='roll'; sfx.cue(pw); drag=null; render();
+}
+function finishShot(){
+  const s=sim, p=s.shooter;
+  let foul=false;
+  const cb=balls.find(b=>b.cue);
+  if(cb.gone){ foul=true; }
+  const res=settle(balls,p,s.ev.hit);
+  // potted stones leave the table; credit the shooter for potting the opponent's
+  for(const b of s.ev.pots){ if(!b.cue&&b.p===1-p) potted[p]++; }
+  balls=balls.filter(b=>!b.gone||b.cue);
+  if(foul){ fouls[p]++; cb.gone=false; let spot=null; for(const [r,c] of [[7,3],[7,4],[6,3],[6,4],[7,2],[7,5],[5,3]]) if(!res.taken.has(r*N+c)){ spot=[r,c]; break; } if(!spot){ for(let k=0;k<64;k++) if(!res.taken.has(k)){ spot=[Math.floor(k/N),k%N]; break; } } [cb.x,cb.y]=cellC(spot[0],spot[1]); cb.vx=cb.vy=0;
+    const mine=balls.filter(b=>!b.cue&&b.p===p); if(mine.length){ const v=mine[Math.random()*mine.length|0]; v.p=1-p; v.flipT=now; } sfx.foul(); }
+  // animate snapping
+  for(const b of balls){ if(b.cue&&foul){ b.tx=b.x; b.ty=b.y; b.fx=b.x; b.fy=b.y; continue; } const [tx,ty]=cellC(b.r,b.c); b.fx=b.x; b.fy=b.y; b.tx=tx; b.ty=ty; }
+  state='snap'; const t0=now;
+  res.flipped.forEach(b=>b.flipT=now); res.caps.forEach((b,k)=>{ b.flipT=now+0.25+k*0.06; });
+  res.flipped.forEach((_,k)=>sfx.flip(k)); setTimeout(()=>res.caps.slice(0,6).forEach((_,k)=>sfx.flip(k+2)),250);
+  const n=NAMES()[p];
+  let m=n+'のショット。';
+  m+=res.flipped.length?'当てて <b>'+res.flipped.length+'個</b>返し、':'どの石にも当たらず、';
+  m+=res.caps.length?'はさんで <b>'+res.caps.length+'個</b>返した。':'はさめる石はなかった。';
+  const op=s.ev.pots.filter(b=>!b.cue);
+  if(op.length) m+='ポケット '+op.length+'個。';
+  if(foul) m+='<b>手球が落ちてファウル</b>：石が1つ相手の色に。';
+  say(m);
+  setTimeout(()=>{ for(const b of balls){ b.x=b.tx??b.x; b.y=b.ty??b.y; delete b.fx; } shot++; state='aim'; nextTurn(); }, reduceMotion?200:650);
+}
+function nextTurn(){
+  if(shot>=SHOTS||count(0)===0||count(1)===0){ finish(); return; }
+  cur=1-cur; render();
+  if(!human()){ state='cpu'; render(); setTimeout(cpuShot,700); }
+  else { state='aim'; setTimeout(()=>{ if(state==='aim') say('<b>'+NAMES()[cur]+'（'+COL[cur]+'）</b>の番。台をドラッグして引っぱり、はなして突こう'); },1600); }
+}
+
+/* ---------- CPU ---------- */
+function cpuShot(){
+  const p=cur, cb=cueBall();
+  let best={v:-1e9,a:0,pw:0.5};
+  const targets=balls.filter(b=>!b.cue);
+  const angs=[]; for(const t of targets){ const base=Math.atan2(t.y-cb.y,t.x-cb.x); angs.push(base,base+0.05,base-0.05); } for(let k=0;k<16;k++) angs.push(k*Math.PI/8);
+  for(const a of angs) for(const pw of [0.25,0.45,0.7]){
+    const bs=clone(balls); const c=bs.find(b=>b.cue); const v=MAXV*(0.15+0.85*pw); c.vx=Math.cos(a)*v; c.vy=Math.sin(a)*v;
+    const ev={hit:new Set(),pots:[],clack:0,rail:0}; let steps=0;
+    while(moving(bs)&&steps<900){ physStep(bs,1/120,ev); steps++; }
+    const cueGone=bs.find(b=>b.cue).gone;
+    const res=settle(bs,p,ev.hit);
+    const left=bs.filter(b=>!b.gone&&!b.cue);
+    let val=left.filter(b=>b.p===p).length-left.filter(b=>b.p!==p).length;
+    if(cueGone) val-=3;
+    val+=Math.random()*0.8;
+    if(val>best.v) best={v:val,a,pw};
+  }
+  state='aim'; aim=best.a+(Math.random()-0.5)*0.03; power=best.pw; render(); say(NAMES()[cur]+'が狙っています…');
+  setTimeout(()=>shoot(aim,power),600);
+}
+
+/* ---------- drawing ---------- */
+let S=1, dpr=1;
+function fit(){ const r=canvas.getBoundingClientRect(); dpr=Math.min(2,window.devicePixelRatio||1); S=r.width/T; canvas.width=Math.round(r.width*dpr); canvas.height=Math.round(r.height*dpr); }
+new ResizeObserver(fit).observe($('stage')); fit();
+function drawStone(b){
+  let x=b.x, y=b.y;
+  if(state==='snap'&&b.fx!==undefined){ const k=Math.min(1,(now-(b.snap0??(b.snap0=now)))/0.3), e=1-Math.pow(1-k,3); x=b.fx+(b.tx-b.fx)*e; y=b.fy+(b.ty-b.fy)*e; }
+  else delete b.snap0;
+  ctx.fillStyle='rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(x+3,y+4,BR,0,Math.PI*2); ctx.fill();
+  if(b.cue){ const g=ctx.createRadialGradient(x-BR*0.35,y-BR*0.4,2,x,y,BR); g.addColorStop(0,'#ff8a80'); g.addColorStop(0.6,'#d6403a'); g.addColorStop(1,'#8e1f1a'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,BR,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(x,y,BR*0.28,0,Math.PI*2); ctx.fill(); return; }
+  let p=b.p, sx=1;
+  if(b.flipT!==undefined){ const k=(now-b.flipT)/0.3; if(k<0) p=1-b.p; else if(k<1){ sx=Math.abs(Math.cos(k*Math.PI)); if(k<0.5) p=1-b.p; } }
+  ctx.save(); ctx.translate(x,y); ctx.scale(Math.max(0.05,sx),1);
+  const g=ctx.createRadialGradient(-BR*0.35,-BR*0.4,2,0,0,BR);
+  if(p===0){ g.addColorStop(0,'#5c5c5c'); g.addColorStop(0.65,'#141414'); g.addColorStop(1,'#050505'); } else { g.addColorStop(0,'#fff'); g.addColorStop(0.7,'#e3dccd'); g.addColorStop(1,'#b6ad9b'); }
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,BR,0,Math.PI*2); ctx.fill(); ctx.restore();
+}
+function rayFirstHit(cb,ang){
+  // ghost-ball prediction of the first stone the cue ball will touch
+  const dx=Math.cos(ang), dy=Math.sin(ang); let best=null, bt=1e9;
+  for(const b of balls){ if(b.cue) continue; const fx=b.x-cb.x, fy=b.y-cb.y, t=fx*dx+fy*dy; if(t<0) continue; const px=fx-t*dx, py=fy-t*dy, d2=px*px+py*py, R2=(BR*2)**2; if(d2>R2) continue; const tt=t-Math.sqrt(R2-d2); if(tt<bt){ bt=tt; best=b; } }
+  let tw=1e9; if(dx>0) tw=Math.min(tw,(X0+N*CELL-BR-cb.x)/dx); if(dx<0) tw=Math.min(tw,(X0+BR-cb.x)/dx); if(dy>0) tw=Math.min(tw,(Y0+N*CELL-BR-cb.y)/dy); if(dy<0) tw=Math.min(tw,(Y0+BR-cb.y)/dy);
+  return best&&bt<tw?{b:best,t:bt}:{b:null,t:tw};
+}
+function draw(){
+  ctx.setTransform(dpr*S,0,0,dpr*S,0,0);
+  // rails
+  const wood=ctx.createLinearGradient(0,0,T,T); wood.addColorStop(0,'#6b2e1a'); wood.addColorStop(1,'#3d170c'); ctx.fillStyle=wood; ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(0,0,T,T,18); else ctx.rect(0,0,T,T); ctx.fill();
+  for(const [x,y] of [[T/4,RAIL/2],[T/2,RAIL/2],[3*T/4,RAIL/2],[T/4,T-RAIL/2],[T/2,T-RAIL/2],[3*T/4,T-RAIL/2]]){ ctx.fillStyle='#e9d9b0'; ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill(); }
+  // baize
+  const felt=ctx.createRadialGradient(T/2,T*0.4,40,T/2,T/2,T*0.7); felt.addColorStop(0,'#2b8a57'); felt.addColorStop(1,'#16583a'); ctx.fillStyle=felt; ctx.fillRect(X0,Y0,N*CELL,N*CELL);
+  ctx.strokeStyle='rgba(0,0,0,.28)'; ctx.lineWidth=1.5;
+  for(let k=1;k<N;k++){ ctx.beginPath(); ctx.moveTo(X0+k*CELL,Y0); ctx.lineTo(X0+k*CELL,Y0+N*CELL); ctx.stroke(); ctx.beginPath(); ctx.moveTo(X0,Y0+k*CELL); ctx.lineTo(X0+N*CELL,Y0+k*CELL); ctx.stroke(); }
+  for(const [r,c] of [[2,2],[2,6],[6,2],[6,6]]){ ctx.fillStyle='rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(X0+c*CELL,Y0+r*CELL,3,0,Math.PI*2); ctx.fill(); }
+  for(const [x,y] of POCKETS){ ctx.fillStyle='#050403'; ctx.beginPath(); ctx.arc(x,y,POCKET,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='#8a6a2a'; ctx.lineWidth=3; ctx.stroke(); }
+  // aim guide
+  const cb=cueBall();
+  if(cb&&(state==='aim'||state==='cpu')&&(human()||state==='aim')){
+    const hit=rayFirstHit(cb,aim);
+    ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.lineWidth=1.5; ctx.setLineDash([6,6]);
+    ctx.beginPath(); ctx.moveTo(cb.x,cb.y); ctx.lineTo(cb.x+Math.cos(aim)*hit.t,cb.y+Math.sin(aim)*hit.t); ctx.stroke(); ctx.setLineDash([]);
+    if(hit.b){ const gx=cb.x+Math.cos(aim)*hit.t, gy=cb.y+Math.sin(aim)*hit.t; ctx.strokeStyle='rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(gx,gy,BR,0,Math.PI*2); ctx.stroke();
+      const nx=(hit.b.x-gx)/(BR*2), ny=(hit.b.y-gy)/(BR*2); ctx.strokeStyle='rgba(217,164,65,.8)'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(hit.b.x,hit.b.y); ctx.lineTo(hit.b.x+nx*60,hit.b.y+ny*60); ctx.stroke();
+      if(hit.b.p!==cur){ ctx.strokeStyle='rgba(217,164,65,.9)'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(hit.b.x,hit.b.y,BR+4,0,Math.PI*2); ctx.stroke(); } }
+    // cue stick
+    const back=14+power*70; ctx.strokeStyle='#c99a5b'; ctx.lineWidth=7; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(cb.x-Math.cos(aim)*(BR+back),cb.y-Math.sin(aim)*(BR+back)); ctx.lineTo(cb.x-Math.cos(aim)*(BR+back+220),cb.y-Math.sin(aim)*(BR+back+220)); ctx.stroke();
+    ctx.strokeStyle='#f3eadb'; ctx.lineWidth=7; ctx.beginPath(); ctx.moveTo(cb.x-Math.cos(aim)*(BR+back),cb.y-Math.sin(aim)*(BR+back)); ctx.lineTo(cb.x-Math.cos(aim)*(BR+back+10),cb.y-Math.sin(aim)*(BR+back+10)); ctx.stroke();
+  }
+  for(const b of balls) if(!b.gone) drawStone(b);
+  // lamp glow
+  const lamp=ctx.createRadialGradient(T/2,T*0.35,10,T/2,T/2,T*0.8); lamp.addColorStop(0,'rgba(255,220,150,.08)'); lamp.addColorStop(1,'rgba(0,0,0,.18)'); ctx.fillStyle=lamp; ctx.fillRect(0,0,T,T);
+}
+
+/* ---------- loop ---------- */
+let acc=0;
+function frame(ts){
+  const dt=Math.min(0.05,Math.max(0,(ts-(frame.last||ts))/1000)); frame.last=ts; now+=dt;
+  if(state==='roll'){
+    acc+=dt; let n=0;
+    while(acc>=1/120&&n<20){ acc-=1/120; n++; const before=sim.ev.pots.length; sim.ev.clack=0; const r0=sim.ev.rail; physStep(balls,1/120,sim.ev); if(sim.ev.clack>0.02) sfx.clack(sim.ev.clack); if(sim.ev.rail>r0) sfx.rail(); if(sim.ev.pots.length>before) sfx.pot(); }
+    if(!moving(balls)){ acc=0; finishShot(); }
+  }
+  draw(); requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- HUD ---------- */
+function render(){
+  $('c0').textContent=count(0); $('c1').textContent=count(1);
+  $('k0').textContent='落とした '+potted[0]; $('k1').textContent='落とした '+potted[1];
+  $('left').textContent=Math.max(0,SHOTS-shot);
+  $('p0').classList.toggle('turn',state!=='title'&&state!=='over'&&cur===0); $('p1').classList.toggle('turn',state!=='title'&&state!=='over'&&cur===1);
+  $('n0').textContent=NAMES()[0]+'（黒）'; $('n1').textContent=NAMES()[1]+'（白）';
+  $('pw').style.width=(power*100)+'%';
+}
+function say(h){ $('status').innerHTML='<span>'+h+'</span>'; render(); }
+
+/* ---------- input ---------- */
+function toT(e){ const r=canvas.getBoundingClientRect(); return [(e.clientX-r.left)/r.width*T,(e.clientY-r.top)/r.height*T]; }
+canvas.addEventListener('pointerdown',e=>{ initAudio(); if(state!=='aim'||!human()) return; const [x,y]=toT(e); drag={x,y}; try{canvas.setPointerCapture(e.pointerId);}catch(_){} });
+canvas.addEventListener('pointermove',e=>{
+  if(state!=='aim'||!human()) return; const [x,y]=toT(e); const cb=cueBall();
+  if(drag){ const dx=drag.x-x, dy=drag.y-y, d=Math.hypot(dx,dy); if(d>6){ aim=Math.atan2(dy,dx); power=Math.min(1,d/220); render(); } }
+  else if(e.pointerType==='mouse'){ aim=Math.atan2(y-cb.y,x-cb.x); }
+});
+canvas.addEventListener('pointerup',e=>{ if(!drag) return; const [x,y]=toT(e); const d=Math.hypot(drag.x-x,drag.y-y); drag=null; if(d>12) shoot(aim,power); });
+canvas.addEventListener('pointercancel',()=>{ drag=null; });
+addEventListener('keydown',e=>{
+  if(state!=='aim'||!human()) return; const k=e.key;
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(k)) e.preventDefault();
+  if(k==='ArrowLeft') aim-=e.shiftKey?0.002:0.03; if(k==='ArrowRight') aim+=e.shiftKey?0.002:0.03;
+  if(k==='ArrowUp') power=Math.min(1,power+0.05); if(k==='ArrowDown') power=Math.max(0.05,power-0.05);
+  if(k===' '){ initAudio(); shoot(aim,power); }
+  render();
+});
+function showOverlay(id){ ['ovTitle','ovEnd'].forEach(k=>$(k).hidden=k!==id); $('overlay').hidden=!id; }
+function start(){ rack(); cur=0; shot=0; potted=[0,0]; fouls=[0,0]; aim=-Math.PI/2; power=0.55; state='aim'; showOverlay(null); render(); say('<b>'+NAMES()[0]+'（黒）</b>からブレイク。台をドラッグして引っぱり、はなして突こう'); }
+function finish(){
+  state='over'; sfx.end(); render();
+  const a=count(0), b=count(1);
+  $('f0').textContent=a; $('f1').textContent=b;
+  $('endTitle').textContent=a===b?'引き分け':mode==='cpu'?(a>b?'あなたの勝ち':'CPUの勝ち'):(a>b?'黒':'白')+'の勝ち';
+  $('endText').textContent='ポケットに落とした相手の石　黒 '+potted[0]+'・白 '+potted[1]+'。ファウル　黒 '+fouls[0]+'・白 '+fouls[1]+'。';
+  showOverlay('ovEnd');
+}
+function segInit(id,fn){ const seg=$(id); seg.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); fn(b.dataset.v); })); }
+segInit('modeSeg',v=>{ mode=v; start(); });
+$('newBtn').addEventListener('click',start);
+$('startBtn').addEventListener('click',()=>{ initAudio(); if($('startBtn').textContent==='つづける'){ showOverlay(null); return; } start(); });
+$('againBtn').addEventListener('click',start);
+$('ruleBtn').addEventListener('click',()=>{ $('startBtn').textContent=(state==='title'||state==='over')?'ブレイク！':'つづける'; showOverlay('ovTitle'); });
+rack(); render();
+})();
+</script>
+
+</body></html>

@@ -1,0 +1,387 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>台風メーカー</title>
+<style>
+:root{ color-scheme:dark; --bg:#05080f; --panel:#0e1524; --line:#21304a; --ink:#e6eef8; --dim:#8ea0bb; --acc:#ffb84a; --red:#ff5a4a; --cy:#6fd3ff; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#05080f; } }
+:root[data-theme="dark"]{ --bg:#05080f; }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-sans-serif,system-ui,"Noto Sans JP","Hiragino Sans",sans-serif}
+body{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:10px max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left))}
+#wrap{width:100%;max-width:980px}
+#stage{position:relative;width:100%;aspect-ratio:8/5;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#02040a;container-type:inline-size;touch-action:none;user-select:none;-webkit-user-select:none}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4cqw;background:rgba(3,6,14,.72);text-align:center;padding:3cqw}
+.ov h1{margin:0;font-size:6.4cqw;letter-spacing:.06em;color:#fff}
+.ov h1 small{display:block;font-size:1.8cqw;color:var(--acc);letter-spacing:.32em;margin-top:.5cqw}
+.ov p{margin:0;font-size:1.85cqw;line-height:1.7;color:#d6e2f0;max-width:62cqw}
+.ov .row{display:flex;gap:1cqw;flex-wrap:wrap;justify-content:center;align-items:center;font-size:1.8cqw}
+button{font:inherit;font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 14px;cursor:pointer}
+button:active{transform:translateY(1px)}
+.ov button{font-size:1.9cqw;padding:.9cqw 1.8cqw}
+.ov button.sel{background:#3a2a0e;border-color:var(--acc);color:var(--acc)}
+.ov button.go{background:#c24a16;border-color:#ff9a5a;color:#fff;font-weight:800;font-size:2.6cqw;padding:1cqw 4cqw}
+.ov table{border-collapse:collapse;font-size:1.7cqw;font-variant-numeric:tabular-nums}
+.ov td{padding:.25cqw 1.2cqw;text-align:left}
+.ov td.n{text-align:right;color:var(--acc)}
+.bar{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.bar .sp{flex:1}
+#log{margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.75;max-height:180px;overflow:auto;color:#cbd8e8;font-variant-numeric:tabular-nums}
+#log b{color:var(--acc)}
+#log .h{color:var(--cy);font-weight:700}
+.help{font-size:12px;color:var(--dim);line-height:1.8;margin-top:10px}
+.help b{color:var(--ink);font-weight:600}
+</style>
+</head>
+<body>
+<div id="wrap">
+<div id="stage">
+  <canvas id="c" width="960" height="600"></canvas>
+  <div class="ov" id="title">
+    <h1>台風メーカー<small>TROPICAL CYCLONE GAME</small></h1>
+    <p>地球儀を回して好きな海をクリックすると、そこで熱帯低気圧が生まれます。暖かい海で発達し、風に流され、陸に上がると衰えます。3つの嵐が沿岸の都市に与えた被害額の合計がスコアです。</p>
+    <div class="row">季節 <button data-s="N" class="sel">北半球の夏（8月）</button><button data-s="S">南半球の夏（2月）</button></div>
+    <button class="go" id="go">はじめる</button>
+    <p id="rec" style="font-size:1.6cqw;color:var(--dim)"></p>
+  </div>
+  <div class="ov" id="res" hidden>
+    <h1 id="resH" style="font-size:4.6cqw">被害総額</h1>
+    <table id="resT"></table>
+    <p id="resP"></p>
+    <button class="go" id="again">もう一度</button>
+  </div>
+</div>
+<div class="bar">
+  <button id="bsp">速度 ×1</button>
+  <button id="bwarm">暖水域表示: ON</button>
+  <span class="sp"></span>
+  <button id="bend">この嵐を終える</button>
+</div>
+<div id="log"><span class="h">記録</span><br>まだ嵐は発生していません。</div>
+<div class="help">
+<b>ドラッグ</b>で地球儀を回転、<b>ホイール／ピンチ</b>で拡大縮小。<b>クリック</b>した海で熱帯低気圧が発生します。<br>
+海面水温 26.5℃ 以上（オレンジの海）で発達し、陸地や冷たい海では衰えます。赤道付近（緯度5°以内）は地球の自転の効果が弱く、渦が巻かないため発生しません。<br>
+嵐の最中に地球儀をクリックすると、その方向へ進路を引き寄せる「気圧の谷」を1つの嵐につき3回まで置けます。被害額はゲーム用の概算で、実在の統計ではありません。
+</div>
+</div>
+<script>
+'use strict';
+const cv=document.getElementById('c'), g=cv.getContext('2d');
+const W=960,H=600, D2R=Math.PI/180, R2D=180/Math.PI, TAU=Math.PI*2, EARTH=6371;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
+const $=id=>document.getElementById(id);
+function fit(){ const d=Math.min(2,devicePixelRatio||1); cv.width=W*d; cv.height=H*d; g.setTransform(d,0,0,d,0,0); DPR=d; dirty=true; }
+let DPR=1, dirty=true;
+
+/* ================= rough land outlines (lon,lat) — hand-made, approximate ================= */
+const LAND=[
+ [[-168,66],[-162,70],[-156,71],[-140,70],[-128,70],[-115,68],[-95,72],[-85,70],[-80,63],[-90,57],[-82,52],[-78,58],[-70,60],[-65,60],[-61,56],[-56,52],[-60,47],[-66,45],[-70,42],[-74,40],[-76,37],[-76,35],[-81,31],[-80,26],[-81,25],[-83,29],[-89,30],[-94,29],[-97,27],[-97,22],[-95,18],[-91,19],[-87,21],[-88,16],[-84,15],[-83,11],[-80,9],[-77,8],[-80,7],[-85,10],[-87,13],[-92,14],[-96,16],[-105,20],[-110,23],[-112,27],[-115,30],[-117,32],[-121,35],[-124,40],[-124,46],[-123,49],[-130,54],[-135,58],[-140,60],[-150,61],[-158,58],[-165,55],[-160,59],[-166,62],[-165,65]],
+ [[-77,8],[-72,12],[-63,11],[-55,6],[-50,2],[-48,-1],[-40,-3],[-35,-6],[-35,-9],[-39,-14],[-39,-18],[-42,-23],[-48,-26],[-53,-34],[-58,-35],[-57,-38],[-62,-39],[-65,-42],[-65,-46],[-69,-51],[-68,-55],[-72,-53],[-75,-48],[-74,-42],[-73,-36],[-71,-30],[-70,-20],[-75,-15],[-80,-6],[-81,-3],[-80,1],[-78,4]],
+ [[-73,78],[-60,82],[-30,83],[-20,80],[-20,72],[-25,68],[-40,65],[-45,60],[-50,64],[-55,70],[-60,76]],
+ [[-10,36],[-9,39],[-9,43],[-2,43],[-1,46],[-5,48],[0,49],[3,51],[5,53],[8,54],[8,57],[10,58],[12,56],[11,54],[14,54],[20,55],[22,58],[24,60],[28,60],[23,64],[25,66],[21,63],[17,61],[19,64],[22,66],[15,68],[20,70],[28,71],[40,67],[44,68],[55,69],[60,70],[70,73],[80,73],[90,76],[105,78],[112,74],[125,73],[140,72],[150,71],[160,70],[170,70],[180,68],[180,65],[175,62],[165,60],[163,56],[156,51],[155,58],[160,61],[150,59],[143,59],[137,54],[141,52],[140,48],[136,44],[133,42],[130,42],[129,37],[127,35],[126,37],[125,39],[121,39],[122,37],[119,37],[120,34],[122,31],[121,28],[119,25],[116,23],[111,21],[108,21],[106,19],[109,13],[107,10],[105,9],[103,10],[100,13],[99,9],[103,1],[101,3],[98,8],[98,16],[94,17],[92,21],[89,22],[86,20],[80,15],[80,10],[77,8],[73,16],[72,21],[67,24],[61,25],[57,26],[52,28],[48,30],[50,26],[52,24],[56,24],[56,26],[59,22],[55,17],[52,16],[45,13],[43,15],[39,21],[35,28],[33,30],[34,32],[36,36],[30,36],[26,38],[27,41],[23,40],[23,37],[21,38],[19,42],[13,46],[12,44],[16,40],[16,38],[12,42],[9,44],[6,43],[3,43],[0,40],[-2,37],[-5,36]],
+ [[-6,36],[10,37],[11,33],[20,31],[30,31],[32,31],[35,28],[33,22],[37,18],[43,12],[51,12],[45,2],[40,-3],[40,-10],[35,-20],[33,-26],[28,-33],[20,-35],[18,-32],[12,-18],[13,-10],[9,-1],[9,4],[5,6],[-3,5],[-8,4],[-13,8],[-17,14],[-17,21],[-13,27],[-10,30]],
+ [[130,31],[131,34],[133,34],[135,34],[137,34],[140,35],[141,38],[142,40],[141,41],[140,40],[139,38],[137,37],[136,36],[133,36],[131,34.5],[130,33]],
+ [[140,42],[141,45],[145,44],[143,42]], [[132.5,33.3],[134.5,34.2],[134.7,33.3],[133,32.8]],
+ [[120,22],[122,25],[121.5,23]], [[120,18],[122,18],[122,14],[124,13],[121,13],[120,15]], [[122,8],[126,9],[126,6],[124,6]], [[123,11],[125,11],[124,10]],
+ [[109,20],[111,19],[110,18]], [[109,2],[111,-3],[116,-4],[118,1],[119,5],[116,7],[113,3]], [[95,5],[98,4],[104,-2],[106,-6],[102,-4],[96,2]],
+ [[105,-6],[114,-7],[114,-8.5],[106,-7]], [[119,-5],[120,1],[124,1],[121,-1],[123,-5]], [[131,-1],[138,-2],[146,-5],[150,-10],[143,-9],[138,-8],[133,-4]],
+ [[114,-22],[114,-26],[115,-34],[118,-35],[124,-34],[130,-32],[135,-35],[138,-35],[140,-38],[146,-39],[150,-37],[153,-31],[153,-25],[150,-22],[146,-19],[145,-15],[142,-11],[141,-17],[136,-15],[137,-12],[132,-11],[129,-15],[125,-14],[122,-18],[118,-20]],
+ [[173,-35],[178,-38],[175,-41],[174,-39]], [[172,-41],[174,-42],[171,-46],[167,-46],[170,-43]],
+ [[44,-25],[47,-25],[50,-15],[49,-12],[44,-17]], [[80,6],[82,7],[80,10]],
+ [[-5,50],[1,51],[2,53],[-1,55],[-2,57],[-5,58],[-6,56],[-3,54],[-5,52]], [[-10,52],[-6,52],[-6,55],[-10,54]], [[-24,64],[-14,64],[-15,66],[-22,66]],
+ [[-85,22],[-80,23],[-74,20],[-78,20]], [[-74,18],[-69,18],[-69,20],[-73,20]], [[-67.3,18],[-65.6,18],[-65.6,18.5],[-67.3,18.5]], [[-78.4,17.7],[-76.2,17.9],[-76.4,18.5],[-78.3,18.4]],
+ [[142,46],[143,54],[144,49]], [[-157.3,21.2],[-157.7,21.7],[-158.3,21.5]], [[-156,19],[-155,19.6],[-155.8,20.2]],
+];
+
+/* ================= cities: exposure in 億ドル (rough game values) ================= */
+const CITY=[
+ ['東京',35.68,139.69,20000],['大阪',34.69,135.5,10000],['名古屋',35.18,136.91,6000],['福岡',33.59,130.4,2500],['那覇',26.21,127.68,500],['鹿児島',31.6,130.56,500],['仙台',38.27,140.87,1200],['札幌',43.06,141.35,1500],['広島',34.39,132.46,1200],['高知',33.56,133.53,300],
+ ['ソウル',37.57,126.98,8000],['釜山',35.18,129.08,2000],['上海',31.23,121.47,12000],['香港',22.32,114.17,8000],['深圳',22.54,114.06,7000],['広州',23.13,113.26,6000],['厦門',24.48,118.09,1500],['杭州',30.27,120.16,3500],['寧波',29.87,121.54,2000],['青島',36.07,120.38,2500],['天津',39.13,117.2,4000],['北京',39.9,116.4,9000],['台北',25.03,121.56,4000],['高雄',22.63,120.3,1500],['海口',20.04,110.2,400],
+ ['マニラ',14.6,120.98,2500],['セブ',10.32,123.9,400],['ダバオ',7.07,125.6,300],['ホーチミン',10.82,106.63,1500],['ハノイ',21.03,105.85,1200],['ダナン',16.05,108.2,300],['バンコク',13.75,100.5,3500],['ヤンゴン',16.84,96.17,500],
+ ['ダッカ',23.81,90.41,1500],['チッタゴン',22.36,91.78,400],['コルカタ',22.57,88.36,1500],['チェンナイ',13.08,80.27,1200],['ムンバイ',19.08,72.88,3000],['ヴィシャーカパトナム',17.69,83.22,300],['カラチ',24.86,67.0,1000],['マスカット',23.59,58.38,300],['コロンボ',6.93,79.86,300],['ドバイ',25.2,55.27,2500],
+ ['ジャカルタ',-6.2,106.8,3000],['シンガポール',1.35,103.82,5000],['クアラルンプール',3.14,101.69,1500],
+ ['シドニー',-33.87,151.21,6000],['ブリスベン',-27.47,153.03,2500],['ケアンズ',-16.92,145.77,200],['タウンズビル',-19.26,146.82,200],['ダーウィン',-12.46,130.84,200],['パース',-31.95,115.86,2000],['メルボルン',-37.81,144.96,5000],['オークランド',-36.85,174.76,1200],['スバ',-18.14,178.44,60],['ヌメア',-22.27,166.45,80],
+ ['アンタナナリボ',-18.88,47.51,150],['マプト',-25.97,32.57,150],['ベイラ',-19.84,34.84,60],['サン＝ドニ',-20.88,55.45,150],['ポートルイス',-20.16,57.5,150],['ダーバン',-29.86,31.02,600],['ケープタウン',-33.92,18.42,800],['ダルエスサラーム',-6.79,39.21,200],['モンバサ',-4.04,39.67,100],['ラゴス',6.52,3.38,1500],['ダカール',14.72,-17.47,200],['カイロ',30.04,31.24,2000],
+ ['マイアミ',25.76,-80.19,8000],['タンパ',27.95,-82.46,3000],['ニューオーリンズ',29.95,-90.07,2000],['ヒューストン',29.76,-95.37,8000],['コーパスクリスティ',27.8,-97.4,500],['ジャクソンビル',30.33,-81.66,1500],['チャールストン',32.78,-79.93,800],['ノーフォーク',36.85,-76.29,1200],['ワシントン',38.9,-77.04,7000],['フィラデルフィア',39.95,-75.17,5000],['ニューヨーク',40.71,-74.0,30000],['ボストン',42.36,-71.06,6000],['ハリファックス',44.65,-63.57,400],['モントリオール',45.5,-73.57,3000],
+ ['ホノルル',21.31,-157.86,1000],['ロサンゼルス',34.05,-118.24,15000],['サンディエゴ',32.72,-117.16,3000],['アンカレッジ',61.22,-149.9,300],
+ ['カンクン',21.16,-86.85,400],['アカプルコ',16.85,-99.88,200],['メキシコシティ',19.43,-99.13,6000],['ベラクルス',19.17,-96.13,300],['ロスカボス',22.89,-109.91,200],['マサトラン',23.25,-106.41,200],
+ ['ハバナ',23.11,-82.37,500],['サントドミンゴ',18.49,-69.93,600],['サンフアン',18.47,-66.11,1000],['キングストン',18.0,-76.79,200],['ナッソー',25.04,-77.35,300],['ブリッジタウン',13.1,-59.6,100],['パナマシティ',8.98,-79.52,600],['カラカス',10.48,-66.9,800],
+ ['リオデジャネイロ',-22.91,-43.17,4000],['サンパウロ',-23.55,-46.63,8000],['サルバドール',-12.97,-38.5,800],['ブエノスアイレス',-34.6,-58.38,5000],['リマ',-12.05,-77.04,1500],['サンティアゴ',-33.45,-70.67,2500],
+ ['ロンドン',51.5,-0.13,20000],['パリ',48.86,2.35,18000],['リスボン',38.72,-9.14,1500],['ダブリン',53.35,-6.26,2000],['アムステルダム',52.37,4.9,5000],['ハンブルク',53.55,10.0,3000],['バルセロナ',41.39,2.17,3000],['ローマ',41.9,12.5,4000],['ウラジオストク',43.12,131.89,300],
+].map(c=>({n:c[0],lat:c[1],lon:c[2],v:c[3],dmg:0,flash:0}));
+
+/* ================= climate: sea surface temperature ================= */
+let season='N';
+const BUMPS=[ // [lon,lat,sigmaLon,sigmaLat,deltaC]
+ [150,12,35,14,1.4],[133,29,12,6,1.8],[125,24,10,8,.8],[-75,33,10,6,1.4],[90,12,25,10,.9],[-80,25,18,10,1.3],[-55,18,25,10,.6],[-110,-12,30,20,-3.4],[-115,22,18,12,-3.6],[-125,32,14,10,-3],
+ [5,-15,18,15,-3.4],[-18,22,10,10,-2.6],[60,-10,30,12,.4],[160,-15,30,10,.8],[-150,10,40,10,.4],[-30,-20,25,14,-1.4],[-160,-25,40,12,-.6]];
+function sst(lat,lon){
+  const al=Math.abs(lat); let t=29.3-.0035*Math.min(al,35)**2-(al>35?.36*(al-35):0);
+  for(const [bx,by,sx,sy,dc] of BUMPS){ let dx=lon-bx; if(dx>180) dx-=360; if(dx<-180) dx+=360; t+=dc*Math.exp(-(dx*dx)/(2*sx*sx)-((lat-by)*(lat-by))/(2*sy*sy)); }
+  const summer=season==='N'?lat>0:lat<0; t+=summer?.9:-1.9;
+  return clamp(t,-1.8,31);
+}
+
+/* ================= texture & land mask ================= */
+const TW=1024, TH=512, MW=1440, MH=720;
+let TEX=null, MASK=null, showWarm=true;
+function buildMask(){
+  const c=document.createElement('canvas'); c.width=MW; c.height=MH; const x=c.getContext('2d');
+  x.fillStyle='#000'; x.fillRect(0,0,MW,MH); x.fillStyle='#fff';
+  for(const P of LAND){ x.beginPath(); P.forEach(([lo,la],i)=>{ const px=(lo+180)/360*MW, py=(90-la)/180*MH; i?x.lineTo(px,py):x.moveTo(px,py); }); x.closePath(); x.fill(); }
+  x.fillRect(0,(90+68)/180*MH,MW,MH);
+  const d=x.getImageData(0,0,MW,MH).data; MASK=new Uint8Array(MW*MH); for(let i=0;i<MW*MH;i++) MASK[i]=d[i*4]>127?1:0;
+}
+function isLand(lat,lon){ lon=((lon+180)%360+360)%360-180; const px=clamp(Math.floor((lon+180)/360*MW),0,MW-1), py=clamp(Math.floor((90-lat)/180*MH),0,MH-1); return MASK[py*MW+px]===1; }
+function nearCoast(lat,lon){ let n=0; for(const [a,b] of [[.6,0],[-.6,0],[0,.6],[0,-.6]]) n+=isLand(lat+a,lon+b)?1:0; return n; }
+function buildTexture(){
+  TEX=new Uint32Array(TW*TH);
+  let seed=7; const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
+  const noise=new Float32Array(TW*TH); for(let i=0;i<noise.length;i++) noise[i]=rnd();
+  for(let y=0;y<TH;y++){ const lat=90-(y+.5)/TH*180;
+    for(let x=0;x<TW;x++){ const lon=(x+.5)/TW*360-180, i=y*TW+x, nz=noise[i];
+      let r,gg,b;
+      if(isLand(lat,lon)){
+        const al=Math.abs(lat);
+        if(al>66||(lat>60&&lon<-15&&lon>-75)){ r=225;gg=232;b=238; }
+        else { const dry=(al>15&&al<33)?(((lon>-15&&lon<60)||(lon>115&&lon<145&&lat<0)||(lon>-118&&lon<-100&&lat>0))?1:.35):0;
+          r=lerp(52,170,dry); gg=lerp(110,150,dry); b=lerp(56,96,dry); if(al>50){ r=lerp(r,70,.5); gg=lerp(gg,100,.5); b=lerp(b,70,.5); } }
+        const f=.88+nz*.2; r*=f; gg*=f; b*=f;
+      } else {
+        const t=sst(lat,lon), u=clamp((t+2)/33,0,1);
+        r=lerp(14,24,u); gg=lerp(38,70,u); b=lerp(92,130,u);
+        if(showWarm&&t>=26.5){ const w=clamp((t-26.5)/3,0,1); r=lerp(r,170,.22+.25*w); gg=lerp(gg,90,.18+.12*w); b=lerp(b,60,.25+.2*w); }
+        const f=.95+nz*.08; r*=f; gg*=f; b*=f;
+      }
+      TEX[i]=(255<<24)|((b|0)<<16)|((gg|0)<<8)|(r|0);
+    } }
+  dirty=true;
+}
+
+/* ================= globe projection ================= */
+let lon0=135, lat0=20, zoom=1, Rg=255, CXg=W*.5, CYg=H*.52;
+function radius(){ return 255*zoom; }
+function proj(lat,lon){ const la=lat*D2R, dl=(lon-lon0)*D2R, l0=lat0*D2R;
+  const cosc=Math.sin(l0)*Math.sin(la)+Math.cos(l0)*Math.cos(la)*Math.cos(dl);
+  const x=Math.cos(la)*Math.sin(dl), y=Math.cos(l0)*Math.sin(la)-Math.sin(l0)*Math.cos(la)*Math.cos(dl);
+  return [CXg+Rg*x, CYg-Rg*y, cosc]; }
+function unproj(sx,sy){ const x=(sx-CXg)/Rg, y=-(sy-CYg)/Rg, rho=Math.hypot(x,y); if(rho>1) return null; if(rho<1e-9) return [lat0,lon0];
+  const c=Math.asin(rho), l0=lat0*D2R, sc=Math.sin(c), cc=Math.cos(c);
+  const lat=Math.asin(cc*Math.sin(l0)+y*sc*Math.cos(l0)/rho)*R2D, lon=lon0+Math.atan2(x*sc,rho*Math.cos(l0)*cc-y*Math.sin(l0)*sc)*R2D;
+  return [lat,((lon+540)%360)-180]; }
+const globeCv=document.createElement('canvas'), gg2=globeCv.getContext('2d');
+function renderGlobe(){
+  Rg=radius(); const q=(drag&&drag.moved>4)||pinch0?.5:DPR; const S=Math.ceil(Rg*2*q), r=S/2; globeCv.width=S; globeCv.height=S;
+  const img=gg2.createImageData(S,S), buf=new Uint32Array(img.data.buffer);
+  const l0=lat0*D2R, sl=Math.sin(l0), cl=Math.cos(l0);
+  const y0=Math.max(0,Math.floor(r-(CYg)*q)), y1=Math.min(S,Math.ceil(r+(H-CYg)*q)), x0=Math.max(0,Math.floor(r-CXg*q)), x1=Math.min(S,Math.ceil(r+(W-CXg)*q));
+  for(let py=y0;py<y1;py++){ const y=-(py+.5-r)/r;
+    for(let px=x0;px<x1;px++){ const x=(px+.5-r)/r, rr=x*x+y*y; if(rr>1) continue;
+      const rho=Math.sqrt(rr), c=Math.asin(rho), sc=Math.sin(c), cc=Math.cos(c);
+      const lat=Math.asin(cc*sl+(rho>0?y*sc*cl/rho:0)), lon=lon0*D2R+Math.atan2(x*sc,rho*cl*cc-y*sl*sc);
+      let tx=Math.floor(((lon*R2D+540)%360)/360*TW), ty=Math.floor((90-lat*R2D)/180*TH); if(tx>=TW) tx-=TW; if(ty>=TH) ty=TH-1;
+      const col=TEX[ty*TW+tx], z=Math.sqrt(1-rr), sh=.45+.6*Math.max(0,z*.85+x*-.25+y*.25);
+      const R=(col&255)*sh, G=((col>>8)&255)*sh, B=((col>>16)&255)*sh;
+      buf[py*S+px]=(255<<24)|((B>255?255:B)<<16)|((G>255?255:G)<<8)|(R>255?255:R); } }
+  gg2.putImageData(img,0,0); dirty=false;
+}
+
+/* ================= storms ================= */
+const NAMES=['ナギサ','ハヤテ','コハク','ミズチ','アラシ','カザネ','シオン','ヒスイ','ツムジ','オボロ','ユウナ','ライカ'];
+let nameBase=0, state='title', storms=[], storm=null, sid=0, simSpeed=1, total=0, best=0, msg='', msgT=0, pops=[], tLast=0, simAcc=0;
+try{ best=+localStorage.getItem('typhoon_best')||0; }catch(e){}
+const MAXST=3;
+const kmToDeg=km=>km/111.2;
+function gc(lat1,lon1,lat2,lon2){ const a=lat1*D2R,b=lat2*D2R,d=(lon2-lon1)*D2R; return EARTH*Math.acos(clamp(Math.sin(a)*Math.sin(b)+Math.cos(a)*Math.cos(b)*Math.cos(d),-1,1)); }
+function basinName(lat,lon){ if(lat>0&&(lon>100||lon<-180+0)) return '台風'; if(lat>0&&lon>-180&&lon<-140) return lon<-180+1?'台風':'ハリケーン'; if(lat>0&&lon>=-140&&lon<=-10) return 'ハリケーン'; return 'サイクロン'; }
+function grade(v){ return v>=54?'猛烈な':v>=44?'非常に強い':v>=33?'強い':v>=17.2?'':'熱帯低気圧'; }
+function pressure(v){ return Math.round(1010-v*v*.021); }
+function spawn(lat,lon){
+  if(isLand(lat,lon)){ say('陸の上では発生しません'); return; }
+  if(Math.abs(lat)<5){ say('赤道付近は自転の効果（コリオリ力）が弱く、渦が巻きません'); return; }
+  if(Math.abs(lat)>40){ say('高緯度の海は冷たすぎます'); return; }
+  const t=sst(lat,lon);
+  storm={id:++sid,name:NAMES[(nameBase+storms.length)%NAMES.length],lat,lon,v:16,age:0,track:[[lat,lon,16]],ridge:26+Math.random()*7,nu:0,nv:0,
+    rm:35+Math.random()*20,nudges:3,pull:null,pullT:0,dmg:0,hits:{},peak:16,born:[lat,lon],sst0:t,landfalls:0,overLand:false,ended:false,speed:0,hdg:0};
+  storms.push(storm); state='storm';
+  say(t>=26.5?`${storm.name} 発生（海面水温 ${t.toFixed(1)}℃）`:`${storm.name} 発生…でも海が冷たい（${t.toFixed(1)}℃）`);
+  logLine(`<span class="h">【${storms.length}つ目】${storm.name}</span> 発生 ${fmtLL(lat,lon)}　海面水温 ${t.toFixed(1)}℃`);
+}
+function fmtLL(lat,lon){ return `${Math.abs(lat).toFixed(1)}°${lat>=0?'N':'S'} ${Math.abs(lon).toFixed(1)}°${lon>=0?'E':'W'}`; }
+function stepStorm(s,h){ // h = hours
+  s.age+=h;
+  const al=Math.abs(s.lat), hs=s.lat>=0?1:-1;
+  // steering flow (m/s): trade easterlies → recurvature → westerlies, plus beta drift and noise
+  let u=al<s.ridge?-6.2+(al/s.ridge)*3.2:-3+(al-s.ridge)*1.5; u=Math.min(u,15);
+  let v=(al<s.ridge-4?1.8:3.2)*hs;
+  s.nu+=(-s.nu*.08+(Math.random()-.5)*1.2)*h; s.nv+=(-s.nv*.08+(Math.random()-.5)*1.2)*h;
+  u+=s.nu; v+=s.nv;
+  if(s.pull&&s.pullT>0){ const dy=s.pull[0]-s.lat, dx=((s.pull[1]-s.lon+540)%360-180)*Math.cos(s.lat*D2R), l=Math.hypot(dx,dy)||1; u+=dx/l*6.5; v+=dy/l*6.5; s.pullT-=h; if(l<1.5) s.pullT=0; }
+  const land=isLand(s.lat,s.lon); if(land){ u*=.8; v*=.8; }
+  s.speed=Math.hypot(u,v); s.hdg=Math.atan2(v,u);
+  s.lat+=v*3.6/111.2*h; s.lon+=u*3.6/(111.2*Math.max(.15,Math.cos(s.lat*D2R)))*h; s.lon=((s.lon+540)%360)-180;
+  // intensity
+  const t=sst(s.lat,s.lon);
+  if(land){ s.v-=s.v*.042*h; if(!s.overLand){ s.overLand=true; s.landfalls++; say(`${s.name} 上陸！`); logLine(`　上陸 ${fmtLL(s.lat,s.lon)}　最大風速 ${s.v.toFixed(0)}m/s`); } }
+  else { s.overLand=false;
+    let vp=t>=26?25+(t-26)*14:Math.max(0,10+(t-20)*2.5); vp=Math.min(vp,86);
+    if(al>34) vp*=clamp(1-(al-34)/16,.25,1);                 // shear in the westerlies
+    if(s.v<vp) s.v+=(vp-s.v)*.03*h*(Math.abs(s.lat)<8?.5:1); else s.v-=(s.v-vp)*.035*h; }
+  s.peak=Math.max(s.peak,s.v); s.rm=clamp(s.rm+(al>30?.3:0)*h,25,120);
+  s.track.push([s.lat,s.lon,s.v]);
+  // damage to cities
+  const ch=Math.cos(s.hdg), shd=Math.sin(s.hdg);
+  for(const c of CITY){ const d=gc(s.lat,s.lon,c.lat,c.lon); if(d>900) continue;
+    let w=d<s.rm?s.v*d/s.rm:s.v*Math.pow(s.rm/d,.5);
+    // right-hand side (left in the south) gets the forward motion added
+    const by=(c.lat-s.lat), bx=((c.lon-s.lon+540)%360-180)*Math.cos(s.lat*D2R), bl=Math.hypot(bx,by)||1;
+    const side=(ch*by-shd*bx)/bl*hs; w+=-side*s.speed*.6*Math.min(1,d/s.rm);
+    if(w<22) continue;
+    let rate=6e-6*Math.pow(w-20,2.2); if(s.speed<3) rate*=1.5;        // slow storms dump more rain
+    const loss=c.v*rate*h*Math.max(0,1-c.dmg/(c.v*.6));
+    if(loss<=0) continue;
+    c.dmg+=loss; s.dmg+=loss; total+=loss; c.flash=1; s.hits[c.n]=(s.hits[c.n]||0)+loss;
+    c.acc=(c.acc||0)+loss; if(!(c.popT>0)){ c.popT=8; if(c.acc>=1) pops.push({lat:c.lat,lon:c.lon,t:1.4,txt:'-'+fmtMoney(c.acc)}); c.acc=0; } else c.popT-=h;
+  }
+  if(s.v<13||s.age>24*16||al>62){ endStorm(s); }
+}
+function fmtMoney(x){ return x>=10000?(x/10000).toFixed(2)+'兆ドル':x>=1?Math.round(x).toLocaleString()+'億ドル':(x*100).toFixed(0)+'百万ドル'; }
+function endStorm(s){
+  if(s.ended) return; s.ended=true; storm=null;
+  const top=Object.entries(s.hits).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([n,v])=>`${n} ${fmtMoney(v)}`).join('、');
+  logLine(`　消滅　寿命 ${(s.age/24).toFixed(1)}日　最低気圧 ${pressure(s.peak)}hPa（最大 ${s.peak.toFixed(0)}m/s）　被害 <b>${fmtMoney(s.dmg)}</b>${top?'<br>　主な被害：'+top:''}`);
+  if(storms.length>=MAXST){ state='done'; setTimeout(showResult,1400); say('3つの嵐が終わりました',2); }
+  else { state='aim'; say(`次の嵐を発生させてください（あと ${MAXST-storms.length}）`,2.6); }
+}
+function showResult(){
+  state='result'; const T=$('resT');
+  T.innerHTML=storms.map(s=>`<tr><td>${s.name}</td><td>${pressure(s.peak)}hPa</td><td class="n">${fmtMoney(s.dmg)}</td></tr>`).join('')+`<tr><td colspan="2"><b>合計</b></td><td class="n"><b>${fmtMoney(total)}</b></td></tr>`;
+  const nb=total>best; if(nb){ best=total; try{localStorage.setItem('typhoon_best',best)}catch(e){} }
+  const worst=[...CITY].sort((a,b)=>b.dmg-a.dmg).slice(0,3).filter(c=>c.dmg>0).map(c=>c.n).join('・');
+  $('resP').innerHTML=(worst?`最も被害の大きかった都市：${worst}<br>`:'')+(nb?'自己ベスト更新！':`自己ベスト ${fmtMoney(best)}`);
+  $('res').hidden=false; recText();
+}
+function recText(){ $('rec').textContent=best>0?`自己ベスト ${fmtMoney(best)}`:''; }
+function say(s,t){ msg=s; msgT=t||2.2; }
+const LOG=[]; function logLine(h){ LOG.push(h); $('log').innerHTML='<span class="h">記録</span><br>'+LOG.slice(-30).join('<br>'); $('log').scrollTop=1e9; }
+
+/* ================= input ================= */
+const ptrs=new Map(); let drag=null, pinch0=null;
+function cpos(e){ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]; }
+cv.addEventListener('pointerdown',e=>{ const p=cpos(e); ptrs.set(e.pointerId,p); try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  if(ptrs.size===1) drag={x:p[0],y:p[1],lon:lon0,lat:lat0,moved:0}; else if(ptrs.size===2){ const [a,b]=[...ptrs.values()]; pinch0={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:zoom}; drag=null; } });
+cv.addEventListener('pointermove',e=>{ if(!ptrs.has(e.pointerId)) return; const p=cpos(e); ptrs.set(e.pointerId,p);
+  if(pinch0&&ptrs.size===2){ const [a,b]=[...ptrs.values()]; zoom=clamp(pinch0.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch0.d,.75,3); dirty=true; return; }
+  if(!drag) return; const dx=p[0]-drag.x, dy=p[1]-drag.y; drag.moved=Math.max(drag.moved,Math.hypot(dx,dy));
+  if(drag.moved>4){ const k=90/Rg; lon0=((drag.lon-dx*k+540)%360)-180; lat0=clamp(drag.lat+dy*k,-80,80); dirty=true; } });
+function up(e){ const p=ptrs.get(e.pointerId); ptrs.delete(e.pointerId); if(ptrs.size<2&&pinch0){ pinch0=null; dirty=true; }
+  if(drag&&drag.moved<=4&&p){ click(p[0],p[1]); } if(ptrs.size===0){ if(drag&&drag.moved>4) dirty=true; drag=null; } }
+cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',e=>{ ptrs.delete(e.pointerId); drag=null; pinch0=null; dirty=true; });
+cv.addEventListener('wheel',e=>{ e.preventDefault(); zoom=clamp(zoom*Math.exp(-e.deltaY*.0012),.75,3); dirty=true; },{passive:false});
+function click(x,y){
+  const ll=unproj(x,y); if(!ll) return;
+  if(state==='aim') spawn(ll[0],ll[1]);
+  else if(state==='storm'&&storm){ if(storm.nudges<=0){ say('気圧の谷はもう置けません'); return; }
+    storm.nudges--; storm.pull=ll; storm.pullT=36; say(`気圧の谷を設置（残り ${storm.nudges}）`); }
+}
+for(const b of document.querySelectorAll('[data-s]')) b.onclick=()=>{ season=b.dataset.s; document.querySelectorAll('[data-s]').forEach(o=>o.classList.toggle('sel',o===b)); lat0=season==='N'?20:-15; buildTexture(); };
+$('go').onclick=start; $('again').onclick=()=>{ $('res').hidden=true; $('title').hidden=false; state='title'; };
+$('bsp').onclick=function(){ simSpeed=simSpeed===1?3:simSpeed===3?8:1; this.textContent='速度 ×'+simSpeed; };
+$('bwarm').onclick=function(){ showWarm=!showWarm; this.textContent='暖水域表示: '+(showWarm?'ON':'OFF'); buildTexture(); };
+$('bend').onclick=()=>{ if(storm) endStorm(storm); };
+function start(){ nameBase=Math.floor(Math.random()*NAMES.length); storms=[]; storm=null; total=0; pops=[]; LOG.length=0; for(const c of CITY){ c.dmg=0; c.flash=0; c.acc=0; c.popT=0; }
+  $('title').hidden=true; $('res').hidden=true; state='aim'; logLine('海をクリックして1つ目の嵐を発生させてください。'); say('暖かい海（オレンジ）をクリック',3); }
+
+/* ================= drawing ================= */
+const STARS=[]; for(let i=0;i<260;i++) STARS.push([Math.random()*W,Math.random()*H,Math.random()]);
+function drawStorm(s){
+  const hs=s.lat>=0?1:-1, rot=performance.now()/1000*(1.2+s.v/40)*hs, size=260+s.v*8;
+  // clouds: spiral arms in the local tangent plane
+  const arms=s.v>33?4:3;
+  for(let a=0;a<arms;a++) for(let k=0;k<26;k++){ const u=k/25, th=rot+a*TAU/arms-hs*u*3.6, d=(30+u*size);
+    const lat=s.lat+kmToDeg(d)*Math.sin(th), lon=s.lon+kmToDeg(d)*Math.cos(th)/Math.max(.2,Math.cos(s.lat*D2R));
+    const [x,y,z]=proj(lat,lon); if(z<0) continue; const rr=(1-u*.45)*(8+s.v*.22)*(Rg/255);
+    g.fillStyle=`rgba(240,245,255,${(.55-.4*u)*clamp(s.v/30,.35,1)*Math.max(0,z)})`; g.beginPath(); g.arc(x,y,rr,0,TAU); g.fill(); }
+  const [x,y,z]=proj(s.lat,s.lon); if(z<0) return;
+  const cr=(8+s.v*.25)*Rg/255;
+  const gr=g.createRadialGradient(x,y,1,x,y,cr*1.6); gr.addColorStop(0,'rgba(255,255,255,0)'); gr.addColorStop(.3,'rgba(255,255,255,.75)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.beginPath(); g.arc(x,y,cr*1.6,0,TAU); g.fill();
+  if(s.v>33){ g.fillStyle='rgba(20,40,70,.9)'; g.beginPath(); g.arc(x,y,Math.max(1.5,cr*.18),0,TAU); g.fill(); }
+  // gale radius ring
+  const R15=s.rm*Math.pow(s.v/15,1/.55); if(R15>40){ g.strokeStyle='rgba(255,210,120,.35)'; g.setLineDash([4,4]); g.lineWidth=1; g.beginPath();
+    for(let i=0;i<=48;i++){ const th=i/48*TAU, lat=s.lat+kmToDeg(Math.min(R15,1200))*Math.sin(th), lon=s.lon+kmToDeg(Math.min(R15,1200))*Math.cos(th)/Math.max(.2,Math.cos(s.lat*D2R)); const p=proj(lat,lon); i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]); } g.stroke(); g.setLineDash([]); }
+  if(s.pull&&s.pullT>0){ const p=proj(s.pull[0],s.pull[1]); if(p[2]>0){ g.strokeStyle='rgba(120,200,255,.8)'; g.lineWidth=2; g.beginPath(); g.arc(p[0],p[1],9+3*Math.sin(performance.now()/150),0,TAU); g.stroke(); g.fillStyle='#8fd0ff'; g.font='700 11px sans-serif'; g.textAlign='center'; g.fillText('谷',p[0],p[1]+4); } }
+}
+const vCol=v=>v>=54?'#ff3b6b':v>=44?'#ff7a2a':v>=33?'#ffd23a':v>=17?'#7fe08a':'#7fb0ff';
+function draw(){
+  g.fillStyle='#02040a'; g.fillRect(0,0,W,H);
+  for(const s of STARS){ g.fillStyle=`rgba(200,215,255,${.15+.5*s[2]})`; g.fillRect(s[0],s[1],1.2,1.2); }
+  Rg=radius(); if(dirty) renderGlobe();
+  const at=g.createRadialGradient(CXg,CYg,Rg*.96,CXg,CYg,Rg*1.12); at.addColorStop(0,'rgba(90,170,255,.45)'); at.addColorStop(1,'rgba(90,170,255,0)'); g.fillStyle=at; g.beginPath(); g.arc(CXg,CYg,Rg*1.12,0,TAU); g.fill();
+  g.drawImage(globeCv,CXg-Rg,CYg-Rg,Rg*2,Rg*2);
+  // graticule
+  g.strokeStyle='rgba(255,255,255,.07)'; g.lineWidth=1;
+  for(let la=-60;la<=60;la+=30){ g.beginPath(); let pen=false; for(let lo=-180;lo<=180;lo+=4){ const p=proj(la,lo); if(p[2]>0){ pen?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]); pen=true; } else pen=false; } g.stroke(); }
+  for(const la of [-5,5]){ g.strokeStyle='rgba(255,120,120,.16)'; g.setLineDash([3,5]); g.beginPath(); let pen=false; for(let lo=-180;lo<=180;lo+=4){ const p=proj(la,lo); if(p[2]>0){ pen?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]); pen=true; } else pen=false; } g.stroke(); g.setLineDash([]); }
+  // cities
+  for(const c of CITY){ const p=proj(c.lat,c.lon); if(p[2]<.05) continue; const r=1.6+Math.sqrt(c.v)/30, dmgF=c.dmg/(c.v*.6);
+    if(c.flash>0){ g.fillStyle=`rgba(255,80,60,${c.flash*.5})`; g.beginPath(); g.arc(p[0],p[1],r+8*c.flash,0,TAU); g.fill(); }
+    g.fillStyle=dmgF>.05?`rgb(255,${Math.round(200-160*Math.min(1,dmgF*3))},80)`:'#ffe9a8'; g.beginPath(); g.arc(p[0],p[1],r,0,TAU); g.fill();
+    if(zoom>1.4&&c.v>=1500||c.v>=8000){ g.fillStyle='rgba(255,255,255,.75)'; g.font='600 10px ui-sans-serif,system-ui,sans-serif'; g.textAlign='left'; g.fillText(c.n,p[0]+r+3,p[1]+3); } }
+  // tracks
+  for(const s of storms){ g.lineWidth=2.4; for(let i=1;i<s.track.length;i++){ const a=s.track[i-1],b=s.track[i], pa=proj(a[0],a[1]), pb=proj(b[0],b[1]); if(pa[2]<0||pb[2]<0) continue;
+      g.strokeStyle=vCol(b[2]); g.globalAlpha=s===storm?.95:.5; g.beginPath(); g.moveTo(pa[0],pa[1]); g.lineTo(pb[0],pb[1]); g.stroke(); } g.globalAlpha=1;
+    const p=proj(s.born[0],s.born[1]); if(p[2]>0){ g.fillStyle='#fff'; g.beginPath(); g.arc(p[0],p[1],3,0,TAU); g.fill(); } }
+  if(storm) drawStorm(storm);
+  // popups
+  g.font='800 13px ui-sans-serif,system-ui,sans-serif'; g.textAlign='center';
+  for(const q of pops){ const p=proj(q.lat,q.lon); if(p[2]<0) continue; g.globalAlpha=clamp(q.t,0,1); g.lineWidth=3; g.strokeStyle='rgba(0,0,0,.7)'; const y=p[1]-14-(1.2-q.t)*22; g.strokeText(q.txt,p[0],y); g.fillStyle='#ff8a6a'; g.fillText(q.txt,p[0],y); }
+  g.globalAlpha=1;
+  // aim cursor
+  if(state==='aim'&&hover){ const ll=unproj(hover[0],hover[1]); if(ll){ const t=sst(ll[0],ll[1]), land=isLand(ll[0],ll[1]), ok=!land&&Math.abs(ll[0])>=5&&Math.abs(ll[0])<=40;
+      g.strokeStyle=ok?(t>=26.5?'#ffb84a':'#8fb8ff'):'#ff5a4a'; g.lineWidth=2; g.beginPath(); g.arc(hover[0],hover[1],12,0,TAU); g.stroke();
+      g.font='700 12px ui-sans-serif,system-ui,sans-serif'; g.textAlign='left'; g.lineWidth=3; g.strokeStyle='rgba(0,0,0,.7)';
+      const s1=land?'陸地':`${fmtLL(ll[0],ll[1])}  海面水温 ${t.toFixed(1)}℃`; g.strokeText(s1,hover[0]+16,hover[1]-8); g.fillStyle='#fff'; g.fillText(s1,hover[0]+16,hover[1]-8); } }
+  hud();
+}
+function panel(x,y,w,h){ g.fillStyle='rgba(6,12,24,.72)'; g.strokeStyle='rgba(120,160,220,.25)'; g.lineWidth=1; g.beginPath(); g.roundRect(x,y,w,h,8); g.fill(); g.stroke(); }
+function txt(s,x,y,size,col,al,wt){ g.font=`${wt||700} ${size}px ui-sans-serif,system-ui,"Noto Sans JP",sans-serif`; g.textAlign=al||'left'; g.fillStyle=col; g.fillText(s,x,y); }
+function hud(){
+  if(state==='title') return;
+  panel(W-262,12,250,74); txt('被害総額',W-250,34,13,'#8ea0bb'); txt(fmtMoney(total),W-24,66,26,'#ffb84a','right',800);
+  txt(`嵐 ${Math.min(storms.length,MAXST)} / ${MAXST}`,W-250,78,12,'#8ea0bb');
+  if(storm){ const s=storm; panel(12,12,270,132);
+    txt(`${basinName(s.lat,s.lon)} ${s.name}`,24,36,18,'#fff',null,800);
+    const gr=grade(s.v); txt(gr?gr+'勢力':'',24,56,13,vCol(s.v));
+    txt(`中心気圧 ${pressure(s.v)} hPa`,24,78,14,'#dfe8f4'); txt(`最大風速 ${s.v.toFixed(0)} m/s`,24,98,14,'#dfe8f4');
+    txt(`${fmtLL(s.lat,s.lon)}  ${(s.speed*3.6).toFixed(0)}km/h　経過 ${(s.age/24).toFixed(1)}日`,24,118,12,'#9fb2cc');
+    txt(`気圧の谷 残り ${s.nudges}　この嵐の被害 ${fmtMoney(s.dmg)}`,24,136,12,'#8fd0ff'); }
+  else if(state==='aim'){ panel(12,12,270,52); txt('暖かい海をクリックして発生',24,36,15,'#ffb84a',null,800); txt('赤い点線の間（緯度±5°）は発生不可',24,54,11,'#9fb2cc'); }
+  if(msgT>0){ g.globalAlpha=clamp(msgT,0,1); const w=Math.min(W-40,g.measureText(msg).width+60); panel(W/2-260,H-58,520,40); txt(msg,W/2,H-32,15,'#fff','center',800); g.globalAlpha=1; }
+  // legend
+  const lx=W-150, ly=H-112; panel(lx-10,ly-16,148,104); txt('経路の色（最大風速）',lx,ly,10,'#9fb2cc');
+  [['猛烈 54〜',54],['非常に強い 44〜',44],['強い 33〜',33],['台風 17〜',17],['熱帯低気圧',10]].forEach(([n,v],i)=>{ g.fillStyle=vCol(v); g.fillRect(lx,ly+8+i*15,14,4); txt(n,lx+20,ly+13+i*15,10,'#cfd9e8'); });
+}
+let hover=null; cv.addEventListener('pointermove',e=>{ hover=cpos(e); }); cv.addEventListener('pointerleave',()=>hover=null);
+
+/* ================= loop ================= */
+function frame(ts){ requestAnimationFrame(frame); const dt=Math.min(.1,(ts-(tLast||ts))/1000); tLast=ts;
+  if(msgT>0) msgT-=dt;
+  for(const c of CITY) if(c.flash>0) c.flash=Math.max(0,c.flash-dt*1.5);
+  for(const q of pops) q.t-=dt; pops=pops.filter(q=>q.t>0);
+  if(state==='storm'&&storm){ simAcc+=dt*10*simSpeed; while(simAcc>=1&&storm){ simAcc-=1; stepStorm(storm,1); } }
+  else simAcc=0;
+  if(state==='title'){ lon0=((lon0+dt*4+540)%360)-180; dirty=true; }
+  draw(); }
+fit(); addEventListener('resize',fit);
+buildMask(); buildTexture(); recText();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
+
+</body></html>

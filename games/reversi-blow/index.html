@@ -1,0 +1,421 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>リバーシ・ブロウ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=M+PLUS+1p:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: one-screen app. Thin title bar, the wide street canvas, then a touch pad (stick + punch) on touch devices. Single-theme: a neon night street whose pavement is a reversi board. */
+:root{
+  --night:#0d0b18;
+  --panel:#1b1730;
+  --edge:#3a3263;
+  --text:#f4f0ff;
+  --muted:#a59cc9;
+  --neon:#ff3d7f;
+  --gold:#ffd23f;
+  --font-display:"Bungee","Arial Black",sans-serif;
+  --font-body:"M PLUS 1p","Hiragino Sans","Noto Sans JP",sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--night);color:var(--text);font-family:var(--font-body);overflow:hidden}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.app{height:100%;max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:8px;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top h1{margin:0;font-family:var(--font-display);font-weight:400;font-size:22px;letter-spacing:.02em;line-height:1}
+.top h1 span{color:var(--neon)}
+.tools{display:flex;gap:6px}
+.iconbtn{appearance:none;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:8px;height:32px;padding:0 10px;font:500 12px var(--font-body);cursor:pointer}
+.stage{position:relative;flex:1;min-height:0;container-type:size;display:grid;place-items:center}
+canvas#game{display:block;width:min(100cqw,calc(100cqh*16/9));height:min(100cqh,calc(100cqw*9/16));border-radius:10px;box-shadow:0 0 0 2px var(--edge),0 0 40px rgba(255,61,127,.12);touch-action:none}
+.pad{display:none;justify-content:space-between;align-items:center;gap:12px;user-select:none;-webkit-user-select:none}
+@media (pointer:coarse){.pad{display:flex}}
+.dpad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,44px);gap:4px}
+.dpad button,.act button{appearance:none;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:10px;font:800 16px var(--font-body);touch-action:none}
+.dpad button.on,.act button.on{background:var(--edge)}
+.dpad .u{grid-column:2;grid-row:1}.dpad .l{grid-column:1;grid-row:2}.dpad .r{grid-column:3;grid-row:2}.dpad .d{grid-column:2;grid-row:3}
+.act{display:flex;gap:10px}
+.act button{width:84px;height:84px;border-radius:50%;background:var(--neon);border-color:var(--neon);font-size:18px}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;padding:12px;background:rgba(8,6,16,.78);backdrop-filter:blur(3px);z-index:5}
+.card{width:100%;max-width:470px;background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.eyebrow{margin:0;font-family:var(--font-display);font-size:12px;letter-spacing:.14em;color:var(--neon)}
+.card h2{margin:0;font-family:var(--font-display);font-weight:400;font-size:36px;line-height:1.05}
+.lede{margin:0;line-height:1.7;font-size:14px}
+.rules{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:5px;line-height:1.6;font-size:13px;color:var(--muted)}
+.rules b{color:var(--text)}
+.go{appearance:none;border:0;border-radius:999px;background:var(--neon);color:#fff;font:800 16px var(--font-body);padding:11px 24px;cursor:pointer;align-self:flex-start}
+.small{margin:0;font-size:12px;color:var(--muted);line-height:1.7}
+.big{font-family:var(--font-display);font-size:34px;color:var(--gold)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (max-width:520px){.top h1{font-size:18px}.card h2{font-size:28px}}
+@media (prefers-reduced-motion:reduce){.overlay{backdrop-filter:none}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <h1>REVERSI <span>BLOW</span></h1>
+    <div class="tools"><button class="iconbtn" id="muteBtn">音：オン</button><button class="iconbtn" id="pauseBtn" aria-label="一時停止">II</button></div>
+  </header>
+  <div class="stage" id="stage">
+    <canvas id="game" width="800" height="450" aria-label="リバーシ・ブロウのゲーム画面"></canvas>
+    <div class="overlay" id="overlay">
+      <section class="card" id="ovTitle">
+        <p class="eyebrow">BELT SCROLL × REVERSI</p>
+        <h2>リバーシ・ブロウ</h2>
+        <p class="lede">白の王に乗っ取られた盤上の街。黒のコマ、クロ介が殴って、はさんで、街を黒に返していく。</p>
+        <ul class="rules">
+          <li>白いコマを殴ると、だんだん黒に返って<b>仲間</b>になる。仲間は白にちょっかいを出してくれる。</li>
+          <li><b>はさみ打ち</b>：クロ介と黒い仲間で、同じ高さの白をはさんで殴ると、<b>一撃で返り、間にいる白もまとめて返る</b>。</li>
+          <li>白に殴られた仲間は、白に戻ってしまう。</li>
+          <li>エリアの白を全部返すと先へ進める。最後の<b>白の王</b>は、はさまないとダメージが通らない。</li>
+        </ul>
+        <button class="go" id="startBtn">スタート</button>
+        <p class="small">キーボード：←→↑↓ / WASD で移動、Z・J・スペースでパンチ、P で一時停止<br>スマホ：画面下の十字キーとパンチボタン</p>
+      </section>
+      <section class="card" id="ovPause" hidden><p class="eyebrow">PAUSE</p><h2>一時停止中</h2><button class="go" id="resumeBtn">つづける</button></section>
+      <section class="card" id="ovEnd" hidden>
+        <p class="eyebrow" id="endEyebrow">GAME OVER</p>
+        <h2 id="endTitle">クロ介、ダウン</h2>
+        <div class="big" id="endScore">0</div>
+        <p class="lede" id="endText"></p>
+        <button class="go" id="againBtn">もう一度</button>
+      </section>
+    </div>
+  </div>
+  <div class="pad" aria-label="タッチ操作">
+    <div class="dpad"><button class="u" data-k="up" aria-label="奥へ">▲</button><button class="l" data-k="left" aria-label="左">◀</button><button class="r" data-k="right" aria-label="右">▶</button><button class="d" data-k="down" aria-label="手前へ">▼</button></div>
+    <div class="act"><button id="punchBtn" aria-label="パンチ">パンチ</button></div>
+  </div>
+</div>
+
+<script>
+(()=>{
+const W=800, H=450, YMIN=300, YMAX=430, BAND=22;
+const $=id=>document.getElementById(id);
+const canvas=$('game'), ctx=canvas.getContext('2d');
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const AREAS=[
+  {x:0,   end:800,  spawn:[['w',5]], title:'1-1 盤のはずれ'},
+  {x:800, end:1600, spawn:[['w',6],['h',1]], title:'1-2 白の路地'},
+  {x:1600,end:2400, spawn:[['w',6],['h',3]], title:'1-3 角の広場'},
+  {x:2400,end:3200, spawn:[['boss',1],['w',2]], title:'1-4 白の王の間'}
+];
+let state='title', area=0, camX=0, camTarget=0, ents=[], fx=[], score=0, combo=0, comboT=0, banner=null, now=0, shake=0, goArrow=false, bossSummon=0, flipsTotal=0, sandwiches=0;
+let player;
+const keys={left:false,right:false,up:false,down:false};
+let punchQueued=false;
+
+/* ---------- audio ---------- */
+let actx=null, muted=false;
+function initAudio(){ if(actx) return; try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+function tone(f,d,type,v,when){ if(!actx||muted) return; try{ const t=actx.currentTime+(when||0), o=actx.createOscillator(), g=actx.createGain(); o.type=type||'square'; o.frequency.setValueAtTime(f,t); g.gain.setValueAtTime(v||0.05,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+d+0.02);}catch(e){} }
+function hitNoise(v){ if(!actx||muted) return; try{ const len=actx.sampleRate*0.12, buf=actx.createBuffer(1,len,actx.sampleRate), d=buf.getChannelData(0); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3); const s=actx.createBufferSource(); s.buffer=buf; const g=actx.createGain(); g.gain.value=v||0.3; s.connect(g); g.connect(actx.destination); s.start(); }catch(e){} }
+const sfx={
+  whiff:()=>tone(300,0.05,'triangle',0.03), hit:()=>{ hitNoise(0.3); tone(160,0.08,'square',0.05); },
+  flip:k=>tone(700+k*60,0.08,'triangle',0.08,k*0.05), hurt:()=>{ hitNoise(0.35); tone(110,0.15,'sawtooth',0.06); },
+  sand:()=>[660,880,1175,1568].forEach((f,i)=>tone(f,0.1,'square',0.05,i*0.05)), go:()=>{ tone(880,0.1,'square',0.05); tone(1175,0.12,'square',0.05,0.1); },
+  boss:()=>{ tone(90,0.5,'sawtooth',0.08); tone(70,0.6,'sawtooth',0.06,0.2); }, win:()=>[523,659,784,1046,1318].forEach((f,i)=>tone(f,0.25,'triangle',0.1,i*0.11)),
+  lose:()=>[392,330,262,196].forEach((f,i)=>tone(f,0.25,'triangle',0.08,i*0.15))
+};
+
+/* ---------- entities ---------- */
+function mk(role,x,y,o={}){ return Object.assign({role,x,y,vx:0,vy:0,face:-1,hp:1,guard:2,st:'idle',t:0,cd:0.6+Math.random()*0.8,inv:0,flipT:0,size:1,walk:0,kb:0},o); }
+function spawnArea(i){
+  const a=AREAS[i];
+  for(const [kind,n] of a.spawn){
+    for(let k=0;k<n;k++){
+      const side=k%2?1:-1, x=a.x+(side>0?W+40+k*30:-40-k*30)+(side<0&&i===0?W+120:0), y=YMIN+10+Math.random()*(YMAX-YMIN-20);
+      if(kind==='boss'){ ents.push(mk('boss',a.x+W*0.62,365,{guard:12,maxGuard:12,size:1.8,face:-1,cd:1.5})); }
+      else ents.push(mk('enemy',x,y,{guard:kind==='h'?4:2,maxGuard:kind==='h'?4:2,heavy:kind==='h',size:kind==='h'?1.25:1}));
+    }
+  }
+  banner={text:a.title,t:0};
+  if(a.spawn[0][0]==='boss'){ sfx.boss(); banner.sub='白の王は、はさまないと効かない！'; }
+}
+const isWhite=e=>e.role==='enemy'||e.role==='boss';
+const isBlack=e=>e.role==='player'||e.role==='ally';
+
+/* ---------- combat ---------- */
+function playerPunch(){
+  const p=player; if(p.st==='hurt'||p.st==='down') return;
+  if(p.st==='punch'&&p.t<0.16){ punchQueued=true; return; }
+  p.st='punch'; p.t=0; p.hitDone=false; p.chain=(p.chainT>0?(p.chain+1)%3:0); p.chainT=0.45; sfx.whiff();
+}
+function resolvePlayerHit(){
+  const p=player; const reach=p.chain===2?78:64;
+  const targets=ents.filter(e=>isWhite(e)&&e.flipT<=0&&Math.abs(e.y-p.y)<BAND*(e.role==='boss'?1.6:1)&&(e.x-p.x)*p.face>0&&Math.abs(e.x-p.x)<reach*(e.size>1.5?1.4:1));
+  if(!targets.length) return;
+  targets.sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x));
+  const t=targets[0];
+  const anchor=findAnchor(t,p.face);
+  shake=0.15; sfx.hit(); spark(t.x-p.face*14,t.y-50*t.size,'#fff');
+  if(t.role==='boss'){
+    if(anchor){ t.guard-=p.chain===2?2:1; t.st='hurt'; t.t=0; t.kb=p.face*80; score+=200; floatText('はさみ打ち！',t.x,t.y-150,'#ffd23f');
+      if(t.guard<=0){ convert(t,0); bossDefeated(); } }
+    else { floatText('効かない…はさめ！',t.x,t.y-150,'#a59cc9'); t.kb=p.face*20; }
+    return;
+  }
+  if(anchor){
+    // sandwiched: flip target and every white between it and the anchor
+    const between=ents.filter(e=>e!==t&&e.role==='enemy'&&e.flipT<=0&&Math.abs(e.y-t.y)<BAND*1.4&&(e.x-t.x)*p.face>0&&(anchor.x-e.x)*p.face>0);
+    const all=[t,...between.sort((a,b)=>Math.abs(a.x-t.x)-Math.abs(b.x-t.x))];
+    all.forEach((e,k)=>convert(e,k*0.07));
+    sandwiches++; sfx.sand(); combo+=all.length; comboT=2.2;
+    score+=all.length*150*all.length;
+    floatText((all.length>1?all.length+'枚':'')+'はさみ！',t.x,t.y-110,'#ffd23f');
+  } else {
+    t.guard-=p.chain===2?2:1; t.st='hurt'; t.t=0; t.kb=p.face*(p.chain===2?260:110); score+=20; combo++; comboT=2.2;
+    if(t.guard<=0) convert(t,0);
+  }
+}
+function findAnchor(t,dir){
+  // a black ally on the far side of the target, in the same lane, not too far
+  let best=null, bd=1e9;
+  for(const e of ents){ if(e.role!=='ally'||e.flipT>0) continue; if(Math.abs(e.y-t.y)>BAND*(t.role==='boss'?2:1.4)) continue; const d=(e.x-t.x)*dir; if(d>0&&d<380&&d<bd){ bd=d; best=e; } }
+  return best;
+}
+function convert(e,delay){
+  e.flipT=0.35+delay; e.flipTo=e.role==='boss'?'allyBoss':'ally'; e.st='idle'; flipsTotal++;
+  setTimeout(()=>sfx.flip(Math.min(5,Math.round(delay/0.07))),delay*1000);
+}
+function enemyHit(att,victim){
+  if(victim.role==='player'){
+    if(victim.inv>0||victim.st==='down') return;
+    victim.hp-=att.role==='boss'?14:att.heavy?11:8; victim.st='hurt'; victim.t=0; victim.inv=0.7; victim.kb=att.face*140; sfx.hurt(); shake=0.2; combo=0;
+    if(victim.hp<=0){ victim.hp=0; victim.st='down'; victim.t=0; }
+  } else if(victim.role==='ally'&&victim.flipT<=0){
+    victim.flipT=0.35; victim.flipTo='enemy'; victim.guard=1; victim.maxGuard=2; sfx.hit(); floatText('返された！',victim.x,victim.y-100,'#ff8ab0');
+  }
+}
+function bossDefeated(){ score+=5000; banner={text:'白の王、黒に返った！',t:0,sub:'のこりの白も返そう'}; for(const e of ents) if(e.role==='enemy') convert(e,0.2+Math.random()*0.6); }
+
+/* ---------- update ---------- */
+function update(dt){
+  const p=player;
+  // player
+  p.inv=Math.max(0,p.inv-dt); p.chainT=Math.max(0,(p.chainT||0)-dt);
+  if(p.st==='down'){ p.t+=dt; if(p.t>1.4) gameOver(); }
+  else if(p.st==='hurt'){ p.t+=dt; p.x+=p.kb*dt; p.kb*=0.85; if(p.t>0.32) p.st='idle'; }
+  else if(p.st==='punch'){ p.t+=dt; if(!p.hitDone&&p.t>0.07){ p.hitDone=true; resolvePlayerHit(); } if(p.t>0.2){ p.st='idle'; if(punchQueued){ punchQueued=false; playerPunch(); } } }
+  else {
+    const mx=(keys.right?1:0)-(keys.left?1:0), my=(keys.down?1:0)-(keys.up?1:0);
+    p.x+=mx*190*dt; p.y+=my*120*dt; if(mx) p.face=mx; p.st=(mx||my)?'walk':'idle'; if(mx||my) p.walk+=dt*10;
+  }
+  const lockR=goArrow?AREAS[Math.min(area+1,AREAS.length-1)].x+W-30:AREAS[area].x+W-30;
+  p.x=Math.max(camX+24,Math.min(lockR,p.x)); p.y=Math.max(YMIN,Math.min(YMAX,p.y));
+
+  // others
+  const whites=ents.filter(e=>isWhite(e)&&e.flipT<=0);
+  for(const e of ents){
+    if(e.flipT>0){ e.flipT-=dt; if(e.flipT<=0){ if(e.flipTo==='enemy'){ e.role='enemy'; } else { e.role='ally'; e.guard=0; e.wasBoss=e.flipTo==='allyBoss'; e.cd=0.8; score+=100; } } continue; }
+    e.cd-=dt; e.x+=e.kb*dt; e.kb*=Math.pow(0.02,dt);
+    if(e.st==='hurt'){ e.t+=dt; if(e.t>0.3) e.st='idle'; continue; }
+    if(e.st==='windup'){ e.t+=dt; if(e.t>(e.role==='boss'?0.55:0.38)){ e.st='punch'; e.t=0; const tg=e.target; if(tg&&Math.abs(tg.y-e.y)<BAND*(e.role==='boss'?1.8:1)&&Math.abs(tg.x-e.x)<(e.role==='boss'?110:62)&&(tg.x-e.x)*e.face>0) enemyHit(e,tg); } continue; }
+    if(e.st==='punch'){ e.t+=dt; if(e.t>0.25){ e.st='idle'; e.cd=e.role==='boss'?1.1:0.9+Math.random()*0.8; } continue; }
+    let target=null;
+    if(isWhite(e)){
+      const cands=[player,...ents.filter(a=>a.role==='ally'&&a.flipT<=0&&!a.wasBoss)];
+      let bd=1e9; for(const c of cands){ if(c.st==='down') continue; const d=Math.hypot(c.x-e.x,(c.y-e.y)*2)+(c===player?0:60); if(d<bd){ bd=d; target=c; } }
+    } else {
+      let bd=1e9; for(const c of whites){ const d=Math.hypot(c.x-e.x,(c.y-e.y)*2); if(d<bd){ bd=d; target=c; } }
+    }
+    if(!target&&e.role==='ally'&&player.st!=='down'){
+      const fx2=player.x-player.face*(70+((e.x*7)|0)%60), fy2=player.y+(((e.y*3)|0)%40-20);
+      const ddx=fx2-e.x, ddy=fy2-e.y; if(Math.abs(ddx)>20||Math.abs(ddy)>12){ e.x+=Math.sign(ddx)*Math.min(Math.abs(ddx),150*dt); e.y+=Math.sign(ddy)*Math.min(Math.abs(ddy),90*dt); e.st='walk'; e.walk+=dt*8; e.face=Math.sign(ddx)||e.face; } else e.st='idle';
+      e.y=Math.max(YMIN,Math.min(YMAX,e.y)); continue; }
+    if(!target){ e.st='idle'; continue; }
+    e.target=target;
+    const want=e.role==='boss'?95:isWhite(e)?52:(target.role==='boss'?92:58);
+    let dx;
+    if(e.role==='ally'){ // allies go round to the far side of the white, so the hero can sandwich it
+      const side=Math.sign(target.x-player.x)||1; e.face=-side; dx=target.x+side*want-e.x;
+    } else { e.face=target.x>e.x?1:-1; dx=target.x-e.x-e.face*want; }
+    const dy=target.y-e.y;
+    const sp=(e.role==='boss'?60:isWhite(e)?(e.heavy?70:95):85)*(isWhite(e)?1:1);
+    if(Math.abs(dx)>6||Math.abs(dy)>6){ e.x+=Math.sign(dx)*Math.min(Math.abs(dx),sp*dt); e.y+=Math.sign(dy)*Math.min(Math.abs(dy),sp*0.7*dt); e.st='walk'; e.walk+=dt*8; }
+    else e.st='idle';
+    if(isWhite(e)&&e.cd<=0&&Math.abs(target.x-e.x)<want+14&&Math.abs(target.y-e.y)<BAND){ e.st='windup'; e.t=0; }
+    if(e.role==='ally'&&e.cd<=0&&Math.abs(target.x-e.x)<want+12&&Math.abs(target.y-e.y)<BAND){ e.st='punch'; e.t=0; target.kb=e.face*90; target.cd+=0.25; e.cd=1.3+Math.random(); }
+    e.y=Math.max(YMIN,Math.min(YMAX,e.y));
+    const m=e.role==='boss'?150:30; e.x=Math.max(camX+m,Math.min(camX+W-m,e.x));
+  }
+  // boss summons
+  const boss=ents.find(e=>e.role==='boss'&&e.flipT<=0);
+  if(boss){ bossSummon-=dt; if(bossSummon<=0){ bossSummon=11; const n=ents.filter(e=>e.role==='enemy').length; if(n<4){ for(const s of [-1,1]) ents.push(mk('enemy',camX+(s>0?W+30:-30),YMIN+Math.random()*(YMAX-YMIN))); floatText('白の手下を呼んだ！',boss.x,boss.y-170,'#ff8ab0'); } } }
+  // wave clear
+  if(!goArrow&&!ents.some(e=>isWhite(e)||(e.flipT>0&&e.flipTo==='enemy'))){
+    if(area===AREAS.length-1){ victory(); return; }
+    goArrow=true; sfx.go(); score+=300; player.hp=Math.min(100,player.hp+15);
+    banner={text:'エリア クリア',t:0,sub:'GO → 　体力すこし回復'};
+  }
+  if(goArrow&&player.x>AREAS[area+1].x+W*0.35){
+    area++; goArrow=false;
+    // allies that stayed behind cheer and leave
+    // up to four allies come along; the rest stay to guard the cleared block
+    const al=ents.filter(e=>e.role==='ally').sort((x,y)=>Math.abs(x.x-player.x)-Math.abs(y.x-player.x));
+    al.slice(4).forEach(e=>e.leaving=true);
+    ents=ents.filter(e=>!e.leaving);
+    spawnArea(area); if(area===AREAS.length-1) bossSummon=8;
+  }
+  camTarget=goArrow?Math.min(AREAS[area+1].x,Math.max(AREAS[area].x,player.x-W*0.4)):AREAS[area].x;
+  camX+=(camTarget-camX)*Math.min(1,dt*4);
+  comboT-=dt; if(comboT<=0) combo=0;
+  for(const f of fx) f.t+=dt; fx=fx.filter(f=>f.t<f.life);
+  if(banner){ banner.t+=dt; if(banner.t>2.4) banner=null; }
+  shake=Math.max(0,shake-dt);
+}
+function spark(x,y,c){ for(let i=0;i<(reduceMotion?3:8);i++){ const a=Math.random()*Math.PI*2, s=80+Math.random()*160; fx.push({k:'sp',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,life:0.3,c}); } }
+function floatText(text,x,y,c){ fx.push({k:'tx',text,x,y,t:0,life:1.1,c}); }
+
+/* ---------- draw ---------- */
+let S=1, dpr=1;
+function fit(){ const r=canvas.getBoundingClientRect(); dpr=Math.min(2,window.devicePixelRatio||1); S=r.width/W; canvas.width=Math.round(r.width*dpr); canvas.height=Math.round(r.height*dpr); }
+new ResizeObserver(fit).observe($('stage')); fit();
+function drawBG(){
+  // sky
+  const g=ctx.createLinearGradient(0,0,0,YMIN); g.addColorStop(0,'#120c2a'); g.addColorStop(1,'#2a1a4a'); ctx.fillStyle=g; ctx.fillRect(0,0,W,YMIN);
+  // far skyline
+  for(let k=0;k<2;k++){ const par=k?0.5:0.25; ctx.fillStyle=k?'#1d1438':'#160f2e';
+    for(let i=-1;i<40;i++){ const bx=i*140-(camX*par)%140, h=60+((i*53+k*31)%5)*28+k*30; ctx.fillRect(bx,YMIN-h-10,110,h+10);
+      if(k){ ctx.fillStyle='rgba(255,210,63,0.35)'; for(let wy=YMIN-h;wy<YMIN-20;wy+=18) for(let wx=bx+10;wx<bx+100;wx+=22) if(((wx+wy+i*7)|0)%3===0) ctx.fillRect(wx,wy,8,8); ctx.fillStyle='#1d1438'; } } }
+  // neon signs
+  for(let i=0;i<10;i++){ const sx=i*420+120-camX*0.5; if(sx<-200||sx>W+100) continue; ctx.save(); ctx.shadowColor='#ff3d7f'; ctx.shadowBlur=14; ctx.strokeStyle='#ff3d7f'; ctx.lineWidth=3; ctx.strokeRect(sx,YMIN-150,90,36); ctx.fillStyle='#ff3d7f'; ctx.font='16px "Bungee",sans-serif'; ctx.textAlign='center'; ctx.fillText(['○●','REV','●○','8×8'][i%4],sx+45,YMIN-126); ctx.restore(); }
+  // ground: a reversi board
+  ctx.fillStyle='#16603f'; ctx.fillRect(0,YMIN-30,W,H-YMIN+30);
+  const cell=60;
+  ctx.strokeStyle='rgba(0,0,0,0.35)'; ctx.lineWidth=2;
+  for(let x=-((camX)%cell)-cell;x<W+cell;x+=cell){ ctx.beginPath(); ctx.moveTo(x,YMIN-30); ctx.lineTo(x+(x-W/2)*0.35,H); ctx.stroke(); }
+  for(let k=0;k<6;k++){ const y=YMIN-30+k*k*6+k*18; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+  ctx.fillStyle='#0f4a30'; ctx.fillRect(0,YMIN-34,W,6);
+}
+function drawChar(e){
+  const x=e.x-camX, y=e.y, s=e.size||1;
+  if(x<-120||x>W+120) return;
+  let col=isBlack(e)?0:1;
+  let sx=1;
+  if(e.flipT>0){ const k=1-Math.min(1,e.flipT/0.35); sx=Math.abs(Math.cos(k*Math.PI)); const from=e.flipTo==='enemy'?0:1, to=1-from; col=k<0.5?from:to; }
+  if(e.inv>0&&e.role==='player'&&Math.floor(e.inv*16)%2) return;
+  // shadow
+  ctx.fillStyle='rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(x,y,26*s,8*s,0,0,Math.PI*2); ctx.fill();
+  ctx.save(); ctx.translate(x,y); ctx.scale(e.face*sx*s,s);
+  if(e.st==='down') { ctx.rotate(-1.3); ctx.translate(20,-10); }
+  const bob=e.st==='walk'?Math.sin(e.walk)*3:0, leg=e.st==='walk'?Math.sin(e.walk)*8:0;
+  const body=col===0?'#151515':'#f2eee4', edge=col===0?'#000':'#b8b0a0', limb=col===0?'#2b2b2b':'#d8d2c4';
+  // legs
+  ctx.strokeStyle=limb; ctx.lineWidth=8; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(-8,-26); ctx.lineTo(-10-leg,-2); ctx.moveTo(8,-26); ctx.lineTo(10+leg,-2); ctx.stroke();
+  // body: a thick reversi disc standing on edge
+  const by=-58+bob;
+  ctx.fillStyle=edge; ctx.beginPath(); ctx.ellipse(3,by,24,32,0,0,Math.PI*2); ctx.fill();
+  const gr=ctx.createRadialGradient(-6,by-10,4,0,by,30); if(col===0){ gr.addColorStop(0,'#5a5a5a'); gr.addColorStop(0.6,'#151515'); gr.addColorStop(1,'#050505'); } else { gr.addColorStop(0,'#ffffff'); gr.addColorStop(0.7,'#e6dfd0'); gr.addColorStop(1,'#bdb4a3'); }
+  ctx.fillStyle=gr; ctx.beginPath(); ctx.ellipse(0,by,24,32,0,0,Math.PI*2); ctx.fill();
+  // face
+  ctx.fillStyle=col===0?'#fff':'#222';
+  const angry=isWhite(e)||e.role==='boss';
+  ctx.beginPath(); ctx.ellipse(8,by-8,3.4,4.4,0,0,Math.PI*2); ctx.ellipse(-2,by-8,3.4,4.4,0,0,Math.PI*2); ctx.fill();
+  if(angry){ ctx.strokeStyle=col===0?'#fff':'#222'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-6,by-16); ctx.lineTo(1,by-13); ctx.moveTo(12,by-16); ctx.lineTo(5,by-13); ctx.stroke(); }
+  ctx.strokeStyle=col===0?'#fff':'#222'; ctx.lineWidth=2; ctx.beginPath(); if(e.st==='hurt'||e.st==='down') ctx.arc(3,by+8,4,0,Math.PI*2); else ctx.arc(3,by+4,5,0.2,Math.PI-0.2); ctx.stroke();
+  // headband for the hero / crown for the king
+  if(e.role==='player'){ ctx.fillStyle='#ff3d7f'; ctx.fillRect(-24,by-26,48,7); ctx.beginPath(); ctx.moveTo(-22,by-24); ctx.lineTo(-38,by-30+Math.sin(now*12)*3); ctx.lineTo(-36,by-18); ctx.fill(); }
+  if(e.role==='boss'||e.wasBoss){ ctx.fillStyle='#ffd23f'; ctx.beginPath(); ctx.moveTo(-16,by-30); ctx.lineTo(-16,by-46); ctx.lineTo(-8,by-36); ctx.lineTo(0,by-50); ctx.lineTo(8,by-36); ctx.lineTo(16,by-46); ctx.lineTo(16,by-30); ctx.fill(); }
+  if(e.heavy&&isWhite(e)){ ctx.strokeStyle='#8a8070'; ctx.lineWidth=3; ctx.strokeRect(-16,by+10,32,10); }
+  if(e.role==='ally'){ ctx.fillStyle='#4fd1ff'; ctx.fillRect(-14,by+20,28,4); }
+  // arms
+  ctx.strokeStyle=limb; ctx.lineWidth=7;
+  const punching=e.st==='punch', winding=e.st==='windup';
+  const reachX=punching?(e.role==='player'?(e.chain===2?44:38):36):winding?-8:14;
+  ctx.beginPath(); ctx.moveTo(10,by+4); ctx.lineTo(10+reachX,by+(punching?-2:10)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-12,by+4); ctx.lineTo(-18,by+16); ctx.stroke();
+  ctx.fillStyle=col===0?'#333':'#fff'; ctx.strokeStyle=edge; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(10+reachX,by+(punching?-2:10),7,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  // guard pips over whites
+  if(isWhite(e)&&e.flipT<=0&&e.maxGuard){ const n=e.maxGuard, w=Math.min(60,n*10); for(let k=0;k<n;k++){ ctx.fillStyle=k<e.guard?'#ff3d7f':'rgba(255,255,255,0.18)'; ctx.fillRect(x-w/2+k*(w/n)+1,y-112*s,w/n-2,5); } }
+  if(e.st==='windup'){ ctx.fillStyle='#ff3d7f'; ctx.font='800 18px "M PLUS 1p",sans-serif'; ctx.textAlign='center'; ctx.fillText('!',x,y-120*s); }
+}
+function drawSandHints(){
+  // show which whites are currently sandwiched in front of the player
+  const p=player; if(p.st==='down') return;
+  for(const e of ents){ if(!isWhite(e)||e.flipT>0) continue; if(Math.abs(e.y-p.y)>BAND*(e.role==='boss'?1.6:1)) continue;
+    const dir=e.x>p.x?1:-1; if(Math.abs(e.x-p.x)>300) continue; const a=findAnchor(e,dir); if(!a) continue;
+    const x=e.x-camX; ctx.strokeStyle='rgba(255,210,63,'+(0.5+0.4*Math.sin(now*10))+')'; ctx.lineWidth=3; ctx.setLineDash([6,5]);
+    ctx.beginPath(); ctx.moveTo(p.x-camX,p.y-60); ctx.lineTo(a.x-camX,a.y-60); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.ellipse(x,e.y,30*(e.size||1),10,0,0,Math.PI*2); ctx.stroke(); }
+}
+function draw(){
+  ctx.setTransform(dpr*S,0,0,dpr*S,0,0);
+  ctx.save(); if(shake>0&&!reduceMotion) ctx.translate((Math.random()-0.5)*8,(Math.random()-0.5)*6);
+  drawBG();
+  if(state!=='title') drawSandHints();
+  const list=[...ents,player].filter(Boolean).sort((a,b)=>a.y-b.y);
+  for(const e of list) drawChar(e);
+  for(const f of fx){ const k=f.t/f.life;
+    if(f.k==='sp'){ ctx.fillStyle=f.c; ctx.globalAlpha=1-k; ctx.fillRect(f.x-camX+f.vx*f.t-2,f.y+f.vy*f.t-2,4,4); ctx.globalAlpha=1; }
+    else { ctx.globalAlpha=1-k*k; ctx.font='800 20px "M PLUS 1p",sans-serif'; ctx.textAlign='center'; ctx.lineWidth=5; ctx.strokeStyle='rgba(13,11,24,0.9)'; ctx.strokeText(f.text,f.x-camX,f.y-k*30); ctx.fillStyle=f.c; ctx.fillText(f.text,f.x-camX,f.y-k*30); ctx.globalAlpha=1; } }
+  ctx.restore();
+  if(state==='title') return;
+  // HUD
+  ctx.fillStyle='rgba(13,11,24,0.7)'; ctx.fillRect(12,12,240,46);
+  ctx.fillStyle='#f4f0ff'; ctx.font='14px "Bungee",sans-serif'; ctx.textAlign='left'; ctx.fillText('KUROSUKE',22,30);
+  ctx.fillStyle='rgba(255,255,255,0.15)'; ctx.fillRect(22,38,220,10); ctx.fillStyle=player.hp>30?'#4fd1ff':'#ff3d7f'; ctx.fillRect(22,38,220*player.hp/100,10);
+  ctx.textAlign='right'; ctx.fillStyle='#ffd23f'; ctx.font='20px "Bungee",sans-serif'; ctx.fillText(String(score).padStart(7,'0'),W-16,34);
+  const blacks=ents.filter(e=>e.role==='ally').length, whites=ents.filter(e=>isWhite(e)).length;
+  ctx.font='800 13px "M PLUS 1p",sans-serif'; ctx.fillStyle='#f4f0ff'; ctx.fillText('仲間 ●'+blacks+'　のこりの白 ○'+whites,W-16,54);
+  if(combo>=3){ ctx.textAlign='left'; ctx.fillStyle='#ff3d7f'; ctx.font='22px "Bungee",sans-serif'; ctx.fillText(combo+' HIT',14,90); }
+  const boss=ents.find(e=>e.role==='boss');
+  if(boss){ ctx.fillStyle='rgba(13,11,24,0.7)'; ctx.fillRect(W/2-150,H-34,300,24); ctx.fillStyle='rgba(255,255,255,0.15)'; ctx.fillRect(W/2-140,H-26,280,8); ctx.fillStyle='#f2eee4'; ctx.fillRect(W/2-140,H-26,280*Math.max(0,boss.guard)/boss.maxGuard,8); ctx.fillStyle='#ffd23f'; ctx.font='800 11px "M PLUS 1p",sans-serif'; ctx.textAlign='center'; ctx.fillText('白の王',W/2,H-30); }
+  if(goArrow&&Math.floor(now*3)%2===0){ ctx.fillStyle='#ffd23f'; ctx.font='34px "Bungee",sans-serif'; ctx.textAlign='right'; ctx.fillText('GO →',W-24,200); }
+  if(banner){ const a=banner.t<2?Math.min(1,banner.t*4):Math.max(0,(2.4-banner.t)/0.4); ctx.globalAlpha=a; ctx.fillStyle='rgba(13,11,24,0.7)'; ctx.fillRect(0,120,W,banner.sub?84:58); ctx.fillStyle='#f4f0ff'; ctx.font='800 30px "M PLUS 1p",sans-serif'; ctx.textAlign='center'; ctx.fillText(banner.text,W/2,160); if(banner.sub){ ctx.fillStyle='#ffd23f'; ctx.font='800 16px "M PLUS 1p",sans-serif'; ctx.fillText(banner.sub,W/2,190); } ctx.globalAlpha=1; }
+}
+
+/* ---------- flow ---------- */
+function showOverlay(id){ ['ovTitle','ovPause','ovEnd'].forEach(k=>$(k).hidden=k!==id); $('overlay').hidden=!id; }
+function start(){
+  area=0; camX=0; camTarget=0; ents=[]; fx=[]; score=0; combo=0; goArrow=false; flipsTotal=0; sandwiches=0;
+  player=mk('player',140,370,{hp:100,face:1,chain:0,chainT:0});
+  // two friendly blacks to start with, so a sandwich is possible right away
+  ents.push(mk('ally',560,340,{face:-1}), mk('ally',600,410,{face:-1}));
+  spawnArea(0); state='play'; showOverlay(null);
+  if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
+}
+function gameOver(){ state='over'; sfx.lose(); $('endEyebrow').textContent='GAME OVER'; $('endTitle').textContent='クロ介、白に返される'; $('endScore').textContent=String(score); $('endText').textContent='エリア '+AREAS[area].title+' まで。返した数 '+flipsTotal+'、はさみ打ち '+sandwiches+'回。仲間と白を一列にはさむと一気に返せます。'; showOverlay('ovEnd'); }
+function victory(){ state='over'; sfx.win(); score+=Math.round(player.hp)*20; $('endEyebrow').textContent='STAGE CLEAR'; $('endTitle').textContent='街が黒に返った！'; $('endScore').textContent=String(score); $('endText').textContent='白の王もいまは黒い仲間。返した数 '+flipsTotal+'、はさみ打ち '+sandwiches+'回、のこり体力 '+Math.round(player.hp)+'。'; showOverlay('ovEnd'); }
+function pause(){ if(state==='play'){ state='pause'; showOverlay('ovPause'); } }
+function resume(){ if(state==='pause'){ state='play'; showOverlay(null); } }
+
+/* ---------- input ---------- */
+const KM={ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right',ArrowUp:'up',w:'up',W:'up',ArrowDown:'down',s:'down',S:'down'};
+addEventListener('keydown',e=>{
+  initAudio(); const k=e.key;
+  if(k in KM||k===' ') e.preventDefault();
+  if(k==='p'||k==='P'||k==='Escape'){ state==='pause'?resume():pause(); return; }
+  if(state==='title'||state==='over'){ if(k==='Enter') start(); return; }
+  if(k in KM) keys[KM[k]]=true;
+  if((k==='z'||k==='Z'||k==='j'||k==='J'||k===' ')&&!e.repeat&&state==='play') playerPunch();
+});
+addEventListener('keyup',e=>{ if(e.key in KM) keys[KM[e.key]]=false; });
+addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; });
+document.querySelectorAll('.dpad button').forEach(b=>{ const k=b.dataset.k;
+  b.addEventListener('pointerdown',e=>{ e.preventDefault(); initAudio(); keys[k]=true; b.classList.add('on'); try{b.setPointerCapture(e.pointerId);}catch(_){} });
+  const up=()=>{ keys[k]=false; b.classList.remove('on'); }; b.addEventListener('pointerup',up); b.addEventListener('pointercancel',up); b.addEventListener('lostpointercapture',up); b.addEventListener('contextmenu',e=>e.preventDefault()); });
+$('punchBtn').addEventListener('pointerdown',e=>{ e.preventDefault(); initAudio(); $('punchBtn').classList.add('on'); if(state==='play') playerPunch(); });
+$('punchBtn').addEventListener('pointerup',()=>$('punchBtn').classList.remove('on'));
+canvas.addEventListener('pointerdown',()=>{ initAudio(); });
+$('startBtn').addEventListener('click',()=>{ initAudio(); start(); });
+$('againBtn').addEventListener('click',()=>{ initAudio(); start(); });
+$('resumeBtn').addEventListener('click',resume);
+$('pauseBtn').addEventListener('click',()=>{ state==='pause'?resume():pause(); });
+$('muteBtn').addEventListener('click',()=>{ muted=!muted; $('muteBtn').textContent=muted?'音：オフ':'音：オン'; });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) pause(); });
+
+/* ---------- boot: a frozen street scene behind the title ---------- */
+player=mk('player',260,380,{hp:100,face:1,chain:0});
+ents=[mk('enemy',340,382,{maxGuard:2}),mk('enemy',410,376,{maxGuard:2}),mk('ally',490,380,{face:-1}),mk('enemy',600,330,{maxGuard:4,guard:4,heavy:true,size:1.25})];
+let last=performance.now();
+function frame(ts){ const dt=Math.min(0.033,Math.max(0,(ts-last)/1000)); last=ts; now+=dt; if(state==='play') update(dt); draw(); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

@@ -1,0 +1,358 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>うチューしんしゅチュー</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: one-screen app. Title bar, then the round play field (planet + orbit) beside a side panel with score, next critter and the species book; on phones the panel folds into a strip under the field. Single-theme: deep space, pastel critters, candy-colored UI. */
+:root{
+  --space:#0b0a23;
+  --panel:#17153a;
+  --edge:#332f6e;
+  --text:#f6f3ff;
+  --muted:#a9a3d8;
+  --pink:#ff7eb6;
+  --mint:#7ef0d0;
+  --gold:#ffd66b;
+  --font-display:"Mochiy Pop One","Hiragino Maru Gothic ProN",sans-serif;
+  --font-body:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--space);color:var(--text);font-family:var(--font-body);overflow:hidden}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.app{height:100%;max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:8px;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top h1{margin:0;font-family:var(--font-display);font-weight:400;font-size:22px;line-height:1.1;background:linear-gradient(90deg,var(--pink),var(--gold),var(--mint));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tools{display:flex;gap:6px}
+.iconbtn{appearance:none;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:8px;height:32px;padding:0 10px;font:500 12px var(--font-body);cursor:pointer;white-space:nowrap}
+@media (max-width:520px){.top h1{font-size:17px}}
+.main{flex:1;min-height:0;display:flex;gap:14px}
+.stage{position:relative;flex:1;min-width:0;min-height:0;container-type:size;display:grid;place-items:center}
+canvas#field{display:block;width:min(100cqw,100cqh);height:min(100cqw,100cqh);touch-action:none;cursor:crosshair}
+.side{width:230px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.box{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:10px 12px}
+.lbl{margin:0 0 4px;font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--muted)}
+.score{font-family:var(--font-display);font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.best{font-size:12px;color:var(--muted)}
+.nextrow{display:flex;align-items:center;gap:10px}
+.nextrow canvas{width:64px;height:64px}
+.nextrow span{font-size:13px;line-height:1.5}
+.book{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.sp{aspect-ratio:1;border-radius:10px;background:#0f0d2b;border:1px solid var(--edge);display:grid;place-items:center;position:relative}
+.sp canvas{width:86%;height:86%}
+.sp.new{animation:shine 1.2s ease 2}
+@keyframes shine{50%{box-shadow:0 0 0 3px var(--gold),0 0 18px var(--gold)}}
+.bookname{margin:6px 0 0;font-size:12px;color:var(--muted);min-height:1.5em}
+.bookname b{color:var(--text)}
+@media (max-width:700px){
+  .main{flex-direction:column;gap:8px}
+  .side{width:auto;flex-direction:row;flex-wrap:wrap;gap:6px}
+  .side .box{padding:6px 10px}
+  .side .b1,.side .b2{flex:1}
+  .side .b3{flex-basis:100%}
+  .book{grid-template-columns:repeat(11,1fr);gap:3px}
+  .sp{border-radius:6px}
+  .score{font-size:22px}
+  .nextrow canvas{width:40px;height:40px}
+  .nextrow span{font-size:11px}
+  .lbl{margin:0}
+  .bookname{display:none}
+}
+
+.overlay{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;padding:12px;background:rgba(8,6,24,.78);backdrop-filter:blur(3px);z-index:5}
+.card{width:100%;max-width:440px;background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.eyebrow{margin:0;font-size:12px;font-weight:800;letter-spacing:.16em;color:var(--mint)}
+.card h2{margin:0;font-family:var(--font-display);font-weight:400;font-size:30px;line-height:1.25;text-wrap:balance}
+.lede{margin:0;line-height:1.75;font-size:14px}
+.rules{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:5px;line-height:1.6;font-size:13px;color:var(--muted)}
+.rules b{color:var(--text)}
+.go{appearance:none;border:0;border-radius:999px;background:var(--pink);color:#2a0a1a;font:800 16px var(--font-body);padding:11px 24px;cursor:pointer;align-self:flex-start}
+.small{margin:0;font-size:12px;color:var(--muted);line-height:1.7}
+.big{font-family:var(--font-display);font-size:38px;color:var(--gold)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.sp.new{animation:none}.overlay{backdrop-filter:none}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <h1>うチューしんしゅチュー</h1>
+    <div class="tools"><button class="iconbtn" id="muteBtn">音：オン</button><button class="iconbtn" id="pauseBtn" aria-label="一時停止">II</button></div>
+  </header>
+  <div class="main">
+    <div class="stage" id="stage">
+      <canvas id="field" aria-label="惑星のまわりの宇宙"></canvas>
+      <div class="overlay" id="overlay">
+        <section class="card" id="ovTitle">
+          <p class="eyebrow">宇宙ネズミの新種さがし</p>
+          <h2>うチューしんしゅチュー</h2>
+          <p class="lede">宇宙ネズミのチュー博士は、小さな惑星「チーズ星」のまわりを飛びながら、宇宙のチューたちを観察中。同じ種類がくっつくと、まだ誰も見たことのない<b>新種</b>が生まれるらしい。</p>
+          <ul class="rules">
+            <li>博士の位置をえらんで、チューを惑星に向かって<b>そっと落とす</b>。重力は惑星の中心に向かってはたらく。</li>
+            <li><b>同じ種類のチューがくっつくと合体</b>して、ひとつ上の種類になる。はじめて生まれた種類は図鑑に登録。</li>
+            <li>チューが<b>大気圏の線</b>からはみ出したままになると、観察はおしまい。</li>
+            <li>目標は、11番目の伝説の新種「<b>うチューしんしゅチュー</b>」の発見。</li>
+          </ul>
+          <button class="go" id="startBtn">観察をはじめる</button>
+          <p class="small">マウス／タッチで位置をえらび、クリック／指をはなして落とす。キーボードは ←→ で移動、スペースで落とす。</p>
+        </section>
+        <section class="card" id="ovPause" hidden><p class="eyebrow">ひとやすみ</p><h2>一時停止中</h2><button class="go" id="resumeBtn">つづける</button></section>
+        <section class="card" id="ovEnd" hidden>
+          <p class="eyebrow" id="endEyebrow">観察おわり</p>
+          <h2 id="endTitle">大気圏からはみ出した！</h2>
+          <div class="big" id="endScore">0</div>
+          <p class="lede" id="endText"></p>
+          <button class="go" id="againBtn">もう一度観察する</button>
+        </section>
+      </div>
+    </div>
+    <aside class="side">
+      <div class="box b1"><p class="lbl">スコア</p><div class="score" id="score">0</div><div class="best" id="best">ベスト 0</div></div>
+      <div class="box b2"><p class="lbl">つぎに落とす</p><div class="nextrow"><canvas id="nextCv" width="128" height="128"></canvas><span id="nextName">ほこりチュー</span></div></div>
+      <div class="box b3"><p class="lbl">新種図鑑 <span id="found">0</span>/11</p><div class="book" id="book"></div><p class="bookname" id="bookName">合体させて新種を見つけよう</p></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const canvas=$('field'), ctx=canvas.getContext('2d');
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const W=600, C=300, PLANET=58, ATMOS=232, ORBIT=272, G=520;
+const SPECIES=[
+  {name:'ほこりチュー', r:11, col:'#b8b2d6', note:'宇宙のほこりから生まれた、いちばん小さいチュー。'},
+  {name:'つぶつぶチュー', r:15, col:'#9fd8ff', note:'つぶつぶの体で、いつもくっつきたがる。'},
+  {name:'ほしくずチュー', r:20, col:'#ffe08a', note:'しっぽの先がきらきら光る。'},
+  {name:'いんせきチュー', r:26, col:'#c8946a', note:'ごつごつ。ぶつかってもへっちゃら。'},
+  {name:'クラゲチュー', r:32, col:'#ff9ad6', note:'足がふわふわ。無重力でおよぐ。'},
+  {name:'チーズムーンチュー', r:39, col:'#ffd166', note:'体に穴があいている。チーズ星のなかま？'},
+  {name:'わっかチュー', r:46, col:'#b49cff', note:'土星みたいな輪をもつ。輪はとれない。'},
+  {name:'すいせいチュー', r:54, col:'#7ef0d0', note:'青い尾をひいて宇宙をかけまわる。'},
+  {name:'ガスきょじんチュー', r:63, col:'#ff9f6b', note:'しま模様の大きな体。中はほぼガス。'},
+  {name:'ほうせきチュー', r:73, col:'#6fd3ff', note:'体が宝石でできている。とてもかたい。'},
+  {name:'うチューしんしゅチュー', r:84, col:'#ffffff', note:'伝説の新種。見た者は宇宙の真理にふれるという。'}
+];
+let bodies=[], aim=-Math.PI/2, nextLv=0, curLv=0, cool=0, score=0, best=0, found=new Set(), state='title', overT=0, fx=[], now=0, chain=0;
+try{ best=+localStorage.getItem('uchu-best')||0; const f=JSON.parse(localStorage.getItem('uchu-book')||'[]'); if(Array.isArray(f)) f.forEach(x=>found.add(x)); }catch(e){}
+
+/* ---------- audio ---------- */
+let actx=null, muted=false;
+function initAudio(){ if(actx) return; try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+function tone(f,d,type,v,when){ if(!actx||muted) return; try{ const t=actx.currentTime+(when||0), o=actx.createOscillator(), g=actx.createGain(); o.type=type||'sine'; o.frequency.setValueAtTime(f,t); o.frequency.exponentialRampToValueAtTime(f*1.4,t+d*0.6); g.gain.setValueAtTime(v||0.08,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+d+0.02);}catch(e){} }
+const sfx={
+  drop:()=>tone(520,0.08,'triangle',0.06),
+  chu:lv=>{ tone(1400+lv*60,0.06,'sine',0.09); tone(1800+lv*60,0.07,'sine',0.07,0.07); },
+  newsp:()=>[784,988,1175,1568].forEach((f,i)=>tone(f,0.16,'triangle',0.08,i*0.08)),
+  over:()=>[440,392,330,262].forEach((f,i)=>tone(f,0.25,'triangle',0.08,i*0.14))
+};
+
+/* ---------- critter drawing ---------- */
+function drawCritter(g,x,y,lv,rot,scale,t){
+  const s=SPECIES[lv], r=s.r*(scale||1);
+  g.save(); g.translate(x,y); g.rotate(rot);
+  // features behind the body
+  if(lv===7){ const tl=g.createLinearGradient(0,0,0,r*2.4); tl.addColorStop(0,'rgba(126,240,208,.7)'); tl.addColorStop(1,'rgba(126,240,208,0)'); g.fillStyle=tl; g.beginPath(); g.moveTo(-r*0.7,r*0.2); g.quadraticCurveTo(0,r*2.6,r*0.7,r*0.2); g.fill(); }
+  if(lv===4){ g.strokeStyle='#ff9ad6'; g.lineWidth=r*0.12; g.lineCap='round'; for(let k=-2;k<=2;k++){ g.beginPath(); g.moveTo(k*r*0.3,r*0.6); g.quadraticCurveTo(k*r*0.3+Math.sin((t||0)*4+k)*r*0.2,r*1.1,k*r*0.35,r*1.35); g.stroke(); } }
+  if(lv===6){ g.strokeStyle='rgba(255,230,160,.85)'; g.lineWidth=r*0.14; g.beginPath(); g.ellipse(0,r*0.05,r*1.45,r*0.38,-0.15,Math.PI,0); g.stroke(); }
+  // ears
+  const earC=lv===10?'#ffd1f0':s.col;
+  for(const sd of [-1,1]){ g.fillStyle=earC; g.beginPath(); g.arc(sd*r*0.62,-r*0.72,r*0.42,0,Math.PI*2); g.fill(); g.fillStyle='rgba(255,140,180,.55)'; g.beginPath(); g.arc(sd*r*0.62,-r*0.72,r*0.24,0,Math.PI*2); g.fill(); }
+  // body
+  let fill=s.col;
+  if(lv===10){ const rg=g.createLinearGradient(-r,-r,r,r); ['#ff7eb6','#ffd66b','#7ef0d0','#6fb8ff','#b49cff'].forEach((c,i)=>rg.addColorStop(i/4,c)); fill=rg; }
+  else if(lv===9){ const rg=g.createLinearGradient(-r,-r,r,r); rg.addColorStop(0,'#bff0ff'); rg.addColorStop(0.5,'#6fd3ff'); rg.addColorStop(1,'#3a7bd5'); fill=rg; }
+  else { const rg=g.createRadialGradient(-r*0.35,-r*0.35,r*0.1,0,0,r); rg.addColorStop(0,'#ffffff'); rg.addColorStop(0.25,s.col); rg.addColorStop(1,shade(s.col,-0.25)); fill=rg; }
+  g.fillStyle=fill; g.beginPath(); g.arc(0,0,r,0,Math.PI*2); g.fill();
+  // body details
+  if(lv===3){ g.fillStyle='rgba(90,55,30,.35)'; for(const [a,b,c] of [[-0.4,0.35,0.18],[0.45,0.3,0.14],[0.1,-0.45,0.12]]){ g.beginPath(); g.arc(a*r,b*r,c*r,0,Math.PI*2); g.fill(); } }
+  if(lv===5){ g.fillStyle='rgba(200,140,40,.45)'; for(const [a,b,c] of [[-0.5,0.4,0.16],[0.5,0.45,0.12],[0.05,0.6,0.1],[-0.6,-0.15,0.09]]){ g.beginPath(); g.arc(a*r,b*r,c*r,0,Math.PI*2); g.fill(); } }
+  if(lv===8){ g.save(); g.beginPath(); g.arc(0,0,r,0,Math.PI*2); g.clip(); g.fillStyle='rgba(180,80,40,.28)'; for(let k=-3;k<=3;k++) g.fillRect(-r,k*r*0.3,r*2,r*0.12); g.restore(); }
+  if(lv===9){ g.strokeStyle='rgba(255,255,255,.55)'; g.lineWidth=1.5; g.beginPath(); g.moveTo(-r*0.7,-r*0.2); g.lineTo(0,-r*0.8); g.lineTo(r*0.7,-r*0.2); g.lineTo(0,r*0.9); g.closePath(); g.moveTo(-r*0.7,-r*0.2); g.lineTo(r*0.7,-r*0.2); g.stroke(); }
+  if(lv===2){ g.fillStyle='#fff'; for(const [a,b] of [[-0.55,0.45],[0.6,0.35],[0.2,0.7]]){ star(g,a*r,b*r,r*0.12); } }
+  if(lv===10){ g.fillStyle='#fff'; star(g,0,-r*1.18,r*0.22); for(let k=0;k<6;k++){ const a=(t||0)*0.8+k*Math.PI/3; star(g,Math.cos(a)*r*1.25,Math.sin(a)*r*1.25,r*0.07); } }
+  // face
+  const e=r*0.13;
+  g.fillStyle='#1a1530'; g.beginPath(); g.arc(-r*0.3,-r*0.05,e,0,Math.PI*2); g.arc(r*0.3,-r*0.05,e,0,Math.PI*2); g.fill();
+  g.fillStyle='#fff'; g.beginPath(); g.arc(-r*0.26,-r*0.1,e*0.4,0,Math.PI*2); g.arc(r*0.34,-r*0.1,e*0.4,0,Math.PI*2); g.fill();
+  g.fillStyle='#ff6f9a'; g.beginPath(); g.arc(0,r*0.12,r*0.08,0,Math.PI*2); g.fill();
+  g.strokeStyle='rgba(26,21,48,.55)'; g.lineWidth=Math.max(1,r*0.04);
+  for(const sd of [-1,1]){ for(const k of [-1,1]){ g.beginPath(); g.moveTo(sd*r*0.18,r*0.16); g.lineTo(sd*r*0.62,r*0.16+k*r*0.1); g.stroke(); } }
+  g.restore();
+}
+function star(g,x,y,s){ g.beginPath(); for(let i=0;i<10;i++){ const rr=i%2?s*0.45:s, a=-Math.PI/2+i*Math.PI/5; g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr); } g.closePath(); g.fill(); }
+function shade(hex,k){ const n=parseInt(hex.slice(1),16); let r=n>>16, g=(n>>8)&255, b=n&255; r=Math.round(r*(1+k)); g=Math.round(g*(1+k)); b=Math.round(b*(1+k)); return 'rgb('+[r,g,b].map(v=>Math.max(0,Math.min(255,v))).join(',')+')'; }
+
+/* ---------- book ---------- */
+const bookEl=$('book'), bookCv=[];
+SPECIES.forEach((s,i)=>{ const d=document.createElement('div'); d.className='sp'; d.tabIndex=0; const c=document.createElement('canvas'); c.width=96; c.height=96; d.appendChild(c); bookEl.appendChild(d); bookCv.push({d,c});
+  const show=()=>{ $('bookName').innerHTML=found.has(i)?'<b>No.'+(i+1)+' '+s.name+'</b><br>'+s.note:'No.'+(i+1)+' ？？？　まだ見つかっていない'; };
+  d.addEventListener('pointerenter',show); d.addEventListener('focus',show); d.addEventListener('click',show); });
+function drawBook(newIdx){
+  bookCv.forEach(({d,c},i)=>{ const g=c.getContext('2d'); g.clearRect(0,0,96,96);
+    const sc=Math.min(1,30/SPECIES[i].r);
+    if(found.has(i)) drawCritter(g,48,52,i,0,sc,now);
+    else { g.save(); g.globalAlpha=0.9; drawCritter(g,48,52,i,0,sc,0); g.globalCompositeOperation='source-atop'; g.fillStyle='#2a2660'; g.fillRect(0,0,96,96); g.restore(); g.fillStyle='#a9a3d8'; g.font='800 22px "M PLUS Rounded 1c",sans-serif'; g.textAlign='center'; g.fillText('?',48,60); }
+    d.setAttribute('aria-label',found.has(i)?SPECIES[i].name:'未発見の新種');
+    if(i===newIdx){ d.classList.remove('new'); void d.offsetWidth; d.classList.add('new'); } });
+  $('found').textContent=found.size;
+}
+function drawNext(){ const g=$('nextCv').getContext('2d'); g.clearRect(0,0,128,128); drawCritter(g,64,70,nextLv,0,Math.min(2.2,40/SPECIES[nextLv].r),now); $('nextName').textContent=SPECIES[nextLv].name; }
+
+/* ---------- physics ---------- */
+function randLv(){ const r=Math.random(); return r<0.36?0:r<0.64?1:r<0.84?2:r<0.95?3:4; }
+function drop(){
+  if(state!=='play'||cool>0) return;
+  const lv=curLv, s=SPECIES[lv];
+  const x=C+Math.cos(aim)*(ORBIT-14), y=C+Math.sin(aim)*(ORBIT-14);
+  bodies.push({x,y,vx:-Math.cos(aim)*60,vy:-Math.sin(aim)*60,lv,r:s.r,born:now,rot:aim+Math.PI/2,spin:0});
+  if(!found.has(lv)){ found.add(lv); try{ localStorage.setItem('uchu-book',JSON.stringify([...found])); }catch(e){} drawBook(lv); }
+  curLv=nextLv; nextLv=randLv(); cool=0.55; sfx.drop(); drawNext();
+}
+function step(dt){
+  const sub=4, h=dt/sub;
+  for(let k=0;k<sub;k++){
+    for(const b of bodies){
+      const dx=C-b.x, dy=C-b.y, d=Math.hypot(dx,dy)||1;
+      b.vx+=dx/d*G*h; b.vy+=dy/d*G*h;
+      b.vx*=Math.pow(0.6,h); b.vy*=Math.pow(0.6,h);
+      b.x+=b.vx*h; b.y+=b.vy*h;
+      // planet surface
+      const pd=Math.hypot(b.x-C,b.y-C), min=PLANET+b.r;
+      if(pd<min){ const nx=(b.x-C)/pd, ny=(b.y-C)/pd; b.x=C+nx*min; b.y=C+ny*min; const vn=b.vx*nx+b.vy*ny; if(vn<0){ b.vx-=1.2*vn*nx; b.vy-=1.2*vn*ny; } }
+    }
+    // pairwise
+    for(let i=0;i<bodies.length;i++) for(let j=i+1;j<bodies.length;j++){
+      const a=bodies[i], b=bodies[j]; if(a.dead||b.dead) continue;
+      const dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy), min=a.r+b.r;
+      if(d<min&&d>0){
+        if(a.lv===b.lv&&a.lv<SPECIES.length-1){ merge(a,b); continue; }
+        const nx=dx/d, ny=dy/d, over=(min-d), ma=a.r*a.r, mb=b.r*b.r, tot=ma+mb;
+        a.x-=nx*over*(mb/tot); a.y-=ny*over*(mb/tot); b.x+=nx*over*(ma/tot); b.y+=ny*over*(ma/tot);
+        const rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+        if(rv<0){ const imp=-(1.15)*rv/(1/ma+1/mb); a.vx-=imp*nx/ma; a.vy-=imp*ny/ma; b.vx+=imp*nx/mb; b.vy+=imp*ny/mb; }
+      }
+    }
+    bodies=bodies.filter(b=>!b.dead);
+  }
+}
+function merge(a,b){
+  a.dead=b.dead=true;
+  const lv=a.lv+1, s=SPECIES[lv];
+  const nb={x:(a.x*a.r*a.r+b.x*b.r*b.r)/(a.r*a.r+b.r*b.r),y:(a.y*a.r*a.r+b.y*b.r*b.r)/(a.r*a.r+b.r*b.r),vx:(a.vx+b.vx)/2,vy:(a.vy+b.vy)/2,lv,r:s.r,born:now-2,pop:now};
+  bodies.push(nb);
+  const pts=(lv+1)*(lv+2)*5; score+=pts; sfx.chu(lv);
+  fx.push({k:'tx',text:'+'+pts,x:nb.x,y:nb.y-s.r-6,t:0,life:0.9,c:'#ffd66b'});
+  for(let k=0;k<(reduceMotion?4:12);k++){ const ang=Math.random()*Math.PI*2, sp=60+Math.random()*120; fx.push({k:'sp',x:nb.x,y:nb.y,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,t:0,life:0.5,c:s.col}); }
+  if(!found.has(lv)){ found.add(lv); try{ localStorage.setItem('uchu-book',JSON.stringify([...found])); }catch(e){} drawBook(lv); sfx.newsp();
+    fx.push({k:'banner',text:'新種発見！',sub:'No.'+(lv+1)+' '+s.name,t:0,life:2.2});
+    $('bookName').innerHTML='<b>No.'+(lv+1)+' '+s.name+'</b><br>'+s.note; }
+  if(lv===SPECIES.length-1){ score+=5000; fx.push({k:'banner',text:'伝説の新種！',sub:'うチューしんしゅチュー誕生',t:0,life:3}); }
+  updateScore();
+}
+function updateScore(){ $('score').textContent=score.toLocaleString(); if(score>best){ best=score; try{ localStorage.setItem('uchu-best',String(best)); }catch(e){} } $('best').textContent='ベスト '+best.toLocaleString(); }
+
+/* ---------- loop ---------- */
+const keys={l:false,r:false};
+function update(dt){
+  if(keys.l) aim-=dt*1.8; if(keys.r) aim+=dt*1.8;
+  cool=Math.max(0,cool-dt);
+  step(dt);
+  // atmosphere check (ignore critters that were just dropped)
+  const outside=bodies.some(b=>now-b.born>1.6&&Math.hypot(b.x-C,b.y-C)+b.r>ATMOS);
+  overT=outside?overT+dt:Math.max(0,overT-dt*2);
+  if(overT>2.2) gameOver();
+  for(const f of fx){ f.t+=dt; if(f.k==='sp'){ f.x+=f.vx*dt; f.y+=f.vy*dt; } }
+  fx=fx.filter(f=>f.t<f.life);
+}
+let S=1, dpr=1;
+function fit(){ const r=canvas.getBoundingClientRect(); dpr=Math.min(2,window.devicePixelRatio||1); S=r.width/W; canvas.width=Math.round(r.width*dpr); canvas.height=Math.round(r.height*dpr); }
+new ResizeObserver(fit).observe($('stage')); fit();
+const stars=[]; for(let i=0;i<140;i++) stars.push({x:Math.random()*W,y:Math.random()*W,r:Math.random()*1.4+0.3,p:Math.random()*6});
+function draw(){
+  ctx.setTransform(dpr*S,0,0,dpr*S,0,0);
+  ctx.fillStyle='#0b0a23'; ctx.fillRect(0,0,W,W);
+  const neb=ctx.createRadialGradient(C*1.4,C*0.5,10,C,C,W*0.7); neb.addColorStop(0,'rgba(180,120,255,.18)'); neb.addColorStop(1,'rgba(0,0,0,0)'); ctx.fillStyle=neb; ctx.fillRect(0,0,W,W);
+  for(const s of stars){ ctx.globalAlpha=0.5+0.5*Math.sin(now*1.5+s.p); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fill(); } ctx.globalAlpha=1;
+  // atmosphere ring
+  const warn=overT>0;
+  ctx.strokeStyle=warn?'rgba(255,94,130,'+(0.5+0.5*Math.sin(now*14))+')':'rgba(126,240,208,.35)'; ctx.lineWidth=warn?3:2; ctx.setLineDash([8,8]);
+  ctx.beginPath(); ctx.arc(C,C,ATMOS,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+  const glow=ctx.createRadialGradient(C,C,PLANET,C,C,ATMOS); glow.addColorStop(0,'rgba(126,240,208,.10)'); glow.addColorStop(1,'rgba(126,240,208,0)'); ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(C,C,ATMOS,0,Math.PI*2); ctx.fill();
+  // cheese planet
+  const pg=ctx.createRadialGradient(C-20,C-20,8,C,C,PLANET); pg.addColorStop(0,'#fff1b8'); pg.addColorStop(0.6,'#ffd166'); pg.addColorStop(1,'#e0a63a'); ctx.fillStyle=pg; ctx.beginPath(); ctx.arc(C,C,PLANET,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='rgba(190,130,30,.45)'; for(const [a,d,r] of [[0.3,30,10],[2.1,26,8],[3.6,34,12],[4.9,18,7],[1.2,8,6]]){ ctx.beginPath(); ctx.arc(C+Math.cos(a+now*0.05)*d,C+Math.sin(a+now*0.05)*d,r,0,Math.PI*2); ctx.fill(); }
+  // aim guide
+  if(state==='play'){ ctx.strokeStyle='rgba(255,255,255,.18)'; ctx.lineWidth=2; ctx.setLineDash([4,8]); ctx.beginPath(); ctx.moveTo(C+Math.cos(aim)*(ORBIT-20),C+Math.sin(aim)*(ORBIT-20)); ctx.lineTo(C+Math.cos(aim)*(PLANET+4),C+Math.sin(aim)*(PLANET+4)); ctx.stroke(); ctx.setLineDash([]); }
+  // critters
+  for(const b of bodies){ const rot=Math.atan2(b.y-C,b.x-C)+Math.PI/2; let sc=1; if(b.pop){ const k=(now-b.pop)/0.25; if(k<1) sc=0.6+0.4*k+Math.sin(k*Math.PI)*0.15; } drawCritter(ctx,b.x,b.y,b.lv,rot,sc,now); }
+  // professor mouse on orbit holding the current critter
+  if(state==='play'||state==='title'){
+    const px=C+Math.cos(aim)*ORBIT, py=C+Math.sin(aim)*ORBIT, rot=aim+Math.PI/2;
+    if(state==='play'&&cool<=0) drawCritter(ctx,C+Math.cos(aim)*(ORBIT-14-SPECIES[curLv].r*0.6),C+Math.sin(aim)*(ORBIT-14-SPECIES[curLv].r*0.6),curLv,rot,0.9,now);
+    ctx.save(); ctx.translate(px,py); ctx.rotate(rot);
+    ctx.fillStyle='rgba(126,200,255,.25)'; ctx.beginPath(); ctx.arc(0,-2,22,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(200,230,255,.8)'; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle='#c9c2e0'; for(const sd of [-1,1]){ ctx.beginPath(); ctx.arc(sd*10,-14,7,0,Math.PI*2); ctx.fill(); }
+    ctx.fillStyle='#ddd7f0'; ctx.beginPath(); ctx.arc(0,-2,13,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#1a1530'; ctx.beginPath(); ctx.arc(-4,-4,2,0,Math.PI*2); ctx.arc(4,-4,2,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#ff6f9a'; ctx.beginPath(); ctx.arc(0,1,2,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#ff7eb6'; ctx.fillRect(-9,16,18,8); ctx.fillStyle='rgba(255,180,90,'+(0.6+0.4*Math.sin(now*30))+')'; ctx.beginPath(); ctx.moveTo(-5,24); ctx.lineTo(0,34+Math.sin(now*40)*3); ctx.lineTo(5,24); ctx.fill();
+    ctx.restore();
+  }
+  for(const f of fx){ const k=f.t/f.life;
+    if(f.k==='sp'){ ctx.globalAlpha=1-k; ctx.fillStyle=f.c; ctx.beginPath(); ctx.arc(f.x,f.y,2.5,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1; }
+    if(f.k==='tx'){ ctx.globalAlpha=1-k; ctx.fillStyle=f.c; ctx.font='800 16px "M PLUS Rounded 1c",sans-serif'; ctx.textAlign='center'; ctx.fillText(f.text,f.x,f.y-k*20); ctx.globalAlpha=1; }
+    if(f.k==='banner'){ const a=Math.min(1,f.t*4,(f.life-f.t)*2); ctx.globalAlpha=a; ctx.fillStyle='rgba(11,10,35,.7)'; ctx.fillRect(0,40,W,76); ctx.textAlign='center'; ctx.fillStyle='#ffd66b'; ctx.font='34px "Mochiy Pop One",sans-serif'; ctx.fillText(f.text,C,80); ctx.fillStyle='#fff'; ctx.font='800 16px "M PLUS Rounded 1c",sans-serif'; ctx.fillText(f.sub,C,104); ctx.globalAlpha=1; } }
+  if(overT>0&&state==='play'){ ctx.fillStyle='#ff5e82'; ctx.font='800 18px "M PLUS Rounded 1c",sans-serif'; ctx.textAlign='center'; ctx.fillText('大気圏からはみ出してる！ '+Math.max(0,2.2-overT).toFixed(1),C,W-20); }
+}
+
+/* ---------- flow ---------- */
+function showOverlay(id){ ['ovTitle','ovPause','ovEnd'].forEach(k=>$(k).hidden=k!==id); $('overlay').hidden=!id; }
+function start(){ bodies=[]; fx=[]; score=0; overT=0; curLv=randLv(); nextLv=randLv(); cool=0.3; state='play'; showOverlay(null); updateScore(); drawNext(); if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }
+function gameOver(){
+  state='over'; sfx.over();
+  const top=bodies.reduce((m,b)=>Math.max(m,b.lv),0);
+  $('endScore').textContent=score.toLocaleString();
+  $('endText').textContent='この観察でいちばん大きかったのは「'+SPECIES[top].name+'」。図鑑は '+found.size+'/11 種。'+(found.has(10)?'伝説の新種も見つかっている！':'伝説の新種まで、あと '+(10-Math.max(...found,-1))+' 段階。');
+  showOverlay('ovEnd');
+}
+function pause(){ if(state==='play'){ state='pause'; showOverlay('ovPause'); } }
+function resume(){ if(state==='pause'){ state='play'; showOverlay(null); } }
+
+/* ---------- input ---------- */
+function aimFrom(e){ const r=canvas.getBoundingClientRect(); const x=(e.clientX-r.left)/r.width*W, y=(e.clientY-r.top)/r.height*W; aim=Math.atan2(y-C,x-C); }
+canvas.addEventListener('pointermove',e=>{ if(state==='play') aimFrom(e); });
+canvas.addEventListener('pointerdown',e=>{ initAudio(); if(state!=='play') return; aimFrom(e); if(e.pointerType==='mouse') drop(); else { try{canvas.setPointerCapture(e.pointerId);}catch(_){} } });
+canvas.addEventListener('pointerup',e=>{ if(state==='play'&&e.pointerType!=='mouse'){ aimFrom(e); drop(); } });
+addEventListener('keydown',e=>{
+  initAudio(); const k=e.key;
+  if(['ArrowLeft','ArrowRight',' '].includes(k)) e.preventDefault();
+  if(k==='p'||k==='P'||k==='Escape'){ state==='pause'?resume():pause(); return; }
+  if(state==='title'||state==='over'){ if(k==='Enter') start(); return; }
+  if(k==='ArrowLeft'||k==='a'||k==='A') keys.l=true;
+  if(k==='ArrowRight'||k==='d'||k==='D') keys.r=true;
+  if(k===' '&&!e.repeat) drop();
+});
+addEventListener('keyup',e=>{ if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A') keys.l=false; if(e.key==='ArrowRight'||e.key==='d'||e.key==='D') keys.r=false; });
+$('startBtn').addEventListener('click',()=>{ initAudio(); start(); });
+$('againBtn').addEventListener('click',()=>{ initAudio(); start(); });
+$('resumeBtn').addEventListener('click',resume);
+$('pauseBtn').addEventListener('click',()=>{ state==='pause'?resume():pause(); });
+$('muteBtn').addEventListener('click',()=>{ muted=!muted; $('muteBtn').textContent=muted?'音：オフ':'音：オン'; });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) pause(); });
+
+/* ---------- boot: a little planet scene behind the title ---------- */
+[[0,0],[1,0.5],[2,1.1],[3,1.9],[4,2.8],[0,3.4],[1,4],[5,4.8],[2,5.6]].forEach(([lv,a])=>{ const d=PLANET+SPECIES[lv].r+2; bodies.push({x:C+Math.cos(a)*d,y:C+Math.sin(a)*d,vx:0,vy:0,lv,r:SPECIES[lv].r,born:-9}); });
+drawBook(); updateScore(); nextLv=0; drawNext();
+let last=performance.now();
+function frame(ts){ const dt=Math.min(0.033,Math.max(0,(ts-last)/1000)); last=ts; now+=dt;
+  if(state==='play') update(dt); else if(state==='title'){ aim+=dt*0.4; step(dt); }
+  draw(); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

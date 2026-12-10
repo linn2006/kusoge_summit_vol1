@@ -1,0 +1,305 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>多次元リバーシ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: one-screen app. Controls + score row on top, the board as a grid of 2D slices (layers along z, rows along w) filling the middle, status line below. Single-theme: a lab display, glass slices on deep indigo with a cyan accent. */
+:root{
+  --void:#0b0d1e;
+  --panel:#151a33;
+  --edge:#2c3563;
+  --glass:#16714f;
+  --glass-hi:#1e8a61;
+  --text:#eef0ff;
+  --muted:#9aa2d0;
+  --cyan:#4fe3ff;
+  --amber:#ffcc4d;
+  --font-display:"Chakra Petch","Arial Narrow",sans-serif;
+  --font-body:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--void);color:var(--text);font-family:var(--font-body);overflow:hidden}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.app{height:100%;max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:10px;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.top h1{margin:0;font-size:22px;font-weight:700;letter-spacing:.04em;line-height:1}
+.top h1 span{font-family:var(--font-display);color:var(--cyan);margin-left:6px;font-size:18px}
+.ctrls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:flex;border:1px solid var(--edge);border-radius:8px;overflow:hidden}
+.seg button{appearance:none;border:0;background:var(--panel);color:var(--text);padding:7px 11px;font:700 13px var(--font-body);cursor:pointer;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--edge)}
+.seg button[aria-pressed="true"]{background:var(--cyan);color:#06222a}
+.btn{appearance:none;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:8px;padding:7px 12px;font:700 13px var(--font-body);cursor:pointer}
+.score{display:flex;gap:10px;align-items:stretch}
+.pl{flex:1;display:flex;align-items:center;gap:10px;background:var(--panel);border:2px solid var(--edge);border-radius:10px;padding:6px 12px;min-width:0;transition:border-color .2s,box-shadow .2s}
+.pl.turn{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(79,227,255,.15)}
+.pl.r{flex-direction:row-reverse;text-align:right}
+.chip{width:26px;height:26px;border-radius:50%;flex:0 0 auto}
+.chip.b{background:radial-gradient(circle at 35% 30%,#5a5a5a,#111 62%);box-shadow:0 0 0 1px #3a3f66}
+.chip.w{background:radial-gradient(circle at 35% 30%,#fff,#d4cec2 70%)}
+.pi{display:flex;flex-direction:column;min-width:0}
+.pn{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc{font-family:var(--font-display);font-weight:700;font-size:24px;line-height:1.05;font-variant-numeric:tabular-nums}
+.meta{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 6px;font-size:11px;color:var(--muted);text-align:center;line-height:1.4;white-space:nowrap}
+.meta b{font-family:var(--font-display);font-size:15px;color:var(--text)}
+
+.stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:auto}
+.hyper{display:grid;gap:var(--sg);align-items:start}
+.axislab{font-family:var(--font-display);font-size:11px;color:var(--muted);text-align:center;letter-spacing:.06em}
+.slice{display:flex;flex-direction:column;gap:3px}
+.slice .axislab{text-align:left}
+.grid{display:grid;gap:2px;padding:3px;background:#0a3a29;border-radius:6px;box-shadow:0 0 0 1px rgba(79,227,255,.18),0 6px 18px rgba(0,0,0,.35)}
+.cell{position:relative;width:var(--cs);height:var(--cs);border:0;padding:0;background:var(--glass);border-radius:3px;cursor:default}
+.cell.legal{cursor:pointer}
+.cell.legal::after{content:"";position:absolute;inset:38%;border-radius:50%;background:rgba(255,255,255,.28)}
+.cell.legal:hover,.cell.legal:focus-visible{background:var(--glass-hi);outline:none}
+.cell.hov{box-shadow:inset 0 0 0 2px var(--cyan)}
+.cell .d{position:absolute;inset:10%;border-radius:50%;transition:transform .25s}
+.cell .d.b{background:radial-gradient(circle at 35% 30%,#5c5c5c,#141414 62%);box-shadow:0 2px 0 rgba(0,0,0,.4)}
+.cell .d.w{background:radial-gradient(circle at 35% 30%,#fff,#d8d2c5 70%);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.cell .d.flip{animation:flip .35s ease}
+@keyframes flip{50%{transform:scaleX(.05)}}
+.cell.pv .d{box-shadow:0 0 0 3px var(--amber)}
+.cell.last{box-shadow:inset 0 0 0 2px var(--amber)}
+.cell.fl .d{box-shadow:0 0 0 2px rgba(255,204,77,.75)}
+.status{min-height:42px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:7px 14px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;line-height:1.5}
+.status b{color:var(--cyan)}
+.status em{font-style:normal;color:var(--amber)}
+
+.overlay{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;padding:12px;background:rgba(6,8,20,.74);backdrop-filter:blur(3px);z-index:5}
+.card{width:100%;max-width:460px;background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.eyebrow{margin:0;font-family:var(--font-display);font-size:13px;letter-spacing:.2em;color:var(--cyan)}
+.card h2{margin:0;font-size:38px;font-weight:700;line-height:1.15;text-wrap:balance}
+.lede{margin:0;line-height:1.75}
+.rules{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:5px;line-height:1.6;color:var(--muted);font-size:13px}
+.rules b{color:var(--text)}
+.go{appearance:none;border:0;border-radius:999px;background:var(--cyan);color:#06222a;font:700 16px var(--font-body);padding:12px 26px;cursor:pointer;align-self:flex-start}
+.final{display:flex;align-items:center;justify-content:center;gap:16px;font-family:var(--font-display);font-weight:700;font-size:36px;font-variant-numeric:tabular-nums}
+.final span{display:flex;align-items:center;gap:8px}
+button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+@media (max-width:560px){.top h1{font-size:19px}.pc{font-size:20px}.chip{width:20px;height:20px}.pl{padding:5px 8px;gap:6px}.meta{display:none}.card h2{font-size:30px}}
+@media (prefers-reduced-motion:reduce){.cell .d{transition:none}.cell .d.flip{animation:none}.overlay{backdrop-filter:none}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <h1>多次元リバーシ<span id="dimTag">3D</span></h1>
+    <div class="ctrls">
+      <div class="seg" id="dimSeg" aria-label="次元"><button data-v="2">2次元 8×8</button><button data-v="3" aria-pressed="true">3次元 4³</button><button data-v="3b">3次元 6³</button><button data-v="4">4次元 4⁴</button></div>
+      <div class="seg" id="modeSeg" aria-label="対戦相手"><button data-v="cpu" aria-pressed="true">CPU</button><button data-v="pvp">2人</button></div>
+      <button class="btn" id="newBtn">新しく始める</button>
+    </div>
+  </header>
+  <div class="score">
+    <div class="pl" id="p0"><span class="chip b"></span><div class="pi"><span class="pn" id="n0">あなた（黒）</span><span class="pc" id="c0">0</span></div></div>
+    <div class="meta"><span>方向の数</span><b id="dirs">26</b><span>マス <b id="cells">64</b></span></div>
+    <div class="pl r" id="p1"><span class="chip w"></span><div class="pi"><span class="pn" id="n1">CPU（白）</span><span class="pc" id="c1">0</span></div></div>
+  </div>
+  <div class="stage" id="stage">
+    <div class="hyper" id="hyper"></div>
+    <div class="overlay" id="overlay" hidden>
+      <section class="card" id="ovEnd">
+        <p class="eyebrow" id="endEyebrow">GAME OVER</p>
+        <h2 id="endTitle">あなたの勝ち</h2>
+        <div class="final"><span><i class="chip b"></i><b id="f0">0</b></span><span style="color:var(--muted)">–</span><span><b id="f1">0</b><i class="chip w"></i></span></div>
+        <p class="lede" id="endText"></p>
+        <button class="go" id="againBtn">もう一局</button>
+      </section>
+    </div>
+  </div>
+  <div class="status" id="status" aria-live="polite"></div>
+</div>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const hyper=$('hyper'), stage=$('stage');
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let D=3, S=4, NC=64, DIRS=[], board=[], cells=[], cur=0, mode='cpu', over=false, busy=false, lastMove=-1, lastFlips=[];
+const NAMES=()=>mode==='cpu'?['あなた','CPU']:['黒','白'];
+const COL=['黒','白'];
+const AX=['x','y','z','w'];
+
+/* ---------- geometry ---------- */
+function toC(i){ const c=[]; for(let k=0;k<D;k++){ c.push(i%S); i=Math.floor(i/S); } return c; }
+function toI(c){ let i=0; for(let k=D-1;k>=0;k--) i=i*S+c[k]; return i; }
+function makeDirs(){
+  DIRS=[]; const total=3**D;
+  for(let t=0;t<total;t++){ const v=[]; let x=t; for(let k=0;k<D;k++){ v.push(x%3-1); x=Math.floor(x/3); } if(v.some(a=>a)) DIRS.push(v); }
+}
+function flipsFor(b,i,p){
+  if(b[i]!==-1) return [];
+  const c=toC(i), out=[];
+  for(const v of DIRS){
+    const line=[]; const q=c.slice();
+    while(true){
+      for(let k=0;k<D;k++) q[k]+=v[k];
+      if(q.some(a=>a<0||a>=S)){ line.length=0; break; }
+      const j=toI(q);
+      if(b[j]===1-p){ line.push(j); continue; }
+      if(b[j]!==p) line.length=0;
+      break;
+    }
+    out.push(...line);
+  }
+  return out;
+}
+function legal(b,p){ const L=[]; for(let i=0;i<NC;i++){ if(b[i]!==-1) continue; const f=flipsFor(b,i,p); if(f.length) L.push({i,f}); } return L; }
+const count=(b,p)=>b.reduce((a,x)=>a+(x===p),0);
+
+/* ---------- layout ---------- */
+function build(){
+  makeDirs(); NC=S**D; board=new Array(NC).fill(-1);
+  const lo=S/2-1;
+  for(let i=0;i<NC;i++){ const c=toC(i); if(c.every(a=>a===lo||a===lo+1)){ const sum=c.reduce((a,x)=>a+x,0); board[i]=(sum-lo*D)%2===0?1:0; } }
+  if(D===2){ /* classic: white on d4/e5 */ }
+  hyper.innerHTML=''; cells=new Array(NC);
+  const zN=D>=3?S:1, wN=D>=4?S:1;
+  // slice arrangement: 3D lays slices in rows that fit; 4D is a w × z grid
+  let colsN=zN, rowsN=wN;
+  if(D===3){ colsN=S===6?3:4; rowsN=Math.ceil(S/colsN); }
+  hyper.style.gridTemplateColumns='repeat('+colsN+',auto)';
+  const order=[];
+  if(D===4){ for(let w=0;w<S;w++) for(let z=0;z<S;z++) order.push([z,w]); }
+  else if(D===3){ for(let z=0;z<S;z++) order.push([z,0]); }
+  else order.push([0,0]);
+  for(const [z,w] of order){
+    const sl=document.createElement('div'); sl.className='slice';
+    const lab=document.createElement('div'); lab.className='axislab';
+    lab.textContent=D===2?'x × y':D===3?'z = '+(z+1):'z='+(z+1)+'  w='+(w+1);
+    sl.appendChild(lab);
+    const g=document.createElement('div'); g.className='grid'; g.style.gridTemplateColumns='repeat('+S+',var(--cs))';
+    for(let y=0;y<S;y++) for(let x=0;x<S;x++){
+      const c=[x,y,z,w].slice(0,D), i=toI(c);
+      const b=document.createElement('button'); b.type='button'; b.className='cell'; b.tabIndex=-1;
+      b.innerHTML='<span class="d"></span>';
+      b.setAttribute('aria-label','('+c.map(v=>v+1).join(',')+')');
+      b.addEventListener('click',()=>humanMove(i));
+      b.addEventListener('pointerenter',()=>preview(i));
+      b.addEventListener('pointerleave',()=>preview(-1));
+      b.addEventListener('focus',()=>preview(i));
+      cells[i]=b; g.appendChild(b);
+    }
+    sl.appendChild(g); hyper.appendChild(sl);
+  }
+  $('dirs').textContent=DIRS.length; $('cells').textContent=NC; $('dimTag').textContent=D+'D';
+  fit();
+}
+function fit(){
+  if(!cells.length) return;
+  const r=stage.getBoundingClientRect();
+  const sg=D===2?0:D===4?10:14, labH=16, pad=8;
+  const calc=(colsN,rowsN)=>{
+    const csW=(r.width-sg*(colsN-1)-colsN*(pad+2*(S-1)))/(colsN*S);
+    const csH=(r.height-sg*(rowsN-1)-rowsN*(pad+labH+2*(S-1)))/(rowsN*S);
+    return Math.floor(Math.min(csW,csH,D===2?62:48));
+  };
+  let best={cs:-1,cols:1};
+  if(D===3){ for(let k=1;k<=S;k++){ const cs=calc(k,Math.ceil(S/k)); if(cs>best.cs) best={cs,cols:k}; } }
+  else if(D===4) best={cs:calc(S,S),cols:S};
+  else best={cs:calc(1,1),cols:1};
+  hyper.style.gridTemplateColumns='repeat('+best.cols+',auto)';
+  hyper.style.setProperty('--cs',Math.max(14,best.cs)+'px'); hyper.style.setProperty('--sg',sg+'px');
+}
+new ResizeObserver(fit).observe(stage);
+
+/* ---------- render ---------- */
+let legalNow=[];
+function render(animate){
+  legalNow=(!over&&(mode==='pvp'||cur===0))?legal(board,cur):[];
+  const lset=new Set(legalNow.map(m=>m.i)), fset=new Set(lastFlips);
+  for(let i=0;i<NC;i++){
+    const b=cells[i], d=b.firstChild, v=board[i];
+    const was=d.classList.contains('b')?0:d.classList.contains('w')?1:-1;
+    d.classList.toggle('b',v===0); d.classList.toggle('w',v===1);
+    if(animate&&was>=0&&was!==v){ d.classList.remove('flip'); void d.offsetWidth; d.classList.add('flip'); }
+    b.classList.toggle('legal',lset.has(i)&&!busy);
+    b.classList.toggle('last',i===lastMove);
+    b.classList.toggle('fl',fset.has(i));
+    b.tabIndex=lset.has(i)&&!busy?0:-1;
+  }
+  $('c0').textContent=count(board,0); $('c1').textContent=count(board,1);
+  $('n0').textContent=NAMES()[0]+'（黒）'; $('n1').textContent=NAMES()[1]+'（白）';
+  $('p0').classList.toggle('turn',!over&&cur===0); $('p1').classList.toggle('turn',!over&&cur===1);
+}
+function preview(i){
+  for(const c of cells) c.classList.remove('pv','hov');
+  if(i<0||busy||over) return;
+  const m=legalNow.find(m=>m.i===i); if(!m) return;
+  cells[i].classList.add('hov'); for(const j of m.f) cells[j].classList.add('pv');
+  const slices=new Set(m.f.map(j=>{ const c=toC(j); return c.slice(2).join(','); }));
+  say('ここに置くと <em>'+m.f.length+'個</em> 返る'+(D>2&&slices.size>1?'（'+slices.size+'枚の層にまたがる）':''));
+}
+function say(h){ $('status').innerHTML=h; }
+function turnMsg(){ if(mode==='cpu'&&cur===1) return 'CPUが考えています…'; return '<b>'+NAMES()[cur]+'（'+COL[cur]+'）</b>の番。白い点のマスに置ける'+(D>2?'。層をまたいでも、まっすぐ並んでいればはさめる':''); }
+
+/* ---------- moves ---------- */
+function place(i,f){
+  board[i]=cur; for(const j of f) board[j]=cur;
+  lastMove=i; lastFlips=f.slice();
+  for(const c of cells) c.classList.remove('pv','hov');
+  render(true);
+}
+function humanMove(i){
+  if(over||busy||(mode==='cpu'&&cur!==0)) return;
+  const m=legalNow.find(m=>m.i===i); if(!m){ return; }
+  place(i,m.f); advance();
+}
+function advance(){
+  const np=1-cur;
+  if(legal(board,np).length){ cur=np; }
+  else if(legal(board,cur).length){ render(); say('<b>'+NAMES()[np]+'</b>は置ける場所がないのでパス。'+NAMES()[cur]+'がつづけて'); if(mode==='cpu'&&cur===1) setTimeout(cpuMove,700); return; }
+  else { finish(); return; }
+  render(); say(turnMsg());
+  if(mode==='cpu'&&cur===1) setTimeout(cpuMove,550);
+}
+function extremes(i){ return toC(i).reduce((a,x)=>a+(x===0||x===S-1),0); }
+function cpuMove(){
+  if(over) return;
+  busy=true; render();
+  const ms=legal(board,1); let best=null, bv=-1e9;
+  for(const m of ms){
+    const e=extremes(m.i);
+    let v=m.f.length*0.6+(e===D?40:e*e*1.5);
+    // avoid giving away corners: penalise cells next to an empty corner
+    const c=toC(m.i);
+    if(e<D){ const near=c.every(x=>x<=1||x>=S-2)&&c.some(x=>x===1||x===S-2); if(near) v-=8; }
+    const nb=board.slice(); nb[m.i]=1; for(const j of m.f) nb[j]=1;
+    v-=legal(nb,0).length*0.8;
+    v+=Math.random()*0.8;
+    if(v>bv){ bv=v; best=m; }
+  }
+  setTimeout(()=>{ busy=false; if(best){ place(best.i,best.f); say('CPUが置いて <em>'+best.f.length+'個</em> 返した'); } advance(); },reduceMotion?100:450);
+}
+function finish(){
+  over=true; render();
+  const a=count(board,0), b=count(board,1);
+  $('f0').textContent=a; $('f1').textContent=b;
+  $('endTitle').textContent=a===b?'引き分け':mode==='cpu'?(a>b?'あなたの勝ち':'CPUの勝ち'):(a>b?'黒':'白')+'の勝ち';
+  $('endEyebrow').textContent=D+'次元・'+S+(D===2?'×'+S:'^'+D)+' 終局';
+  $('endText').textContent='空きマス '+(NC-a-b)+'。'+(D===4?'4次元では1マスから80方向に線がのびています。':D===3?'3次元では1マスから26方向に線がのびています。':'');
+  $('overlay').hidden=false;
+  say('終局　黒 '+a+' – '+b+' 白');
+}
+
+/* ---------- flow ---------- */
+let dimSel='3';
+function newGame(){
+  if(dimSel==='2'){ D=2; S=8; } else if(dimSel==='3'){ D=3; S=4; } else if(dimSel==='3b'){ D=3; S=6; } else { D=4; S=4; }
+  cur=0; over=false; busy=false; lastMove=-1; lastFlips=[]; $('overlay').hidden=true;
+  build(); render(); say(turnMsg());
+}
+function segInit(id,fn){ const seg=$(id); seg.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); fn(b.dataset.v); })); }
+segInit('dimSeg',v=>{ dimSel=v; newGame(); });
+segInit('modeSeg',v=>{ mode=v; newGame(); });
+$('newBtn').addEventListener('click',newGame);
+$('againBtn').addEventListener('click',newGame);
+newGame();
+})();
+</script>
+
+</body></html>

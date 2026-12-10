@@ -1,0 +1,324 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>ボウリバーシ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Monoton&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: one-screen app. Scorecard (two rows of 10 frames) on top, the tall lane canvas with the reversi pin deck in the middle, hook selector + status below. Single-theme: a retro bowling alley, maple lane, neon trim on dark navy. */
+:root{
+  --alley:#0f1024;
+  --panel:#1a1b3a;
+  --edge:#34366e;
+  --text:#f6f2ff;
+  --muted:#a7a6d4;
+  --neon:#ff4fa3;
+  --cyan:#42e3f5;
+  --gold:#ffd25a;
+  --font-display:"Monoton","Arial Black",sans-serif;
+  --font-body:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--alley);color:var(--text);font-family:var(--font-body);overflow:hidden}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.app{height:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:7px;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.top h1{margin:0;font-family:var(--font-display);font-weight:400;font-size:24px;line-height:1;color:var(--neon);text-shadow:0 0 12px rgba(255,79,163,.6)}
+.ctrls{display:flex;gap:6px}
+.seg{display:flex;border:1px solid var(--edge);border-radius:8px;overflow:hidden}
+.seg button{appearance:none;border:0;background:var(--panel);color:var(--text);padding:6px 10px;font:800 12px var(--font-body);cursor:pointer;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--edge)}
+.seg button[aria-pressed="true"]{background:var(--cyan);color:#082a30}
+.btn{appearance:none;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:8px;padding:6px 10px;font:800 12px var(--font-body);cursor:pointer;white-space:nowrap}
+.sheet{width:100%;border-collapse:collapse;table-layout:fixed;background:var(--panel);border:1px solid var(--edge);border-radius:8px;overflow:hidden;font-variant-numeric:tabular-nums}
+.sheet th,.sheet td{border:1px solid var(--edge);text-align:center;padding:2px 0;font-size:12px}
+.sheet th{font-size:9px;color:var(--muted);font-weight:500}
+.sheet th:first-child,.sheet td:first-child{width:4.6em;text-align:left;padding-left:6px;font-weight:800;white-space:nowrap;overflow:hidden}
+.sheet th:last-child,.sheet td:last-child{width:2.6em}
+.sheet td.cur{background:rgba(66,227,245,.18)}
+.sheet td.x{color:var(--gold);font-weight:800}
+.sheet tr.turn td:first-child{color:var(--cyan)}
+.chip{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.chip.b{background:#111;box-shadow:0 0 0 1px #889}
+.chip.w{background:#eee}
+.stage{position:relative;flex:1;min-height:0;container-type:size;display:grid;place-items:center}
+canvas#lane{display:block;height:min(100cqh,calc(100cqw*1.5));width:min(100cqw,calc(100cqh/1.5));border-radius:10px;touch-action:none;box-shadow:0 0 0 2px var(--edge),0 0 30px rgba(66,227,245,.12)}
+.foot{display:flex;gap:8px;align-items:stretch}
+.hook{display:flex;flex-direction:column;gap:3px;font-size:10px;color:var(--muted)}
+.status{flex:1;min-height:44px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:6px 12px;display:grid;place-items:center;text-align:center;font-size:13px;line-height:1.5}
+.status b{color:var(--gold)}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;padding:12px;background:rgba(10,10,26,.8);backdrop-filter:blur(3px);z-index:5}
+.card{width:100%;max-width:440px;background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.eyebrow{margin:0;font-size:12px;font-weight:800;letter-spacing:.18em;color:var(--cyan)}
+.card h2{margin:0;font-family:var(--font-display);font-weight:400;font-size:34px;line-height:1.1;color:var(--neon)}
+.lede{margin:0;line-height:1.75;font-size:14px}
+.rules{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:5px;line-height:1.6;font-size:13px;color:var(--muted)}
+.rules b{color:var(--text)}
+.go{appearance:none;border:0;border-radius:999px;background:var(--neon);color:#fff;font:800 16px var(--font-body);padding:11px 24px;cursor:pointer;align-self:flex-start}
+.small{margin:0;font-size:12px;color:var(--muted);line-height:1.7}
+.final{display:flex;align-items:center;justify-content:center;gap:16px;font-family:var(--font-body);font-weight:800;font-size:36px;font-variant-numeric:tabular-nums}
+.final span{display:flex;align-items:center;gap:8px}
+.final .chip{width:24px;height:24px}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (max-width:520px){.top h1{font-size:19px}.sheet td,.sheet th{font-size:10px}.card h2{font-size:28px}.status{font-size:12px}}
+@media (prefers-reduced-motion:reduce){.overlay{backdrop-filter:none}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <h1>BOWLVERSI</h1>
+    <div class="ctrls">
+      <div class="seg" id="modeSeg"><button data-v="cpu" aria-pressed="true">CPU</button><button data-v="pvp" aria-pressed="false">2人</button></div>
+      <button class="btn" id="newBtn">新しく始める</button>
+      <button class="btn" id="ruleBtn">ルール</button>
+    </div>
+  </header>
+  <table class="sheet" aria-label="スコアシート">
+    <thead><tr><th>石の数</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>盤</th></tr></thead>
+    <tbody><tr id="row0"></tr><tr id="row1"></tr></tbody>
+  </table>
+  <div class="stage" id="stage">
+    <canvas id="lane" aria-label="ボウリングのレーンとオセロ盤"></canvas>
+    <div class="overlay" id="overlay">
+      <section class="card" id="ovTitle">
+        <p class="eyebrow">BOWLING × REVERSI</p>
+        <h2>BOWLVERSI</h2>
+        <p class="lede">レーンの奥のピンデッキは8×8のリバーシ盤。ピンは、<b>いま自分が石を置けるマス</b>にだけ立つ。</p>
+        <ul class="rules">
+          <li>ボールを投げて<b>ピンを倒すと、そのマスに自分の石</b>が置かれ、リバーシのルールで相手の石をはさんで返す。</li>
+          <li>倒れたピンが別のピンを倒すと、そこにも置ける。倒した順に置いていくので、先に置いた石で置けなくなったマスはそのまま。</li>
+          <li>全部のピンを倒したら<b>ストライク</b>。相手の石をさらに2つ返す。</li>
+          <li>ひとり10フレームずつ交互に投げる。最後に<b>盤の石が多い</b>ほうが勝ち。スコアシートには、そのフレームで増えた自分の石の数が入る。</li>
+        </ul>
+        <button class="go" id="startBtn">ゲームスタート</button>
+        <p class="small">操作：レーンをドラッグして手前に引き、はなして投げる（引くほど速い）。下のボタンでカーブを選べる。<br>キーボード：←→で狙い、↑↓で強さ、Z/Xでカーブ、スペースで投げる。</p>
+      </section>
+      <section class="card" id="ovEnd" hidden>
+        <p class="eyebrow">GAME OVER</p>
+        <h2 id="endTitle">YOU WIN</h2>
+        <div class="final"><span><i class="chip b"></i><b id="f0">0</b></span><span style="color:var(--muted)">–</span><span><b id="f1">0</b><i class="chip w"></i></span></div>
+        <p class="lede" id="endText"></p>
+        <button class="go" id="againBtn">もう一ゲーム</button>
+      </section>
+    </div>
+  </div>
+  <div class="foot">
+    <div class="hook"><span>カーブ</span><div class="seg" id="hookSeg"><button data-v="-1" aria-pressed="false">↰ 左</button><button data-v="0" aria-pressed="true">まっすぐ</button><button data-v="1" aria-pressed="false">右 ↱</button></div></div>
+    <div class="status" id="status"><span>ゲームスタートを押そう</span></div>
+  </div>
+</div>
+
+<script>
+(()=>{
+const N=8, CELL=52, W=480, H=720, BX=(W-N*CELL)/2, BY=36, BALLR=12, PINR=7, FOUL=600, START_Y=660, LANE_L=BX-14, LANE_R=BX+N*CELL+14;
+const D8=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+const $=id=>document.getElementById(id);
+const canvas=$('lane'), ctx=canvas.getContext('2d');
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let bd=[], pins=[], ball=null, cur=0, mode='cpu', frame=[0,0], sheet=[[],[]], state='title', aim=-Math.PI/2, power=0.6, hook=0, ballX=W/2, drag=null, knockOrder=[], now=0, flipT={}, strikes=[0,0], banner=null;
+const NAMES=()=>mode==='cpu'?['あなた','CPU']:['黒','白'];
+const COL=['黒','白'];
+const human=()=>mode==='pvp'||cur===0;
+const cellC=(r,c)=>[BX+c*CELL+CELL/2,BY+r*CELL+CELL/2];
+
+/* ---------- audio ---------- */
+let actx=null, muted=false;
+function initAudio(){ if(actx) return; try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+function tone(f,d,type,v,when){ if(!actx||muted) return; try{ const t=actx.currentTime+(when||0), o=actx.createOscillator(), g=actx.createGain(); o.type=type||'triangle'; o.frequency.setValueAtTime(f,t); g.gain.setValueAtTime(v||0.08,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+d+0.02);}catch(e){} }
+let rollNode=null;
+function rollSound(on){ if(!actx||muted){ return; } try{ if(on&&!rollNode){ const len=actx.sampleRate*2, buf=actx.createBuffer(1,len,actx.sampleRate), d=buf.getChannelData(0); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*0.5; const s=actx.createBufferSource(); s.buffer=buf; s.loop=true; const f=actx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=180; const g=actx.createGain(); g.gain.value=0.25; s.connect(f); f.connect(g); g.connect(actx.destination); s.start(); rollNode={s,g}; } if(!on&&rollNode){ rollNode.s.stop(); rollNode=null; } }catch(e){} }
+const sfx={ pin:()=>{ tone(900+Math.random()*500,0.05,'square',0.05); tone(300,0.08,'triangle',0.06,0.01); }, place:k=>tone(520+k*40,0.06,'triangle',0.08,k*0.06), flip:k=>tone(760+k*45,0.05,'square',0.03,k*0.05), strike:()=>[523,659,784,1046,1318,1568].forEach((f,i)=>tone(f,0.15,'square',0.05,i*0.07)), gutter:()=>tone(150,0.3,'sine',0.08), end:()=>[523,659,784,1046].forEach((f,i)=>tone(f,0.22,'triangle',0.1,i*0.11)) };
+
+/* ---------- reversi ---------- */
+function fresh(){ bd=new Array(N*N).fill(-1); for(let r=2;r<6;r++) for(let c=2;c<6;c++) bd[r*N+c]=(r+c)%2?0:1; }
+function flipsFor(b,i,p){ if(b[i]!==-1) return []; const r=Math.floor(i/N), c=i%N, out=[];
+  for(const [dr,dc] of D8){ const line=[]; let rr=r+dr, cc=c+dc; while(rr>=0&&rr<N&&cc>=0&&cc<N&&b[rr*N+cc]===1-p){ line.push(rr*N+cc); rr+=dr; cc+=dc; } if(line.length&&rr>=0&&rr<N&&cc>=0&&cc<N&&b[rr*N+cc]===p) out.push(...line); }
+  return out; }
+const legal=(b,p)=>{ const L=[]; for(let i=0;i<N*N;i++) if(flipsFor(b,i,p).length) L.push(i); return L; };
+const count=(b,p)=>b.reduce((a,x)=>a+(x===p),0);
+
+/* ---------- physics (shared by real rolls and CPU look-ahead) ---------- */
+function setPins(b,p){ return legal(b,p).map(i=>{ const [x,y]=cellC(Math.floor(i/N),i%N); return {i,x,y,vx:0,vy:0,down:false,t:-1}; }); }
+function launch(x,ang,pw,hk){ const v=420+pw*620; return {x,y:START_Y,vx:Math.cos(ang)*v,vy:Math.sin(ang)*v,hook:hk,spin:0,done:false,gutter:false}; }
+function physStep(bl,ps,dt,t,ev){
+  if(!bl.done){
+    const sp=Math.hypot(bl.vx,bl.vy);
+    if(bl.y<FOUL-40&&bl.hook){ // hook bends the ball once it is down the lane, harder as it slows
+      const k=bl.hook*(150+Math.max(0,700-sp)*0.25); const nx=-bl.vy/sp, ny=bl.vx/sp; bl.vx+=nx*k*dt; bl.vy+=ny*k*dt; }
+    const ns=Math.max(0,sp-22*dt); if(sp>0){ bl.vx*=ns/sp; bl.vy*=ns/sp; }
+    bl.x+=bl.vx*dt; bl.y+=bl.vy*dt; bl.spin+=sp*dt/BALLR;
+    if(!bl.gutter&&(bl.x<LANE_L+BALLR||bl.x>LANE_R-BALLR)){ bl.gutter=true; bl.vx=0; bl.x=bl.x<W/2?LANE_L+BALLR*0.2:LANE_R-BALLR*0.2; if(ev) ev.gutter=true; }
+    if(bl.y<-30||sp<15) bl.done=true;
+  }
+  for(const p of ps){
+    if(!bl.done&&!bl.gutter){ const dx=p.x-bl.x, dy=p.y-bl.y, d=Math.hypot(dx,dy); if(d<BALLR+PINR&&d>0){ const nx=dx/d, ny=dy/d; const vn=bl.vx*nx+bl.vy*ny; if(vn>0){ p.vx+=nx*vn*1.6+bl.vx*0.25; p.vy+=ny*vn*1.6+bl.vy*0.25; bl.vx-=nx*vn*0.12; bl.vy-=ny*vn*0.12; } p.x=bl.x+nx*(BALLR+PINR); p.y=bl.y+ny*(BALLR+PINR); if(!p.down){ p.down=true; p.t=t; if(ev) ev.hits++; } } }
+    if(p.down){ const s=Math.hypot(p.vx,p.vy); if(s>0){ const ns=Math.max(0,s-260*dt); p.vx*=ns/s; p.vy*=ns/s; } p.x+=p.vx*dt; p.y+=p.vy*dt; }
+  }
+  for(let a=0;a<ps.length;a++) for(let b=a+1;b<ps.length;b++){ const A=ps[a], B=ps[b]; if(!A.down&&!B.down) continue; const dx=B.x-A.x, dy=B.y-A.y, d=Math.hypot(dx,dy); if(d<PINR*2&&d>0){ const nx=dx/d, ny=dy/d, rv=(B.vx-A.vx)*nx+(B.vy-A.vy)*ny; if(rv<0){ A.vx+=rv*nx*0.95; A.vy+=rv*ny*0.95; B.vx-=rv*nx*0.95; B.vy-=rv*ny*0.95; } const ov=PINR*2-d; A.x-=nx*ov/2; A.y-=ny*ov/2; B.x+=nx*ov/2; B.y+=ny*ov/2; for(const P of [A,B]) if(!P.down){ P.down=true; P.t=t+0.001; if(ev) ev.hits++; } } }
+}
+const pinsMoving=ps=>ps.some(p=>p.down&&Math.hypot(p.vx,p.vy)>4);
+function applyKnocks(b,ps,p){
+  const order=ps.filter(x=>x.down).sort((a,c)=>a.t-c.t), placed=[], skipped=[]; let flips=[];
+  for(const k of order){ const f=flipsFor(b,k.i,p); if(f.length){ b[k.i]=p; for(const j of f) b[j]=p; placed.push(k.i); flips.push(...f); } else skipped.push(k.i); }
+  return {placed,flips,skipped,strike:ps.length>0&&order.length===ps.length};
+}
+function simulate(b,p,x,ang,pw,hk){
+  const ps=setPins(b,p), bl=launch(x,ang,pw,hk); let t=0;
+  for(let s=0;s<1400;s++){ physStep(bl,ps,1/120,t,null); t+=1/120; if(bl.done&&!pinsMoving(ps)) break; }
+  const nb=b.slice(); const r=applyKnocks(nb,ps,p);
+  if(r.strike) stealTwo(nb,p,true);
+  return {nb,r};
+}
+function stealTwo(b,p,deterministic){ const opp=[]; for(let i=0;i<N*N;i++) if(b[i]===1-p) opp.push(i); const got=[]; for(let k=0;k<2&&opp.length>1;k++){ const j=deterministic?opp.shift():opp.splice(Math.random()*opp.length|0,1)[0]; b[j]=p; got.push(j); } return got; }
+
+/* ---------- turns ---------- */
+function startFrame(){
+  if(frame[0]>=10&&frame[1]>=10){ finish(); return; }
+  if(!legal(bd,0).length&&!legal(bd,1).length){ finish(); return; }
+  pins=setPins(bd,cur); ball=null; ballX=W/2; aim=-Math.PI/2;
+  if(!pins.length){ sheet[cur].push({n:0,pass:true}); frame[cur]++; renderSheet(); say(NAMES()[cur]+'はピンが立つマス（置けるマス）がないのでパス'); setTimeout(()=>{ cur=1-cur; startFrame(); },1300); return; }
+  state='aim'; renderSheet();
+  if(!human()){ say('CPUがねらっています…'); setTimeout(cpuThrow,700); }
+  else say('<b>'+NAMES()[cur]+'（'+COL[cur]+'）</b>の第'+(frame[cur]+1)+'フレーム。ピンは '+pins.length+'本。レーンを手前に引いて投げよう');
+}
+function throwBall(x,ang,pw,hk){
+  if(state!=='aim') return;
+  ball=launch(x,ang,pw,hk); knockOrder=[]; state='roll'; rollT=0; rollEv={hits:0,gutter:false}; rollSound(true); drag=null;
+}
+let rollT=0, rollEv=null, lastHits=0;
+function endRoll(){
+  rollSound(false);
+  const p=cur, before=count(bd,p);
+  const r=applyKnocks(bd,pins,p);
+  r.placed.forEach((i,k)=>{ flipT[i]={t0:now+k*0.12,from:-1}; sfx.place(k); });
+  r.flips.forEach((j,k)=>{ flipT[j]={t0:now+0.15+k*0.04,from:1-p}; }); r.flips.slice(0,6).forEach((_,k)=>sfx.flip(k));
+  let stolen=[];
+  if(r.strike){ strikes[p]++; stolen=stealTwo(bd,p,false); stolen.forEach(j=>flipT[j]={t0:now+0.6,from:1-p}); sfx.strike(); banner={t:0,text:'STRIKE!'}; }
+  else if(rollEv.gutter&&!r.placed.length){ sfx.gutter(); banner={t:0,text:'GUTTER'}; }
+  const gain=count(bd,p)-before;
+  sheet[p].push({n:gain,x:r.strike}); frame[p]++;
+  pins=pins.filter(x=>!x.down);
+  state='result'; renderSheet();
+  let m=NAMES()[p]+'：ピン '+(r.placed.length+r.skipped.length)+'本。置いた石 <b>'+r.placed.length+'</b>、返した石 <b>'+r.flips.length+'</b>';
+  if(r.skipped.length) m+='（'+r.skipped.length+'本は先に置いた石の影響で置けず）';
+  if(r.strike) m+='。<b>ストライク！</b>相手の石を'+stolen.length+'つ返した';
+  say(m);
+  setTimeout(()=>{ cur=1-cur; startFrame(); },reduceMotion?600:1700);
+}
+
+/* ---------- CPU ---------- */
+function cpuThrow(){
+  const p=cur; let best={v:-1e9,x:W/2,a:-Math.PI/2,pw:0.6,h:0};
+  for(const x of [W/2-60,W/2,W/2+60]) for(let k=-6;k<=6;k++){ const a=-Math.PI/2+k*0.045; for(const pw of [0.4,0.75]) for(const h of [-1,0,1]){
+    const {nb}=simulate(bd,p,x,a,pw,h); const v=count(nb,p)-count(nb,1-p)+Math.random()*0.6; if(v>best.v) best={v,x,a,pw,h}; } }
+  ballX=best.x; aim=best.a+(Math.random()-0.5)*0.05; power=best.pw; hook=best.h; syncHook();
+  say('CPUがねらっています…'); setTimeout(()=>throwBall(ballX,aim,power,hook),650);
+}
+
+/* ---------- drawing ---------- */
+let S=1, dpr=1;
+function fit(){ const r=canvas.getBoundingClientRect(); dpr=Math.min(2,window.devicePixelRatio||1); S=r.width/W; canvas.width=Math.round(r.width*dpr); canvas.height=Math.round(r.height*dpr); }
+new ResizeObserver(fit).observe($('stage')); fit();
+function disc(x,y,p,sx,R){ ctx.save(); ctx.translate(x,y); ctx.scale(Math.max(0.05,sx),1); const g=ctx.createRadialGradient(-R*0.35,-R*0.4,2,0,0,R); if(p===0){ g.addColorStop(0,'#5c5c5c'); g.addColorStop(0.65,'#141414'); g.addColorStop(1,'#050505'); } else { g.addColorStop(0,'#fff'); g.addColorStop(0.7,'#e3dccd'); g.addColorStop(1,'#b6ad9b'); } ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,R,0,Math.PI*2); ctx.fill(); ctx.restore(); }
+function drawPin(p){
+  if(p.down){ ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(Math.atan2(p.vy,p.vx)||0.6); ctx.fillStyle='#f4f0e8'; ctx.beginPath(); ctx.ellipse(0,0,PINR*1.6,PINR*0.75,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#e0303a'; ctx.fillRect(-2,-PINR*0.75,3,PINR*1.5); ctx.restore(); return; }
+  ctx.fillStyle='rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(p.x+2,p.y+3,PINR,0,Math.PI*2); ctx.fill();
+  const g=ctx.createRadialGradient(p.x-2,p.y-2,1,p.x,p.y,PINR); g.addColorStop(0,'#ffffff'); g.addColorStop(1,'#d8d2c6'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(p.x,p.y,PINR,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#e0303a'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(p.x,p.y,PINR*0.6,0,Math.PI*2); ctx.stroke();
+}
+function predictPath(){
+  const bl=launch(ballX,aim,power,hook), pts=[]; for(let s=0;s<260;s++){ physStep(bl,[],1/60,0,null); if(s%6===0) pts.push([bl.x,bl.y]); if(bl.done||bl.gutter||bl.y<BY+CELL*2) break; } return pts;
+}
+function draw(){
+  ctx.setTransform(dpr*S,0,0,dpr*S,0,0);
+  ctx.fillStyle='#0b0b1c'; ctx.fillRect(0,0,W,H);
+  // gutters & lane
+  ctx.fillStyle='#22233f'; ctx.fillRect(LANE_L-18,0,18,H); ctx.fillRect(LANE_R,0,18,H);
+  const wood=ctx.createLinearGradient(LANE_L,0,LANE_R,0); wood.addColorStop(0,'#c8915a'); wood.addColorStop(0.5,'#e2b07a'); wood.addColorStop(1,'#c8915a'); ctx.fillStyle=wood; ctx.fillRect(LANE_L,0,LANE_R-LANE_L,H);
+  ctx.strokeStyle='rgba(120,70,30,.25)'; ctx.lineWidth=1; for(let x=LANE_L;x<LANE_R;x+=11){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  // arrows & dots
+  for(let k=0;k<7;k++){ const x=LANE_L+(LANE_R-LANE_L)*(k+1)/8, y=520-Math.abs(k-3)*14; ctx.fillStyle='rgba(120,40,20,.6)'; ctx.beginPath(); ctx.moveTo(x,y-8); ctx.lineTo(x-5,y+6); ctx.lineTo(x+5,y+6); ctx.fill(); }
+  ctx.fillStyle='#e0303a'; ctx.fillRect(LANE_L,FOUL,LANE_R-LANE_L,3);
+  // pin deck = reversi board
+  ctx.fillStyle='#16704a'; ctx.fillRect(BX,BY,N*CELL,N*CELL);
+  ctx.strokeStyle='rgba(0,0,0,.35)'; for(let k=0;k<=N;k++){ ctx.beginPath(); ctx.moveTo(BX+k*CELL,BY); ctx.lineTo(BX+k*CELL,BY+N*CELL); ctx.stroke(); ctx.beginPath(); ctx.moveTo(BX,BY+k*CELL); ctx.lineTo(BX+N*CELL,BY+k*CELL); ctx.stroke(); }
+  ctx.strokeStyle='rgba(66,227,245,.6)'; ctx.lineWidth=2; ctx.strokeRect(BX-1,BY-1,N*CELL+2,N*CELL+2); ctx.lineWidth=1;
+  for(let i=0;i<N*N;i++){ let p=bd[i]; if(p<0) continue; const [x,y]=cellC(Math.floor(i/N),i%N); let sx=1; const f=flipT[i]; if(f){ const k=(now-f.t0)/0.3; if(k<0){ p=f.from; } else if(k<1){ sx=Math.abs(Math.cos(k*Math.PI)); if(k<0.5) p=f.from; } else delete flipT[i]; } if(p>=0) disc(x,y,p,f&&f.from<0?Math.min(1,Math.max(0,(now-f.t0)/0.2)):sx,CELL*0.4); }
+  for(const p of pins) drawPin(p);
+  // aim guide
+  if(state==='aim'){
+    const pts=predictPath(); ctx.fillStyle='rgba(66,227,245,.7)'; for(const [x,y] of pts){ ctx.beginPath(); ctx.arc(x,y,2.5,0,Math.PI*2); ctx.fill(); }
+  }
+  // ball
+  const bx=ball?ball.x:ballX, by=ball?ball.y:START_Y;
+  if(state!=='title'&&(!ball||!ball.done||ball.y>-20)){
+    ctx.fillStyle='rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(bx+3,by+4,BALLR,0,Math.PI*2); ctx.fill();
+    const g=ctx.createRadialGradient(bx-4,by-4,2,bx,by,BALLR); g.addColorStop(0,cur===0?'#7a7aff':'#ff8ac4'); g.addColorStop(1,cur===0?'#20206a':'#7a1a4a'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(bx,by,BALLR,0,Math.PI*2); ctx.fill();
+    const sp=ball?ball.spin:0; ctx.fillStyle='rgba(0,0,0,.6)'; for(const k of [0,1,2]){ const a=sp+k*0.7; ctx.beginPath(); ctx.arc(bx+Math.cos(a)*4,by+Math.sin(a)*4-2,1.8,0,Math.PI*2); ctx.fill(); }
+  }
+  // power meter while aiming
+  if(state==='aim'){ ctx.fillStyle='rgba(0,0,0,.4)'; ctx.fillRect(W-24,FOUL+4,10,100); ctx.fillStyle='#ff4fa3'; ctx.fillRect(W-24,FOUL+104-power*100,10,power*100); }
+  if(banner){ banner.t+=1/60; const a=Math.min(1,banner.t*4,(1.6-banner.t)*3); if(a<=0) banner=null; else { ctx.globalAlpha=a; ctx.fillStyle='rgba(10,10,26,.6)'; ctx.fillRect(0,300,W,90); ctx.fillStyle=banner.text==='STRIKE!'?'#ffd25a':'#a7a6d4'; ctx.font='48px "Monoton",sans-serif'; ctx.textAlign='center'; ctx.fillText(banner.text,W/2,364); ctx.globalAlpha=1; } }
+}
+
+/* ---------- loop ---------- */
+let acc=0;
+function loop(ts){
+  const dt=Math.min(0.05,Math.max(0,(ts-(loop.last||ts))/1000)); loop.last=ts; now+=dt;
+  if(state==='roll'){
+    acc+=dt; let n=0;
+    while(acc>=1/120&&n<20){ acc-=1/120; n++; rollT+=1/120; const h0=rollEv.hits; physStep(ball,pins,1/120,rollT,rollEv); if(rollEv.hits>h0) sfx.pin(); }
+    if(ball.done&&!pinsMoving(pins)){ acc=0; endRoll(); }
+  }
+  draw(); requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* ---------- HUD ---------- */
+function renderSheet(){
+  for(const p of [0,1]){ const tr=$('row'+p); let h='<td><i class="chip '+(p?'w':'b')+'"></i>'+NAMES()[p]+'</td>';
+    for(let f=0;f<10;f++){ const e=sheet[p][f]; const curCell=state!=='over'&&p===cur&&f===frame[p]; h+='<td class="'+(e&&e.x?'x':'')+(curCell?' cur':'')+'">'+(e?(e.pass?'–':e.x?'X':(e.n>0?'+':'')+e.n):'')+'</td>'; }
+    h+='<td>'+count(bd,p)+'</td>'; tr.innerHTML=h; tr.classList.toggle('turn',state!=='over'&&p===cur); }
+}
+function say(h){ $('status').innerHTML='<span>'+h+'</span>'; }
+
+/* ---------- input ---------- */
+function toL(e){ const r=canvas.getBoundingClientRect(); return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]; }
+canvas.addEventListener('pointerdown',e=>{ initAudio(); if(state!=='aim'||!human()) return; const [x,y]=toL(e); drag={x,y,bx:ballX}; try{canvas.setPointerCapture(e.pointerId);}catch(_){} });
+canvas.addEventListener('pointermove',e=>{ if(!drag) return; const [x,y]=toL(e); const dx=drag.x-x, dy=drag.y-y; const d=Math.hypot(dx,dy);
+  if(d>8&&dy<0){ aim=Math.atan2(dy,dx); aim=Math.max(-Math.PI/2-0.45,Math.min(-Math.PI/2+0.45,aim)); power=Math.min(1,d/220); } });
+canvas.addEventListener('pointerup',e=>{ if(!drag) return; const [x,y]=toL(e); const d=Math.hypot(drag.x-x,drag.y-y); const pulledDown=y>drag.y+10; drag=null; if(d>20&&pulledDown) throwBall(ballX,aim,power,hook); else { ballX=Math.max(LANE_L+BALLR+4,Math.min(LANE_R-BALLR-4,x)); } });
+canvas.addEventListener('pointercancel',()=>{ drag=null; });
+addEventListener('keydown',e=>{ if(state!=='aim'||!human()) return; const k=e.key;
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(k)) e.preventDefault();
+  if(k==='ArrowLeft'){ if(e.shiftKey) ballX=Math.max(LANE_L+BALLR+4,ballX-8); else aim=Math.max(-Math.PI/2-0.45,aim-0.015); }
+  if(k==='ArrowRight'){ if(e.shiftKey) ballX=Math.min(LANE_R-BALLR-4,ballX+8); else aim=Math.min(-Math.PI/2+0.45,aim+0.015); }
+  if(k==='ArrowUp') power=Math.min(1,power+0.05); if(k==='ArrowDown') power=Math.max(0.1,power-0.05);
+  if(k==='z'||k==='Z'){ hook=Math.max(-1,hook-1); syncHook(); } if(k==='x'||k==='X'){ hook=Math.min(1,hook+1); syncHook(); }
+  if(k===' '){ initAudio(); throwBall(ballX,aim,power,hook); } });
+function syncHook(){ document.querySelectorAll('#hookSeg button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===hook))); }
+document.querySelectorAll('#hookSeg button').forEach(b=>b.addEventListener('click',()=>{ if(!human()) return; hook=+b.dataset.v; syncHook(); }));
+
+/* ---------- flow ---------- */
+function showOverlay(id){ ['ovTitle','ovEnd'].forEach(k=>$(k).hidden=k!==id); $('overlay').hidden=!id; }
+function start(){ fresh(); cur=0; frame=[0,0]; sheet=[[],[]]; strikes=[0,0]; flipT={}; power=0.6; hook=0; syncHook(); showOverlay(null); startFrame(); }
+function finish(){
+  state='over'; sfx.end(); renderSheet();
+  const a=count(bd,0), b=count(bd,1); $('f0').textContent=a; $('f1').textContent=b;
+  $('endTitle').textContent=a===b?'DRAW':mode==='cpu'?(a>b?'YOU WIN':'CPU WINS'):(a>b?'BLACK WINS':'WHITE WINS');
+  $('endText').textContent='ストライク　'+NAMES()[0]+' '+strikes[0]+'回・'+NAMES()[1]+' '+strikes[1]+'回。盤の空きマス '+(64-a-b)+'。';
+  showOverlay('ovEnd');
+}
+function segInit(id,fn){ const seg=$(id); seg.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); fn(b.dataset.v); })); }
+segInit('modeSeg',v=>{ mode=v; start(); });
+$('newBtn').addEventListener('click',start);
+$('startBtn').addEventListener('click',()=>{ initAudio(); if($('startBtn').textContent==='つづける'){ showOverlay(null); return; } start(); });
+$('againBtn').addEventListener('click',start);
+$('ruleBtn').addEventListener('click',()=>{ $('startBtn').textContent=(state==='title'||state==='over')?'ゲームスタート':'つづける'; showOverlay('ovTitle'); });
+fresh(); pins=setPins(bd,0); renderSheet();
+})();
+</script>
+
+</body></html>

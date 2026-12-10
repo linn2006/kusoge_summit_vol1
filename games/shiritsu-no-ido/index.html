@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>四律の井戸</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 古い戒律書。厳かで、どこか意地が悪い
+   IDEA: 寺の経蔵に眠る「落ちる石の作法」の写本と、その写本で動く盤
+   PICTURE: 墨色の井戸に朱・藍・黄の石。右に律の輪と、拍を刻む札
+   COLOUR and TYPE: 墨 #14110f、和紙 #efe6d2、朱 #c8432b を一点。見出しは Shippori Mincho、本文は Zen Kaku Gothic New
+   LAYOUT: 上に盤（筐体）、その下に操作、さらに下に全十三条の戒律 */
+:root{color-scheme:light dark;--bg:light-dark(#efe6d2,#14110f);--ink:light-dark(#241d17,#eee4d0);--dim:light-dark(#6b5d4d,#a99a84);--line:light-dark(#cdbd9d,#3a322a);--shu:#c8432b;--panel:light-dark(#f8f2e4,#1d1915)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;align-items:center;padding:12px 16px 40px}
+#wrap{width:100%;max-width:980px}
+h2,h3{font-family:"Shippori Mincho",serif;font-weight:800;line-height:1.2}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="wrap">
+<style>
+#stage{position:relative;width:100%;aspect-ratio:8/5;border-radius:10px;overflow:hidden;background:#14110f;border:2px solid #3a322a;box-shadow:0 0 0 6px #241d17,0 18px 50px rgba(0,0,0,.45);container-type:inline-size;user-select:none;-webkit-user-select:none;touch-action:none}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,8,6,.82);font-size:clamp(12px,1.7cqw,17px);padding:3cqw}
+.card{max-width:70cqw;text-align:center;color:#eee4d0}
+.card h1{font-family:"Shippori Mincho",serif;font-weight:800;font-size:6.4cqw;letter-spacing:.2em;margin:0;line-height:1.1}
+.card .sub{color:var(--shu);letter-spacing:.3em;margin:.4em 0 1em}
+.card p{margin:.4em 0;line-height:1.8}
+.card button,.pad button{font:inherit;font-weight:700;color:#14110f;background:#efe6d2;border:2px solid #efe6d2;border-radius:6px;padding:.55em 1.6em;cursor:pointer;min-height:44px}
+.card button.shu{background:var(--shu);border-color:var(--shu);color:#fff}
+.pad{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:14px}
+.pad button{background:var(--panel);color:var(--ink);border-color:var(--line);font-size:15px;padding:.5em .2em}
+.pad button[aria-pressed=true]{background:var(--shu);color:#fff;border-color:var(--shu)}
+.keys{font-size:13px;color:var(--dim);margin-top:8px}
+kbd{border:1px solid var(--line);border-radius:4px;padding:0 5px;background:var(--panel);font:inherit;font-size:12px}
+.law{margin-top:34px;border-top:3px double var(--line);padding-top:10px}
+.law h2{font-size:30px;margin:.6em 0 .1em}
+.law .pre{color:var(--dim);margin:0 0 1.2em}
+.law ol{list-style:none;padding:0;margin:0;counter-reset:jo}
+.law li{counter-increment:jo;display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:.2em 1em;padding:.9em 0;border-bottom:1px solid var(--line)}
+.law li::before{content:"第" counter(jo) "条";font-family:"Shippori Mincho",serif;font-weight:800;color:var(--shu);font-size:18px}
+.law li h3{margin:0 0 .2em;font-size:19px}
+.law li p{margin:.2em 0}
+.law table{border-collapse:collapse;margin:.4em 0;font-size:15px}
+.law td,.law th{border:1px solid var(--line);padding:.25em .7em;text-align:left}
+.law th{background:var(--panel);font-weight:700}
+.law .note{font-size:14px;color:var(--dim)}
+@media(max-width:600px){.law li{grid-template-columns:1fr}.pad{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+<div id="stage">
+  <canvas id="c" width="960" height="600"></canvas>
+  <div class="ov" id="title"><div class="card">
+    <h1>四律の井戸</h1>
+    <div class="sub">落ちる石の作法・全十三条</div>
+    <p>石は列をそろえても消えない。<br>消え方を決めるのは、いま井戸を支配している「律」。<br>律は、あなたが石をどう回し、どの色を頭にして置いたかで移ろう。</p>
+    <p style="color:#a99a84;font-size:.9em">作法は下の戒律にすべて書いてある。読んで理解できるとは限らない。</p>
+    <p style="margin-top:1.2em"><button class="shu" id="go">井戸に入る</button></p>
+    <p id="best" style="color:#a99a84;font-size:.9em"></p>
+  </div></div>
+  <div class="ov" id="over" hidden><div class="card">
+    <h1 style="font-size:4.6cqw">井戸が満ちた</h1>
+    <p id="ovP"></p>
+    <p style="margin-top:1em"><button class="shu" id="again">もう一度</button></p>
+  </div></div>
+</div>
+<div class="pad" id="pad">
+  <button data-k="left" aria-label="左へ">◀</button><button data-k="right" aria-label="右へ">▶</button><button data-k="rotL" aria-label="左回転">↺</button><button data-k="rotR" aria-label="右回転">↻</button><button data-k="soft" aria-label="ゆっくり落とす">▼</button><button data-k="hard" aria-label="一気に落とす">⤓</button><button data-k="hold" aria-label="預ける">預</button>
+</div>
+<div class="keys"><kbd>←</kbd><kbd>→</kbd> 移動　<kbd>Z</kbd> 左回転　<kbd>X</kbd>/<kbd>↑</kbd> 右回転　<kbd>↓</kbd> ゆっくり　<kbd>Space</kbd> 落とす　<kbd>C</kbd> 預ける　<kbd>H</kbd> 判定の影（落とした先で消える石を示す・第十三条）　<kbd>P</kbd> 休止</div>
+
+<section class="law">
+<h2>落ちる石の作法</h2>
+<p class="pre">本作法は全十三条から成る。各条は互いに優先し合い、ときに打ち消し合う。条文の順は、処理の順を意味しない。処理の順は第十二条に定める。</p>
+<ol>
+<li><div><h3>石</h3><p>落ちてくる一揃いの石（四つ組）は、七つの形のいずれかをとる。一つ一つの石は<b>印</b>（○ △ □ ✕ の四種）と<b>色</b>（朱・藍・黄の三種）を持つ。四つ組のうち、点のついた石を<b>頭</b>と呼ぶ。</p></div></li>
+<li><div><h3>頭の色</h3><p>四つ組が現れるとき、頭の色は<b>井戸の中でいちばん数の少ない色</b>になる（同数なら朱、藍、黄の順で先のもの）。頭以外の色は定めない。次に来る四つ組は形だけが見え、色は現れる瞬間まで決まらない。</p></div></li>
+<li><div><h3>四つの律</h3><p>井戸はつねにひとつの律に支配される。律は輪をなし、<b>横律 → 縦律 → 環律 → 鏡律 → 横律</b>の順に並ぶ。消え方は律ごとに異なる。</p>
+<table><tr><th>律</th><th>消える条件</th><th>消えた後</th></tr>
+<tr><td>横律</td><td>横一列が埋まり、かつ朱・藍・黄がすべて含まれる</td><td>上の石が落ちる</td></tr>
+<tr><td>縦律</td><td>同じ色が縦に四つ以上つながる</td><td>上の石は宙に残る</td></tr>
+<tr><td>環律</td><td>二×二の四石の印がすべて異なる</td><td>上の石は宙に残る</td></tr>
+<tr><td>鏡律</td><td>横に連なる五石の印が、左右に読んで同じ並びになる（端と端、二番目と四番目が同じ印）</td><td>上の石が落ちる</td></tr></table>
+<p class="note">黒石は、どの律の条件にも数えない。</p></div></li>
+<li><div><h3>回転の記憶</h3><p>四つ組は、置かれるまでに何回、どちら向きに回されたかを記憶する。右に一回で一つ進み、左に一回で一つ戻る。四つ進むと元に戻る。この記憶は第五条で使われる。</p></div></li>
+<li><div><h3>移ろい</h3><p>四つ組を置き終えるたびに、律は頭の色によって移ろう。</p>
+<table><tr><th>頭の色</th><th>律の移ろい方</th></tr>
+<tr><td>朱</td><td>回転の記憶の数だけ、輪を順に進む</td></tr>
+<tr><td>藍</td><td>回転の記憶の数だけ、輪を逆に戻る</td></tr>
+<tr><td>黄</td><td>記憶が「回していない」か「二つ進んだ」なら鏡律へ飛ぶ。それ以外なら移ろわない</td></tr></table></div></li>
+<li><div><h3>転調</h3><p>七つ目、十四つ目……と七の倍数番目の四つ組を置いたときに限り、第五条は働かない。代わりに律は、<b>それまでにいちばん消えた回数の少ない律</b>へ強制的に移る（同数なら輪の順で先のもの）。</p></div></li>
+<li><div><h3>✕の書き換え</h3><p>置かれた四つ組の中に✕の石があれば、その真下にある石（四つ組自身の石を除く）の印を ○→△→□→○ と一つ進める。✕は書き換えられない。</p></div></li>
+<li><div><h3>染め</h3><p>置かれた四つ組の石に上下左右で接する他の石のうち、<b>接している石と同じ印</b>のものは、その石の色に染まる。黒石は染まらない。染めは✕の書き換えの<b>後</b>に起こる。</p></div></li>
+<li><div><h3>疲弊</h3><p>ある律で石が消えると、その律は<b>三拍のあいだ疲弊</b>する。疲弊した律が井戸を支配していても、何も消えない。疲弊は拍ごとに一つずつ癒える。</p></div></li>
+<li><div><h3>連なり</h3><p>石が消えて上の石が落ちたとき、同じ律の条件がまた満たされれば、続けて消える。これを連なりと呼び、五度まで続く。連なりの途中では第七条・第八条は働かない。</p></div></li>
+<li><div><h3>黒石</h3><p>四つ組を置いて何も消えず、かつ<b>頭の真下にある石が頭と同じ色</b>だったとき、呪いが生じる。次に現れる四つ組の、頭でない石のひとつが黒石になる。黒石は、上下左右に接する石が消えたときに巻き込まれて消える。</p></div></li>
+<li><div><h3>和音と処理の順</h3><p>四つの律すべてで、同じ律を繰り返さずに続けて石を消すと<b>和音</b>が鳴り、井戸の黒石がすべて消える。同じ律で二度続けて消すと、数え直しになる。</p>
+<p>四つ組を置いたときの処理の順は、<b>✕の書き換え → 染め → 消える判定と連なり → 疲弊 → 呪い → 拍を数える → 移ろいまたは転調 → 預けの解禁 → 次の四つ組</b>とする。</p></div></li>
+<li><div><h3>預けと影</h3><p>四つ組は一つだけ預けられる。預けるたびに、預けた四つ組の石の色は朱→藍→黄→朱と一つずつ移る（黒石は移らない）。預けたものは、次の四つ組を置くまで取り出せない。</p>
+<p>影（<kbd>H</kbd>）を灯すと、いまの位置で四つ組を落とした場合に消える石が示される。ただし影は、✕の書き換えと染めまでは見通すが、連なりは見通さない。</p></div></li>
+</ol>
+<p class="note" style="margin-top:1em">得点は、消えた石の数に律ごとの重み（横一、縦二、環三、鏡四）と連なりの段を掛けたもの。和音で千点。四つ組が現れる場所がふさがれば終わり。</p>
+</section>
+</div>
+<script>
+{
+'use strict';
+const cv=document.getElementById('c'), g=cv.getContext('2d'), $=id=>document.getElementById(id);
+const W=960,H=600,TAU=Math.PI*2, SERIF='"Shippori Mincho",serif', SANS='"Zen Kaku Gothic New",system-ui,sans-serif';
+const clamp=(v,a,b)=>v<a?a:v>b?b:v, ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function fit(){ const d=Math.min(2,devicePixelRatio||1); cv.width=W*d; cv.height=H*d; g.setTransform(d,0,0,d,0,0); }
+fit(); addEventListener('resize',fit);
+
+/* ===== constants ===== */
+const COLS=8, ROWS=16, CS=32, BX=56, BY=52;
+const COLOR=['#c8432b','#2f5d9e','#d9a520'], CNAME=['朱','藍','黄'], BLACK=3;
+const SHAPE=['○','△','□','✕'], X=3;
+const MODES=['横律','縦律','環律','鏡律'], WEIGHT=[1,2,3,4];
+const SHAPES={I:[[0,1],[1,1],[2,1],[3,1]],O:[[1,0],[2,0],[1,1],[2,1]],T:[[1,0],[0,1],[1,1],[2,1]],S:[[1,0],[2,0],[0,1],[1,1]],Z:[[0,0],[1,0],[1,1],[2,1]],J:[[0,0],[0,1],[1,1],[2,1]],L:[[2,0],[0,1],[1,1],[2,1]]};
+
+/* ===== state ===== */
+let board, cur, hold, canHold, bag, nextTypes, mode, fatigue, clearsBy, beat, chord, curse, score, best=0, state='title', dropT=0, lockT=0, shadow=false, paused=false, T=0, log=[], flashes=[], pops=[];
+try{ best=+localStorage.getItem('shiritsu_best')||0; }catch(e){}
+$('best').textContent=best?`これまでの最高：${best.toLocaleString()}点`:'';
+const emptyBoard=()=>Array.from({length:ROWS},()=>Array(COLS).fill(null));
+function refillTypes(){ while(nextTypes.length<4){ if(!bag.length){ bag=Object.keys(SHAPES); for(let i=bag.length-1;i>0;i--){ const j=ri(0,i); [bag[i],bag[j]]=[bag[j],bag[i]]; } } nextTypes.push(bag.pop()); } }
+function rarestColor(){ const n=[0,0,0]; for(const r of board) for(const c of r) if(c&&c.c<3) n[c.c]++; let k=0; for(let i=1;i<3;i++) if(n[i]<n[k]) k=i; return k; }
+function makePiece(type){ const head=ri(0,3); const cells=SHAPES[type].map(([x,y],i)=>({x,y,s:Math.random()<.16?X:ri(0,2),c:i===head?rarestColor():ri(0,2),head:i===head}));
+  if(curse){ const opts=cells.filter(c=>!c.head); const v=opts[ri(0,opts.length-1)]; v.c=BLACK; v.s=-1; curse=false; addLog('呪い：黒石が混じった','#8a7f74'); }
+  return {type,cells,x:2,y:-1,rot:0}; }
+function spawn(){ refillTypes(); cur=makePiece(nextTypes.shift()); refillTypes(); canHold=true; if(!fits(cur.cells,cur.x,cur.y)) gameOver(); }
+function fits(cells,px,py){ for(const c of cells){ const x=px+c.x, y=py+c.y; if(x<0||x>=COLS||y>=ROWS) return false; if(y>=0&&board[y][x]) return false; } return true; }
+function move(dx,dy){ if(fits(cur.cells,cur.x+dx,cur.y+dy)){ cur.x+=dx; cur.y+=dy; if(!dy) lockT=0; return true; } return false; }
+function rotate(dir){ const size=cur.cells.some(c=>c.x>2||c.y>2)?4:3; const nc=cur.cells.map(c=>({...c,x:dir>0?size-1-c.y:c.y,y:dir>0?c.x:size-1-c.x}));
+  for(const [kx,ky] of [[0,0],[-1,0],[1,0],[0,-1],[-2,0],[2,0]]) if(fits(nc,cur.x+kx,cur.y+ky)){ cur.cells=nc; cur.x+=kx; cur.y+=ky; cur.rot=((cur.rot+dir)%4+4)%4; lockT=0; sfx('rot'); return; } }
+function ghostY(){ let y=cur.y; while(fits(cur.cells,cur.x,y+1)) y++; return y; }
+function doHold(){ if(!canHold) return; const p=cur; p.cells.forEach(c=>{ if(c.c<3) c.c=(c.c+1)%3; });
+  if(hold){ cur=hold; cur.x=2; cur.y=-1; cur.rot=0; } else { refillTypes(); cur=makePiece(nextTypes.shift()); refillTypes(); }
+  // shape back to spawn orientation for the held piece
+  p.cells=SHAPES[p.type].map(([x,y],i)=>({...p.cells[i],x,y})); p.rot=0; hold=p; canHold=false; addLog('預けた：色が一つ移った','#a99a84'); sfx('rot'); }
+
+/* ===== the rules (pure functions on a board copy) ===== */
+const cloneB=b=>b.map(r=>r.map(c=>c?{...c}:null));
+function placeInto(b,p,py){ const placed=[]; for(const c of p.cells){ const x=p.x+c.x, y=py+c.y; if(y<0) return null; b[y][x]={s:c.s,c:c.c,head:false}; placed.push({x,y,s:c.s,c:c.c,head:c.head}); } return placed; }
+function rewriteX(b,placed,ev){ const own=new Set(placed.map(q=>q.x+','+q.y)); for(const q of placed){ if(q.s!==X) continue; const y=q.y+1; if(y>=ROWS||own.has(q.x+','+y)) continue; const t=b[y][q.x]; if(t&&t.c<3&&t.s!==X){ t.s=(t.s+1)%3; ev&&ev.push(`✕が下の印を${SHAPE[t.s]}に書き換えた`); } } }
+function dye(b,placed,ev){ const own=new Set(placed.map(q=>q.x+','+q.y)); let n=0; for(const q of placed){ if(q.c===BLACK) continue; for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const x=q.x+dx, y=q.y+dy; if(x<0||x>=COLS||y<0||y>=ROWS||own.has(x+','+y)) continue; const t=b[y][x]; if(t&&t.c<3&&t.s===q.s&&t.c!==q.c){ t.c=q.c; n++; } } } if(n&&ev) ev.push(`染め：${n}石が色を変えた`); }
+function findClears(b,m){ const mark=new Set(), ok=c=>c&&c.c<3;
+  if(m===0){ for(let y=0;y<ROWS;y++){ const r=b[y]; if(r.every(Boolean)&&[0,1,2].every(k=>r.some(c=>c.c===k))) for(let x=0;x<COLS;x++) mark.add(x+','+y); } }
+  if(m===1){ for(let x=0;x<COLS;x++){ let y=0; while(y<ROWS){ const c=b[y][x]; if(!ok(c)){ y++; continue; } let e=y; while(e+1<ROWS&&ok(b[e+1][x])&&b[e+1][x].c===c.c) e++; if(e-y+1>=4) for(let k=y;k<=e;k++) mark.add(x+','+k); y=e+1; } } }
+  if(m===2){ for(let y=0;y<ROWS-1;y++) for(let x=0;x<COLS-1;x++){ const q=[b[y][x],b[y][x+1],b[y+1][x],b[y+1][x+1]]; if(q.every(ok)&&new Set(q.map(c=>c.s)).size===4) for(const [dx,dy] of [[0,0],[1,0],[0,1],[1,1]]) mark.add((x+dx)+','+(y+dy)); } }
+  if(m===3){ for(let y=0;y<ROWS;y++) for(let x=0;x<=COLS-5;x++){ const q=[0,1,2,3,4].map(k=>b[y][x+k]); if(q.every(ok)&&q[0].s===q[4].s&&q[1].s===q[3].s) for(let k=0;k<5;k++) mark.add((x+k)+','+y); } }
+  if(mark.size){ for(const key of [...mark]){ const [x,y]=key.split(',').map(Number); for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const t=b[y+dy]&&b[y+dy][x+dx]; if(t&&t.c===BLACK) mark.add((x+dx)+','+(y+dy)); } } }
+  return mark; }
+function collapse(b){ for(let x=0;x<COLS;x++){ const col=[]; for(let y=ROWS-1;y>=0;y--) if(b[y][x]) col.push(b[y][x]); for(let y=ROWS-1,k=0;y>=0;y--,k++) b[y][x]=col[k]||null; } }
+
+/* ===== one beat ===== */
+function lock(){
+  const ev=[], placed=placeInto(board,cur,cur.y); if(!placed){ gameOver(); return; }
+  const headCell=placed.find(q=>q.head); board[headCell.y][headCell.x].head=true;
+  rewriteX(board,placed,ev); dye(board,placed,ev);
+  let total=0, chain=0, m=mode;
+  if(fatigue[m]>0){ ev.push(`${MODES[m]}は疲弊していて何も消えない（あと${fatigue[m]}拍）`); }
+  else while(chain<5){ const mark=findClears(board,m); if(!mark.size) break; chain++; total+=mark.size;
+    for(const k of mark){ const [x,y]=k.split(',').map(Number); flashes.push({x,y,t:.45}); board[y][x]=null; }
+    score+=mark.size*WEIGHT[m]*10*chain; ev.push(`${MODES[m]}で${mark.size}石が消えた${chain>1?`（連なり${chain}段）`:''}`); sfx(chain>1?'chain':'clear');
+    if(m===0||m===3) collapse(board); else break; }
+  for(let k=0;k<4;k++) if(fatigue[k]>0&&!(total&&k===m)) fatigue[k]--;
+  if(total){ fatigue[m]=3; clearsBy[m]++;
+    if(chord.includes(m)) chord=[m]; else chord.push(m);
+    if(chord.length===4){ let n=0; for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++) if(board[y][x]&&board[y][x].c===BLACK){ board[y][x]=null; n++; flashes.push({x,y,t:.8}); } score+=1000; chord=[]; ev.push(`和音が鳴った！ 黒石${n}個が消え、千点`); sfx('chord'); pops.push({txt:'和音',t:1.6}); } }
+  else { const below=board[headCell.y+1]&&board[headCell.y+1][headCell.x]; if(below&&below.c===headCell.c){ curse=true; ev.push('頭の真下が同じ色：呪いが生じた'); sfx('curse'); } }
+  beat++;
+  const before=mode;
+  if(beat%7===0){ let k=0; for(let i=1;i<4;i++) if(clearsBy[i]<clearsBy[k]) k=i; mode=k; ev.push(`第${beat}拍：転調 → ${MODES[mode]}`); sfx('modul'); }
+  else { const h=headCell.c, r=cur.rot; if(h===0) mode=(mode+r)%4; else if(h===1) mode=((mode-r)%4+4)%4; else if(r===0||r===2) mode=3;
+    if(mode!==before) ev.push(`頭は${CNAME[h]}、回転の記憶${r}：${MODES[before]} → ${MODES[mode]}`); }
+  for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++) if(board[y][x]) board[y][x].head=false;
+  log=[...ev.reverse(),...log].slice(0,7).map(s=>typeof s==='string'?{s,c:'#d8ccb4'}:s); if(!ev.length) sfx('lock');
+  spawn(); }
+function addLog(s,c){ log.unshift({s,c}); log=log.slice(0,7); }
+function shadowMarks(){ if(!cur||fatigue[mode]>0) return new Set(); const b=cloneB(board), p={...cur}, placed=placeInto(b,p,ghostY()); if(!placed) return new Set(); rewriteX(b,placed); dye(b,placed); return findClears(b,mode); }
+
+/* ===== flow ===== */
+function begin(){ board=emptyBoard(); bag=[]; nextTypes=[]; hold=null; mode=0; fatigue=[0,0,0,0]; clearsBy=[0,0,0,0]; beat=0; chord=[]; curse=false; score=0; log=[]; flashes=[]; pops=[]; dropT=0; lockT=0; state='play'; paused=false; $('title').hidden=true; $('over').hidden=true; ac(); spawn(); addLog('井戸は横律に支配されている','#d8ccb4'); }
+function gameOver(){ if(state!=='play') return; state='over'; sfx('over'); const nb=score>best; if(nb){ best=score; try{ localStorage.setItem('shiritsu_best',best); }catch(e){} }
+  $('ovP').textContent=`${score.toLocaleString()}点　${beat}拍　消えた回数：${MODES.map((m,i)=>m+clearsBy[i]).join('・')}${nb?'　（最高を更新）':''}`; $('over').hidden=false; $('best').textContent=`これまでの最高：${best.toLocaleString()}点`; }
+$('go').onclick=begin; $('again').onclick=begin;
+
+/* ===== input ===== */
+const K={}; let das=0;
+const act={left:()=>move(-1,0),right:()=>move(1,0),rotL:()=>rotate(-1),rotR:()=>rotate(1),soft:()=>{ if(move(0,1)) score++; },hard:()=>{ const y=ghostY(); score+=(y-cur.y)*2; cur.y=y; lock(); },hold:()=>doHold(),shadow:()=>{ shadow=!shadow; }};
+const KEYS={arrowleft:'left',arrowright:'right',z:'rotL',x:'rotR',arrowup:'rotR',arrowdown:'soft',' ':'hard',c:'hold',h:'shadow'};
+addEventListener('keydown',e=>{ const k=e.key.toLowerCase(); if(k==='p'&&state==='play'){ paused=!paused; return; } const a=KEYS[k]; if(!a||state!=='play'||paused) return; e.preventDefault();
+  if(a==='left'||a==='right'||a==='soft'){ if(!K[a]){ act[a](); das=-.17; } K[a]=true; } else if(!e.repeat) act[a](); });
+addEventListener('keyup',e=>{ const a=KEYS[e.key.toLowerCase()]; if(a) K[a]=false; });
+addEventListener('blur',()=>{ for(const k in K) K[k]=false; });
+for(const b of document.querySelectorAll('#pad button')){ const a=b.dataset.k; b.addEventListener('pointerdown',e=>{ e.preventDefault(); ac(); if(state!=='play'||paused) return; act[a](); if(a==='left'||a==='right'||a==='soft'){ K[a]=true; das=-.18; } }); const up=()=>{ K[a]=false; }; b.addEventListener('pointerup',up); b.addEventListener('pointerleave',up); b.addEventListener('pointercancel',up); }
+
+/* ===== audio ===== */
+let AC=null; function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC&&AC.state==='suspended') AC.resume().catch(()=>{}); }
+function sfx(n){ if(!AC) return; const t0=AC.currentTime; const tone=(f,d,ty,v,dl)=>{ dl=dl||0; const o=AC.createOscillator(),q=AC.createGain(); o.type=ty; o.frequency.setValueAtTime(f,t0+dl); q.gain.setValueAtTime(v,t0+dl); q.gain.exponentialRampToValueAtTime(.0001,t0+dl+d); o.connect(q); q.connect(AC.destination); o.start(t0+dl); o.stop(t0+dl+d+.02); };
+  const scale=[293.7,329.6,392,440,523.3]; // a pentatonic bell
+  ({rot:()=>tone(880,.05,'triangle',.025),lock:()=>tone(147,.12,'sine',.08),clear:()=>{ tone(scale[mode],.5,'sine',.07); tone(scale[mode]*2,.4,'sine',.03,.04); },chain:()=>[0,1,2].forEach(i=>tone(scale[(mode+i)%5]*2,.35,'sine',.05,i*.08)),
+    chord:()=>[0,1,2,3,4].forEach(i=>tone(scale[i]*2,1.2,'sine',.05,i*.06)),curse:()=>tone(110,.6,'sawtooth',.05),modul:()=>{ tone(392,.3,'triangle',.05); tone(370,.3,'triangle',.05,.15); },over:()=>tone(98,1.2,'sine',.1)}[n]||(()=>{}))(); }
+
+/* ===== update ===== */
+function gravity(){ return Math.max(.1,.9-beat*.004); }
+function update(dt){
+  T+=dt; for(const f of flashes) f.t-=dt; flashes=flashes.filter(f=>f.t>0); for(const p of pops) p.t-=dt; pops=pops.filter(p=>p.t>0);
+  if(state!=='play'||paused||!cur) return;
+  das+=dt; for(const a of ['left','right']) if(K[a]&&das>0){ act[a](); das-=.06; } if(K.soft&&das>0){ act.soft(); das-=.035; }
+  dropT+=dt; if(dropT>=gravity()){ dropT=0; move(0,1); }
+  if(!fits(cur.cells,cur.x,cur.y+1)){ lockT+=dt; if(lockT>.5){ lockT=0; lock(); } } }
+
+/* ===== draw ===== */
+function rr(x,y,w,h,r){ g.beginPath(); g.roundRect(x,y,w,h,r); }
+function txt(s,x,y,c,sz,al,f){ g.fillStyle=c; g.font=`${sz}px ${f||SANS}`; g.textAlign=al||'left'; g.textBaseline='alphabetic'; g.fillText(s,x,y); }
+function stone(px,py,cell,size,alpha){ const s=size||CS; g.globalAlpha=alpha==null?1:alpha;
+  if(cell.c===BLACK){ g.fillStyle='#050403'; rr(px+1,py+1,s-2,s-2,s*.3); g.fill(); g.strokeStyle='#5a5148'; g.lineWidth=1.5; g.stroke(); g.strokeStyle='#2a2520'; g.beginPath(); g.arc(px+s/2,py+s/2,s*.22,0,TAU); g.stroke(); g.globalAlpha=1; return; }
+  g.fillStyle=COLOR[cell.c]; rr(px+1,py+1,s-2,s-2,s*.22); g.fill(); g.fillStyle='rgba(255,255,255,.18)'; rr(px+3,py+3,s-6,s*.22,3); g.fill();
+  g.fillStyle='rgba(255,248,232,.95)'; g.font=`700 ${Math.round(s*.58)}px ${SANS}`; g.textAlign='center'; g.textBaseline='middle'; g.fillText(SHAPE[cell.s],px+s/2,py+s/2+1);
+  if(cell.head){ g.fillStyle='#fff'; g.beginPath(); g.arc(px+s*.82,py+s*.2,s*.09,0,TAU); g.fill(); g.strokeStyle='#14110f'; g.lineWidth=1; g.stroke(); }
+  g.globalAlpha=1; }
+function drawWell(){
+  g.fillStyle='#0a0807'; g.fillRect(BX-6,BY-6,COLS*CS+12,ROWS*CS+12); g.strokeStyle='#3a322a'; g.lineWidth=2; g.strokeRect(BX-6,BY-6,COLS*CS+12,ROWS*CS+12);
+  g.strokeStyle='rgba(238,228,208,.04)'; g.lineWidth=1; for(let x=1;x<COLS;x++){ g.beginPath(); g.moveTo(BX+x*CS,BY); g.lineTo(BX+x*CS,BY+ROWS*CS); g.stroke(); } for(let y=1;y<ROWS;y++){ g.beginPath(); g.moveTo(BX,BY+y*CS); g.lineTo(BX+COLS*CS,BY+y*CS); g.stroke(); }
+  for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){ const c=board[y][x]; if(c) stone(BX+x*CS,BY+y*CS,c); }
+  for(const f of flashes){ g.fillStyle=`rgba(255,248,232,${f.t*1.6})`; rr(BX+f.x*CS+2,BY+f.y*CS+2,CS-4,CS-4,6); g.fill(); }
+  if(cur&&state==='play'){ const gy=ghostY();
+    for(const c of cur.cells) if(gy+c.y>=0){ g.strokeStyle='rgba(238,228,208,.35)'; g.lineWidth=1.5; rr(BX+(cur.x+c.x)*CS+4,BY+(gy+c.y)*CS+4,CS-8,CS-8,6); g.stroke(); }
+    if(shadow){ for(const k of shadowMarks()){ const [x,y]=k.split(',').map(Number); g.strokeStyle=`rgba(200,67,43,${.6+.3*Math.sin(T*8)})`; g.lineWidth=3; rr(BX+x*CS+2,BY+y*CS+2,CS-4,CS-4,6); g.stroke(); } }
+    for(const c of cur.cells) if(cur.y+c.y>=0) stone(BX+(cur.x+c.x)*CS,BY+(cur.y+c.y)*CS,c); }
+  txt('井戸',BX,BY-16,'#a99a84',15,'left',SERIF); txt(`${score.toLocaleString()} 点`,BX+COLS*CS,BY-16,'#eee4d0',16,'right');
+}
+function drawRing(cx,cy,R){
+  g.strokeStyle='#3a322a'; g.lineWidth=2; g.beginPath(); g.arc(cx,cy,R,0,TAU); g.stroke();
+  for(let i=0;i<4;i++){ const a=-Math.PI/2+i*TAU/4, x=cx+Math.cos(a)*R, y=cy+Math.sin(a)*R, on=i===mode, tired=fatigue[i]>0;
+    g.fillStyle=on?'#c8432b':'#1d1915'; g.beginPath(); g.arc(x,y,on?34:28,0,TAU); g.fill(); g.strokeStyle=on?'#efe6d2':'#5a5148'; g.lineWidth=on?2.5:1.5; g.stroke();
+    txt(MODES[i][0],x,y+9,on?'#fff':tired?'#5a5148':'#d8ccb4',on?26:22,'center',SERIF);
+    if(tired) txt(`疲${fatigue[i]}`,x,y+(i===2?-40:46),'#8a7f74',13,'center');
+    txt(String(clearsBy[i]),x+(i===1?44:i===3?-44:0),y+(i===0?-38:i===2?52:5),'#a99a84',12,'center'); }
+  // arrows of the ring order
+  g.strokeStyle='#5a5148'; g.lineWidth=1.5; for(let i=0;i<4;i++){ const a=-Math.PI/2+i*TAU/4+.5; g.beginPath(); g.arc(cx,cy,R,a,a+.55); g.stroke(); const ax=cx+Math.cos(a+.55)*R, ay=cy+Math.sin(a+.55)*R; g.save(); g.translate(ax,ay); g.rotate(a+.55+Math.PI/2); g.beginPath(); g.moveTo(0,0); g.lineTo(-6,-4); g.lineTo(-6,4); g.closePath(); g.fillStyle='#5a5148'; g.fill(); g.restore(); }
+  txt(MODES[mode],cx,cy+8,'#efe6d2',22,'center',SERIF);
+}
+function drawSide(){
+  const X0=BX+COLS*CS+40;
+  // ring
+  drawRing(X0+120,BY+140,98);
+  // beat & modulation
+  const left=7-beat%7; txt(`第 ${beat} 拍`,X0,BY+300,'#eee4d0',20,'left',SERIF); txt(`転調まで あと${left}拍`,X0,BY+324,left<=2?'#c8432b':'#a99a84',14);
+  // chord
+  txt('和音',X0,BY+360,'#a99a84',14,'left',SERIF); for(let i=0;i<4;i++){ const x=X0+44+i*42; g.fillStyle=i<chord.length?'#c8432b':'#1d1915'; rr(x,BY+344,34,22,4); g.fill(); g.strokeStyle='#5a5148'; g.lineWidth=1; g.stroke(); if(i<chord.length) txt(MODES[chord[i]][0],x+17,BY+361,'#fff',14,'center',SERIF); }
+  if(curse) txt('呪い：次の四つ組に黒石',X0,BY+392,'#8a7f74',14);
+  // rotation memory of the current piece
+  if(cur) txt(`回転の記憶 ${cur.rot}　頭 ${CNAME[cur.cells.find(c=>c.head).c]}`,X0,BY+418,'#a99a84',14);
+  // next (shapes only) & hold
+  const NX=X0+270; txt('次',NX,BY+6,'#a99a84',14,'left',SERIF);
+  nextTypes.slice(0,3).forEach((t,i)=>{ for(const [x,y] of SHAPES[t]){ g.fillStyle='#3a322a'; rr(NX+x*14,BY+20+i*48+y*14,13,13,3); g.fill(); } });
+  txt('預け',NX,BY+180,'#a99a84',14,'left',SERIF); if(hold) hold.cells.forEach(c=>stone(NX+c.x*17,BY+192+c.y*17,c,17,canHold?1:.4));
+  // log
+  const LY=BY+440; txt('この拍に起きたこと',X0,LY,'#a99a84',14,'left',SERIF); log.slice(0,5).forEach((l,i)=>txt(l.s,X0,LY+22+i*19,l.c||'#d8ccb4',13));
+  if(shadow) txt('影：灯っている',NX,BY+290,'#c8432b',13);
+}
+function draw(){
+  g.fillStyle='#14110f'; g.fillRect(0,0,W,H);
+  if(!board){ board=emptyBoard(); bag=[]; nextTypes=[]; mode=0; fatigue=[0,0,0,0]; clearsBy=[0,0,0,0]; beat=0; chord=[]; score=0; refillTypes(); }
+  drawWell(); drawSide();
+  for(const p of pops){ g.globalAlpha=clamp(p.t,0,1); txt(p.txt,BX+COLS*CS/2,BY+ROWS*CS/2,'#efe6d2',64,'center',SERIF); g.globalAlpha=1; }
+  if(paused){ g.fillStyle='rgba(0,0,0,.6)'; g.fillRect(0,0,W,H); txt('休止',W/2,H/2,'#efe6d2',40,'center',SERIF); }
+}
+let last=performance.now();
+function loop(ts){ requestAnimationFrame(loop); const dt=Math.min(.05,(ts-last)/1000); last=ts; update(dt); draw(); }
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

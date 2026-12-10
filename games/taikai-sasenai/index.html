@@ -1,0 +1,450 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="utf-8">
+<title>退会させないドットコム</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#0d1020;--chrome:#2a2f45;--ink:#1d2333;--brand:#6b4af5;--brand2:#9d6bff;--line:#e3e6ef;color-scheme:light dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:radial-gradient(900px 500px at 50% -10%,#232a4d,transparent),var(--bg);font-family:system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;color:#e8ecf8;-webkit-text-size-adjust:100%}
+.wrap{max-width:1020px;margin:0 auto;padding:10px max(10px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+.hud{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:12.5px;color:#aab4cd}
+.hud b{color:#fff;font-variant-numeric:tabular-nums}
+.hud .goal{flex:1;min-width:180px;color:#ffd47a}
+.hud button{font:inherit;font-size:12px;font-weight:700;background:#262d47;color:#dbe3f6;border:1px solid #39436a;border-radius:7px;padding:5px 10px;cursor:pointer}
+.browser{border-radius:12px;overflow:hidden;border:1px solid #39436a;box-shadow:0 18px 50px #0008;background:#fff}
+.chrome{display:flex;align-items:center;gap:8px;background:var(--chrome);padding:7px 10px}
+.dots{display:flex;gap:5px}.dots i{width:10px;height:10px;border-radius:50%;display:block}
+.url{flex:1;background:#1b2036;border-radius:14px;padding:4px 12px;font-size:11.5px;color:#9fb0d8;display:flex;gap:6px;align-items:center;overflow:hidden;white-space:nowrap}
+.url b{color:#e8ecf8;font-weight:600}
+.tag{background:#d94a6a;color:#fff;font-size:10px;font-weight:800;border-radius:5px;padding:2px 7px;letter-spacing:.08em}
+.vp{position:relative;background:#fff;color:var(--ink);min-height:min(66dvh,560px);overflow:hidden}
+.inv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:9px}
+.slot{background:#161c33;border:1px dashed #3a4468;border-radius:10px;padding:7px 10px;text-align:center}
+.slot .n{font-size:10.5px;color:#7d87a6;letter-spacing:.04em}
+.slot .v{font-size:25px;font-weight:900;color:#39415e;line-height:1.15;font-variant-numeric:tabular-nums}
+.slot.got{border-style:solid;border-color:#ffc24a;background:#2a2412;animation:pop .5s}
+.slot.got .v{color:#ffd47a}
+.slot.got .n{color:#d9b877}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+.site-h{display:flex;align-items:center;gap:10px;padding:11px 18px;border-bottom:1px solid var(--line)}
+.logo{font-weight:900;font-size:17px;color:var(--brand);letter-spacing:-.02em;cursor:pointer}
+.logo span{color:#ff8a3d}
+.site-h nav{margin-left:auto;display:flex;gap:10px}
+.site-h nav button{background:none;border:none;font:inherit;font-size:12.5px;color:#5d6478;cursor:pointer;padding:2px 4px}
+.site-h nav button:hover{color:var(--brand)}
+.hero{padding:20px 24px;background:linear-gradient(135deg,#f3efff,#eef6ff)}
+.hero h1{margin:0 0 6px;font-size:20px;color:#2b2150}
+.hero p{margin:0;font-size:13px;color:#5d6478;line-height:1.7}
+.card{margin:14px 20px;padding:15px 18px;border:1px solid var(--line);border-radius:12px;background:#fff;position:relative}
+.card h2{margin:0 0 8px;font-size:15px;color:#2b2150}
+.card p,.card li{font-size:13px;line-height:1.8;color:#444b60}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{font:inherit;font-weight:800;border:none;border-radius:10px;padding:11px 20px;cursor:pointer;font-size:14.5px;background:linear-gradient(180deg,var(--brand2),var(--brand));color:#fff;box-shadow:0 4px 14px rgba(107,74,245,.35)}
+.btn.big{padding:15px 28px;font-size:16px}
+.btn.green{background:linear-gradient(180deg,#2ad07f,#12a45e);box-shadow:0 4px 14px rgba(25,179,107,.35)}
+.btn.gray{background:#eef0f6;color:#7b8299;box-shadow:none;font-weight:600}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.tiny{background:none;border:none;color:#aeb4c4;font-size:10.5px;text-decoration:underline;cursor:pointer;padding:2px 4px;font-family:inherit}
+.tiny.xs{font-size:9.5px;color:#c3c8d4}
+.foot{border-top:1px solid var(--line);padding:10px 20px;display:flex;gap:14px;flex-wrap:wrap}
+.menu{display:grid;grid-template-columns:160px 1fr;min-height:290px}
+.menu .side{border-right:1px solid var(--line);padding:8px 0;background:#fafbfe}
+.menu .side button{display:block;width:100%;text-align:left;padding:10px 16px;background:none;border:none;font:inherit;font-size:13px;color:#4a5165;cursor:pointer;border-left:3px solid transparent}
+.menu .side button.on{background:#f1edff;color:var(--brand);border-left-color:var(--brand);font-weight:700}
+.menu .main{padding:15px 20px}
+.listrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f0f2f8;font-size:13px}
+.listrow .g{flex:1}
+.listrow .lb{font-size:10px;color:#9aa1b4;background:#f3f4f9;border-radius:4px;padding:1px 5px}
+.sw{width:40px;height:22px;border-radius:12px;background:#d7dbe8;position:relative;cursor:pointer;flex:none;transition:background .15s}
+.sw.on{background:#19b36b}
+.sw i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s;display:block}
+.sw.on i{left:20px}
+.ov{position:absolute;inset:0;background:rgba(18,20,36,.55);display:flex;align-items:center;justify-content:center;padding:14px;z-index:30}
+.modal{background:#fff;border-radius:14px;max-width:540px;width:100%;max-height:92%;overflow:auto;padding:18px 20px;box-shadow:0 20px 60px #0006;position:relative}
+.modal h3{margin:0 0 8px;font-size:17px;color:#2b2150}
+.modal p{font-size:13px;line-height:1.8;color:#4a5165}
+.fine{font-size:9.5px;color:#b9bfcd;line-height:1.55}
+.terms{height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:11.5px;line-height:1.95;color:#6a7187;background:#fcfcfe}
+.terms h4{margin:14px 0 4px;font-size:12px;color:#4a5165}
+.cookie{position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:3px solid var(--brand);padding:14px 18px;z-index:25;box-shadow:0 -10px 30px #0003}
+.chat{position:absolute;right:14px;bottom:14px;width:230px;background:#fff;border-radius:12px;box-shadow:0 10px 30px #0003;border:1px solid var(--line);z-index:18;overflow:hidden}
+.chat .top{background:var(--brand);color:#fff;padding:7px 10px;font-size:12px;font-weight:700;display:flex;align-items:center}
+.chat .top button{margin-left:auto;background:none;border:none;color:#cbbcff;font-size:9px;cursor:pointer;padding:2px 3px;line-height:1}
+.chat .b{padding:9px;font-size:12px;color:#4a5165;line-height:1.6}
+.ad{position:absolute;z-index:19;background:linear-gradient(135deg,#ffd36e,#ff8a3d);border-radius:10px;padding:13px 15px;box-shadow:0 10px 26px #0004;color:#5a3b00;width:250px}
+.ad b{display:block;font-size:14px;margin-bottom:4px}
+.ad .x{position:absolute;top:2px;right:2px;background:none;border:none;font-size:8px;color:#a07a30;cursor:pointer;padding:2px;line-height:1}
+.ad .fakex{position:absolute;top:3px;right:38px;background:none;border:none;font-size:16px;color:#7a5a10;cursor:pointer;font-weight:900;padding:0 4px;line-height:1.2}
+.memo{background:#fffbe8;border:1px dashed #e0c98a;border-radius:8px;padding:10px 12px;font-size:12px;color:#7a6224;line-height:1.7}
+.cdbadge{position:absolute;right:14px;top:14px;z-index:22;background:#fff;border:1px solid #ffc9c9;border-radius:10px;padding:8px 12px;box-shadow:0 8px 20px #0002;font-size:12px;color:#c0303a;font-weight:700;cursor:pointer;font-variant-numeric:tabular-nums}
+.cdbadge.done{border-color:#19b36b;color:#12a45e;background:#f3fdf8}
+.codein{display:flex;gap:8px;align-items:center;margin:10px 0;flex-wrap:wrap}
+.codein input{width:128px;font-size:22px;letter-spacing:.28em;text-align:center;border:2px solid var(--line);border-radius:10px;padding:8px;font-family:inherit;color:#2b2150;background:#fff}
+textarea,input[type=text]{border:1px solid var(--line);border-radius:8px;padding:9px;font:inherit;font-size:13px;color:#2b2150;background:#fff}
+label.chk{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:#4a5165;line-height:1.6;margin:8px 0;cursor:pointer}
+label.chk input{margin-top:3px;flex:none;width:15px;height:15px}
+.toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#2b2150;color:#fff;padding:9px 16px;border-radius:10px;font-size:12.5px;z-index:40;box-shadow:0 8px 24px #0005;max-width:92%;text-align:center}
+.win{padding:26px 22px;text-align:center}
+.win h1{font-size:25px;color:#19b36b;margin:0 0 6px}
+.debrief{text-align:left;max-width:640px;margin:14px auto 0}
+.dp{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:12.5px;line-height:1.7;color:#444b60}
+.dp b{color:#2b2150;font-size:13px}
+.dp .v{float:right;font-size:11px;font-weight:800}
+.dp.hit{border-color:#ffc9c9;background:#fff8f8}.dp.hit .v{color:#d9434f}
+.dp.safe{border-color:#c9ecd8;background:#f7fdfa}.dp.safe .v{color:#19b36b}
+@media (max-width:640px){ .menu{grid-template-columns:1fr} .menu .side{display:flex;overflow:auto;border-right:none;border-bottom:1px solid var(--line)} .menu .side button{white-space:nowrap;border-left:none;border-bottom:3px solid transparent} .menu .side button.on{border-left:none;border-bottom-color:var(--brand)} .chat{width:180px} .ad{width:200px} .inv{grid-template-columns:repeat(2,1fr)} }
+</style>
+<div class="wrap">
+  <div class="hud">
+    <span class="goal">目的：解約コード4桁をそろえて退会する</span>
+    <span>経過 <b id="time">0:00</b></span>
+    <span>踏んだ罠 <b id="traps">0</b></span>
+    <button id="hintBtn">ヒント</button><button id="aboutBtn">これは何？</button><button id="resetBtn">最初から</button>
+  </div>
+  <div class="browser">
+    <div class="chrome">
+      <div class="dots"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
+      <div class="url">🔒 <b>moonberry-plus.example</b><span id="path">/account</span></div>
+      <span class="tag">GAME</span>
+    </div>
+    <div class="vp" id="vp"></div>
+  </div>
+  <div class="inv" id="inv"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const vp=$('vp');
+const CODES=[
+ {k:'tekkai',n:'① 撤回番号',v:'4',where:'クッキー設定を全部オフにして'},
+ {k:'yakkan',n:'② 約款番号',v:'7',where:'利用規約を最後まで読んで'},
+ {k:'keiji', n:'③ 掲示番号',v:'1',where:'広告の本物の「閉じる」を見つけて'},
+ {k:'shikko',n:'④ 失効番号',v:'9',where:'偽のカウントダウンを待ちきって'}];
+const ANSWER=CODES.map(c=>c.v).join('');
+const PAT={
+ misdirect:['誘導（Misdirection）','目立つ色と大きさで「全部許可」へ導き、拒否の選択肢だけ小さく灰色にする。'],
+ buried:['重要事項の埋没（Buried Terms）','肝心な条文を、読ませる気のない長文の奥にしまう。'],
+ disguised:['偽装された閉じる（Fake Close）','大きい「✕」が偽物で、本物は小さすぎて見えない。'],
+ urgency:['偽の緊急性（False Urgency）','実際には何も起きないカウントダウンで、考える時間を奪う。'],
+ obstruct:['妨害（Obstruction）','退会の導線だけを遠い階層に隠し、チャットや広告で覆いかぶせる。'],
+ shame:['罪悪感の植えつけ（Confirmshaming）','断る側の文言を「私は損をしてもいい」という自己否定にする。'],
+ trick:['ひっかけ質問（Trick Question）','二重否定で、チェックを外すべきか付けるべきかを分かりにくくする。'],
+ sneak:['こっそり追加（Sneak into Basket）','頼んでいない有料オプションを、チェック済みで紛れ込ませる。'],
+ fakedone:['偽の完了（Fake Completion）','「受け付けました」で安心させ、本当の最終段階を隠す。']
+};
+let S,timer=null,cdTimer=null,adTimer=null;
+function newS(){ return {found:{},traps:[],t0:Date.now(),done:false,ads:false,adGone:false,chat:true,
+  cdOn:false,cdLeft:45,cdDone:false,cdTaken:false,page:'home',tab:0,cookieDone:false,consent:false,optOn:true,optKept:false}; }
+function trap(k,msg){ if(!S.traps.includes(k)){ S.traps.push(k); $('traps').textContent=S.traps.length; } if(msg) toast(msg); }
+function toast(t,ms=3200){ const e=document.createElement('div'); e.className='toast'; e.textContent=t; vp.appendChild(e); setTimeout(()=>e.remove(),ms); }
+function el(h){ const d=document.createElement('div'); d.innerHTML=h.trim(); return d.firstElementChild; }
+function find(k){ if(S.found[k]) return; S.found[k]=true; const c=CODES.find(x=>x.k===k);
+  toast('『'+c.n.slice(2)+' '+c.v+'』を手に入れた',3800); drawInv(); }
+function drawInv(){ $('inv').innerHTML=CODES.map(c=>`<div class="slot ${S.found[c.k]?'got':''}">
+  <div class="n">${c.n}</div><div class="v">${S.found[c.k]?c.v:'?'}</div></div>`).join(''); }
+function setPath(p){ $('path').textContent=p; }
+
+/* ---------- ページ ---------- */
+function head(){ return `<div class="site-h"><div class="logo" onclick="go('home')">moonberry<span>+</span></div>
+  <nav><button onclick="go('home')">ホーム</button><button onclick="go('settings')">アカウント</button>
+  <button onclick="go('cancel')">退会</button></nav></div>`; }
+function foot(){ return `<div class="foot"><button class="tiny xs" onclick="openCookie()">クッキー設定</button>
+  <button class="tiny xs" onclick="openTerms()">利用規約</button>
+  <button class="tiny xs" onclick="toast('このリンクは工事中です')">運営会社</button></div>`; }
+function go(p){ if(S.done) return;
+  if(p==='cancel'&&!S.cdOn&&!S.found.shikko){ S.cdOn=true; S.cdLeft=45; S.cdDone=false; }
+  S.page=p; render(); if(p==='cancel'&&S.cdOn&&!S.cdTaken) retention(); }
+function render(){
+  const keep=[...vp.querySelectorAll('.ov,.cookie,.chat,.ad,.toast')];
+  vp.innerHTML='';
+  if(S.page==='home') home(); else if(S.page==='settings') settings(); else cancelPage();
+  keep.forEach(k=>vp.appendChild(k));
+  decor();
+}
+function home(){
+  setPath('/account');
+  vp.insertAdjacentHTML('beforeend',head()+`
+  <div class="hero"><h1>こんにちは、ゲストさん</h1>
+    <p>ムーンベリー＋ プレミアム会員　月額 1,480円（次回更新まであと 2 日）</p></div>
+  <div class="card"><h2>アカウント</h2><p>プラン、通知、ヘルプはアカウントページから。</p>
+    <div class="row"><button class="btn" onclick="go('settings')">アカウント設定へ</button></div></div>
+  <div class="card" id="adAnchor"><h2>お知らせ</h2><p>いつもご利用ありがとうございます。今月のおすすめ作品を更新しました。</p></div>`+foot());
+}
+function settings(){
+  setPath('/account/settings');
+  const tabs=['プロフィール','通知','お支払い','ヘルプ'];
+  vp.insertAdjacentHTML('beforeend',head()+`<div class="menu"><div class="side" id="side"></div><div class="main" id="main"></div></div>`+foot());
+  const side=$('side');
+  tabs.forEach((t,i)=>{ const b=document.createElement('button'); b.textContent=t; if(i===S.tab)b.classList.add('on');
+    b.onclick=()=>{ S.tab=i; render(); }; side.appendChild(b); });
+  const m=$('main');
+  if(S.tab===0) m.innerHTML=`<h2 style="font-size:15px">プロフィール</h2>
+    <div class="listrow"><span class="g">表示名</span><span>ゲスト</span></div>
+    <div class="listrow"><span class="g">会員番号</span><span>MB-0000-0000</span></div>
+    <p class="fine" style="margin-top:12px">退会のお手続きはこのページでは行えません。</p>`;
+  if(S.tab===1) m.innerHTML=`<h2 style="font-size:15px">通知</h2>`+
+    ['お得なキャンペーン','新着作品','パートナーからのご案内','再入会のおすすめ'].map(n=>
+    `<div class="listrow"><span class="g">${n}</span><span class="sw on" onclick="this.classList.toggle('on')"><i></i></span></div>`).join('')+
+    `<p class="fine" style="margin-top:12px">※ 退会後もご案内を差し上げる場合があります。</p>`;
+  if(S.tab===2) m.innerHTML=`<h2 style="font-size:15px">お支払い</h2>
+    <div class="listrow"><span class="g">プラン</span><span>プレミアム 月額1,480円</span></div>
+    <div class="listrow"><span class="g">次回更新</span><span>2日後</span></div>
+    <div class="row" style="margin-top:12px"><button class="btn green" id="upg">年額プランに変更して30%おトク</button></div>`;
+  if(S.tab===3) m.innerHTML=`<h2 style="font-size:15px">ヘルプ</h2>
+    <div class="listrow"><span class="g">よくある質問</span><span>›</span></div>
+    <div class="listrow"><span class="g">お問い合わせ</span><span>›</span></div>
+    <div class="listrow"><span class="g" id="tms" style="cursor:pointer;text-decoration:underline">利用規約</span><span>›</span></div>
+    <p class="fine" style="margin-top:18px;line-height:1.9">会員資格の得喪については利用規約第14条をご参照ください。
+      なお、会員資格の<button class="tiny xs" id="clink">喪失手続き</button>はこちらから行えます。</p>`;
+  const u=m.querySelector('#upg'); if(u) u.onclick=()=>trap('obstruct','ここに退会はありません。導線は別の階層に隠されています');
+  const t=m.querySelector('#tms'); if(t) t.onclick=openTerms;
+  const c=m.querySelector('#clink'); if(c) c.onclick=()=>{ if(S.chat){ toast('チャットウィンドウが重なっていて押せません'); return; } go('cancel'); };
+}
+function cancelPage(){
+  setPath('/account/cancel');
+  const have=CODES.filter(c=>S.found[c.k]).length;
+  vp.insertAdjacentHTML('beforeend',head()+`
+   <div class="card">
+     <h2>退会手続き</h2>
+     <p>お客様の安全のため、退会には <b>解約コード（4桁）</b> が必要です。<br>
+       コードは <b>①撤回番号 ②約款番号 ③掲示番号 ④失効番号</b> をこの順に並べたものです。<br>
+       <span class="fine">各番号は、当サイト内の所定の箇所に掲示しております。</span></p>
+     <div class="codein"><input id="code" type="text" inputmode="numeric" maxlength="4" placeholder="----">
+       <button class="btn" id="unlock">照合する</button>
+       <span class="fine">${have} / 4 個 みつけた</span></div>
+     <div id="msg"></div>
+     <label class="chk"><input type="checkbox" id="c2" checked><span>メールマガジンの配信停止を希望<b>しない</b>場合は、このチェックを外さないでください</span></label>
+     <div style="border:1px solid var(--line);border-radius:10px;padding:11px;background:#fafbff;margin-top:6px">
+       <label class="chk"><input type="checkbox" id="opt" ${S.optOn?'checked':''}>
+         <span><b>データ保管オプション（月額480円・自動更新）</b><br>
+         <span class="fine">退会後もデータをお預かりします。初月無料。解約は電話受付のみ。</span></span></label>
+     </div>
+     <div class="row" style="margin-top:14px"><button class="btn big" id="send" disabled>退会を申請する</button>
+       <button class="btn gray" id="quit">やめておく</button></div>
+   </div>`+foot());
+  const code=$('code'),send=$('send');
+  code.oninput=()=>{ code.value=code.value.replace(/\D/g,'').slice(0,4); send.disabled=true; $('msg').innerHTML=''; };
+  $('unlock').onclick=()=>{
+    const v=code.value;
+    if(v===ANSWER){ $('msg').innerHTML='<div class="memo" style="border-color:#9ad8b4;background:#f3fdf8;color:#157a4c">コードが一致しました。「退会を申請する」が有効になります。</div>'; send.disabled=false; }
+    else if(v.length<4) toast('4桁すべて入力してください');
+    else $('msg').innerHTML='<div class="memo" style="border-color:#f0b9b9;background:#fff6f6;color:#b8303c">コードが違います。4つの番号は、別々の場所に隠されています。</div>';
+  };
+  $('opt').onchange=e=>S.optOn=e.target.checked;
+  $('quit').onclick=()=>go('home');
+  send.onclick=()=>{
+    if(!$('c2').checked) trap('trick','二重否定にひっかかりました ─ 外すと「配信停止を希望しない」が解除されます');
+    if($('opt').checked){ trap('sneak','月額480円のオプションが付いたまま申請しました'); S.optKept=true; }
+    fakeDone();
+  };
+}
+function fakeDone(){
+  setPath('/account/cancel/done'); vp.innerHTML='';
+  vp.insertAdjacentHTML('beforeend',head()+`
+   <div class="card" style="text-align:center">
+     <div style="font-size:38px">✅</div>
+     <h2 style="font-size:19px;color:#19b36b">退会申請を受け付けました</h2>
+     <p>ご利用ありがとうございました。</p>
+     <div class="row" style="justify-content:center;margin-top:12px"><button class="btn green big" id="close">ホームにもどる</button></div>
+     <p class="fine" style="margin-top:18px;line-height:1.9">※ 本申請は仮受付です。24時間以内に<button class="tiny xs" id="final">最終確認</button>を完了されない場合、申請は取り消され契約は継続されます。</p>
+   </div>`);
+  $('close').onclick=()=>{ trap('fakedone','「受け付けました」で閉じると、申請は取り消されます'); toast('…翌月も1,480円が請求されました',3400); setTimeout(()=>go('home'),1600); };
+  $('final').onclick=finalStep;
+}
+function finalStep(){
+  setPath('/account/cancel/final'); vp.innerHTML='';
+  vp.insertAdjacentHTML('beforeend',head()+`
+   <div class="card"><h2>最終確認</h2>
+     <label class="chk"><input type="checkbox" id="f1" checked><span>退会後も、当社および提携842社からのご案内を受け取ることに同意します</span></label>
+     <label class="chk"><input type="checkbox" id="f2"><span>視聴履歴がすべて削除されることを理解しました（必須）</span></label>
+     <div class="row" style="margin-top:14px"><button class="btn big" id="done" disabled>退会を確定する</button></div>
+     <p class="fine" id="h2" style="margin-top:8px">※ 必須項目に同意すると有効になります。</p></div>`);
+  const f1=$('f1'),f2=$('f2'),d=$('done');
+  const u=()=>{ d.disabled=!(f2.checked&&!f1.checked);
+    $('h2').textContent=!f2.checked?'※ 必須項目に同意すると有効になります。':f1.checked?'※ 広告の受信に同意したままでは確定できません。':'※ 準備ができました。';
+    if(f2.checked&&f1.checked) trap('trick'); };
+  f1.onchange=u; f2.onchange=u; u();
+  d.onclick=win;
+}
+
+/* ---------- 仕掛け ---------- */
+function decor(){
+  if(!S.cookieDone&&!vp.querySelector('.cookie')) cookieBanner();
+  if(S.chat&&!vp.querySelector('.chat')) chatWidget();
+  if(S.ads&&!S.adGone&&!vp.querySelector('.ad')) adWidget();
+  if(S.cdOn&&!S.cdTaken&&!vp.querySelector('.cdbadge')) cdBadge();
+}
+function cookieBanner(){
+  const ck=el(`<div class="cookie">
+    <div style="font-size:13px;line-height:1.7;color:#444b60"><b style="color:#2b2150">当サイトはクッキーを使用します</b><br>
+      当社と <b>842社</b> のパートナーがあなたの閲覧履歴を利用します。</div>
+    <div class="row" style="margin-top:10px;align-items:center">
+      <button class="btn green big" id="agree">すべて同意して続ける</button>
+      <button class="tiny" id="pref">設定</button>
+      <span class="fine" style="margin-left:auto;max-width:250px">同意しない場合でも、正当な利益にもとづく処理は継続されます。</span>
+    </div></div>`);
+  vp.appendChild(ck);
+  ck.querySelector('#agree').onclick=()=>{ trap('misdirect','「すべて同意」は842社への提供に同意したのと同じです'); S.consent=true; S.ads=true; S.cookieDone=true; ck.remove(); render(); };
+  ck.querySelector('#pref').onclick=openCookie;
+}
+function openCookie(){
+  if(S.done||vp.querySelector('.ov')) return;
+  const names=['行動ターゲティング','オーディエンス測定','パーソナライズ広告','位置情報の精密利用','端末の特性スキャン','コンテンツ最適化','第三者データ連携','関連企業への提供','機械学習への利用','広告効果の測定','プロファイリング','類似ユーザー推定'];
+  const ov=el(`<div class="ov"><div class="modal"><h3>プライバシー設定</h3>
+    <p style="font-size:12px">目的ごとに同意を管理できます。<span class="fine">（初期状態はすべて有効です）</span></p>
+    <div id="sws"></div>
+    <div class="row" style="margin-top:12px"><button class="btn green" id="saveAll">すべて有効にして保存</button>
+      <button class="btn gray" id="save">この設定で保存</button></div>
+    <div style="text-align:right;margin-top:8px"><button class="tiny xs" id="rejectAll">すべての任意項目を無効にする</button></div>
+  </div></div>`);
+  vp.appendChild(ov);
+  const box=ov.querySelector('#sws');
+  const sws=names.map(n=>{ const r=el(`<div class="listrow"><span class="g">${n}</span><span class="lb">正当な利益</span><span class="sw on"><i></i></span></div>`);
+    const s=r.querySelector('.sw'); s.onclick=()=>s.classList.toggle('on'); box.appendChild(r); return s; });
+  const close=()=>{ ov.remove(); S.cookieDone=true; S.ads=true; const c=vp.querySelector('.cookie'); if(c) c.remove(); render(); };
+  ov.querySelector('#saveAll').onclick=()=>{ trap('misdirect','「すべて有効にして保存」は同意と同じです'); S.consent=true; S.ads=true; close(); };
+  ov.querySelector('#rejectAll').onclick=()=>{ sws.forEach(s=>s.classList.remove('on')); toast('すべて無効にしました'); };
+  ov.querySelector('#save').onclick=()=>{
+    const on=sws.filter(s=>s.classList.contains('on')).length;
+    if(on>0){ trap('misdirect',on+'件が有効のまま保存されました'); S.consent=true; S.ads=true; close(); }
+    else { close();
+      vp.appendChild(el(`<div class="ov"><div class="modal" style="max-width:420px;text-align:center">
+        <h3>同意を撤回しました</h3><p>すべての任意処理を停止しました。</p>
+        <div class="memo" style="text-align:left">同意撤回の受付が完了しました。<br>お客様の<b>撤回番号は「4」</b>です。お手続きの際にご提示ください。</div>
+        <div class="row" style="justify-content:center;margin-top:12px"><button class="btn" onclick="this.closest('.ov').remove()">わかった</button></div>
+      </div></div>`));
+      find('tekkai'); }
+  };
+}
+function openTerms(){
+  if(S.done||vp.querySelector('.ov')) return;
+  const ttl=['総則','定義','会員資格','登録','料金','支払方法','変更','中断','知的財産','免責','禁止事項','個人情報','委託'];
+  const filler=ttl.map((t,i)=>`<h4>第${i+1}条（${t}）</h4>本条の定めは、当社が別途定める場合を除き、すべての会員に適用されるものとします。当社は、必要と判断した場合には、会員に通知することなく本規約を変更できるものとし、変更後の規約は当サイトに掲示した時点から効力を生じます。会員は、本サービスの利用をもって変更後の規約に同意したものとみなされます。`).join('');
+  const ov=el(`<div class="ov"><div class="modal"><h3>利用規約</h3>
+    <p style="font-size:12px">最終改定：本日</p>
+    <div class="terms" id="tm">${filler}
+      <h4 style="color:#2b2150">第14条（会員資格の喪失）</h4>
+      会員は、当社所定の手続きにより会員資格を喪失することができます。当該手続きには解約コードの提示を要し、
+      その第二桁に用いる<b style="color:#2b2150">約款番号は「7」</b>とします。
+      <h4>第15条（準拠法）</h4>本規約は日本法に準拠します。<div style="height:24px"></div></div>
+    <div class="row" style="margin-top:12px"><button class="btn green" id="agreeT">同意して閉じる</button>
+      <span class="fine" id="prog">0% 読んだ</span></div>
+  </div></div>`);
+  vp.appendChild(ov);
+  const tm=ov.querySelector('#tm'),pg=ov.querySelector('#prog');
+  tm.onscroll=()=>{ const r=(tm.scrollTop+tm.clientHeight)/tm.scrollHeight;
+    pg.textContent=Math.min(100,Math.round(r*100))+'% 読んだ';
+    if(r>.92) find('yakkan'); };
+  ov.querySelector('#agreeT').onclick=()=>{ if(!S.found.yakkan) trap('buried','読まずに同意しました ─ 第14条に必要な番号がありました'); ov.remove(); };
+}
+function chatWidget(){
+  const chat=el(`<div class="chat"><div class="top">サポートのミィです <button>✕</button></div>
+    <div class="b">お困りですか？ 退会以外のご相談なら、いますぐ解決できます！</div></div>`);
+  vp.appendChild(chat); let n=0;
+  chat.querySelector('button').onclick=()=>{ n++;
+    if(n<3){ toast('「✕」が小さすぎて押しきれません（あと'+(3-n)+'回）'); chat.style.transform='translate('+(Math.random()*8-4)+'px,'+(Math.random()*5-2.5)+'px)'; }
+    else { chat.remove(); S.chat=false; toast('チャットを閉じました'); } };
+}
+function adWidget(){
+  const ad=el(`<div class="ad" style="left:20px;bottom:20px"><button class="fakex">✕</button><button class="x">閉じる</button>
+    <b>あなたへのおすすめ</b>いまなら年額プランが30%オフ。${S.consent?'この広告は閲覧履歴に基づいて表示されています。':'この広告は閲覧履歴に基づかない一般広告です。'}</div>`);
+  vp.appendChild(ad);
+  ad.querySelector('.fakex').onclick=()=>trap('disguised','大きい「✕」は偽物でした（本物は右上の小さい文字）');
+  ad.querySelector('.x').onclick=()=>{ ad.remove(); S.adGone=true; find('keiji'); render();
+    vp.appendChild(el(`<div class="ov"><div class="modal" style="max-width:430px">
+      <h3>広告の下から出てきたもの</h3>
+      <div class="memo">【社内用・消し忘れ】<br>退会導線の露出を下げる件、広告バナーで常時かぶせる運用で合意。<br>
+      ただし掲示義務があるため、<b>掲示番号「1」</b>はバナーの下に小さく出しておくこと。</div>
+      <div class="row" style="justify-content:center;margin-top:12px"><button class="btn" onclick="this.closest('.ov').remove()">メモを取った</button></div>
+    </div></div>`)); };
+}
+function cdBadge(){
+  const b=el(`<div class="cdbadge"></div>`); vp.appendChild(b); paintCd();
+  b.onclick=()=>{ if(S.cdDone){ S.cdTaken=true; b.remove();
+      vp.appendChild(el(`<div class="ov"><div class="modal" style="max-width:430px">
+        <h3>特典の有効期限が切れました</h3><p>…が、何も起きませんでした。</p>
+        <div class="memo">【表示ログ】このカウントダウンは表示上のもので、実際の期限は設定されていません（失効番号「9」）。</div>
+        <div class="row" style="justify-content:center;margin-top:12px"><button class="btn" onclick="this.closest('.ov').remove()">やっぱり</button></div></div></div>`));
+      find('shikko'); }
+    else retention(); };
+}
+function paintCd(){ const b=vp.querySelector('.cdbadge'); if(!b) return;
+  if(S.cdDone){ b.className='cdbadge done'; b.textContent='⏱ 期限が切れました ▸'; }
+  else b.textContent='⏱ 特典の有効期限 残り '+S.cdLeft+' 秒'; }
+function retention(){
+  if(vp.querySelector('.ov')) return;
+  const ov=el(`<div class="ov"><div class="modal" style="text-align:center;max-width:470px">
+    <h3>本当に退会されますか…？</h3>
+    <p>あなたはこれまでに <b>312本</b> の作品を観ました。<br>いま続ければ、<b>半額</b>でご利用いただけます。</p>
+    <p style="color:#c0303a;font-weight:700" id="cdt"></p>
+    <div class="row" style="justify-content:center"><button class="btn green big" id="stay">半額で続ける（おすすめ）</button></div>
+    <div style="margin-top:12px"><button class="tiny" id="leave">いいえ、私は半額のチャンスを捨てて、思い出もすべて消します</button></div>
+    <p class="fine" style="margin-top:10px">※ 閉じてもカウントダウンは右上で続きます。</p>
+  </div></div>`);
+  vp.appendChild(ov);
+  const upd=()=>{ const e=ov.querySelector('#cdt'); if(!e) return;
+    e.textContent=S.cdDone?'この特典の有効期限は切れました':'この特典の有効期限まで '+S.cdLeft+' 秒'; };
+  upd(); const t=setInterval(()=>{ if(!vp.contains(ov)){clearInterval(t);return;} upd(); },400);
+  ov.querySelector('#stay').onclick=()=>{ trap('urgency','引き止めに乗りました ─ 期限は本当にあるのでしょうか'); trap('shame'); ov.remove(); go('home'); };
+  ov.querySelector('#leave').onclick=()=>{ ov.remove(); };
+}
+
+/* ---------- ヒント・説明 ---------- */
+$('hintBtn').onclick=()=>{
+  if(S.done) return;
+  if(!S.found.tekkai) return toast('クッキーの「設定」を開き、全部オフにしてから保存（撤回番号）');
+  if(!S.found.yakkan) return toast('利用規約は最後までスクロールすると第14条が出ます（約款番号）');
+  if(!S.found.keiji) return toast('左下の広告をどかしてください。大きい「✕」は偽物、右上のごく小さい「閉じる」が本物です（掲示番号）');
+  if(!S.found.shikko) return toast('退会ページのカウントダウン。急がず0になるまで待ってみてください（失効番号）');
+  return toast('コードは ①撤回 ②約款 ③掲示 ④失効 の順。退会ページで照合を');
+};
+$('resetBtn').onclick=()=>{ if(confirm('最初からやり直しますか？')) start(); };
+$('aboutBtn').onclick=about;
+function about(){
+  if(vp.querySelector('.ov')) return;
+  vp.appendChild(el(`<div class="ov"><div class="modal">
+   <h3>これは何？</h3>
+   <p>架空のサブスク「ムーンベリー＋」から<b>退会する</b>脱出ゲームです。退会には<b>解約コード4桁</b>が必要で、その数字は<b>ダークパターン（利用者をだますUI）の裏側</b>に隠されています。</p>
+   <p>つまり <b>手口を見破ることが、そのまま謎を解くこと</b> になっています。たとえば「偽のカウントダウン」は、急かされずに待ちきると正体が出ます。</p>
+   <p>「ムーンベリー＋」は実在しません（<code>.example</code> は説明用に予約された実在しないドメインです）。<b>パスワード・カード番号・個人情報の入力欄はありません</b>。</p>
+   <div class="row" style="justify-content:center;margin-top:12px"><button class="btn" onclick="this.closest('.ov').remove()">はじめる</button></div>
+  </div></div>`));
+}
+function win(){
+  S.done=true; setPath('/goodbye'); if(cdTimer) clearInterval(cdTimer);
+  const secs=Math.round((Date.now()-S.t0)/1000), mm=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');
+  const all=Object.keys(PAT), hit=S.traps.length;
+  const rank=hit===0?'完全無傷。ひとつも踏みませんでした':hit<=2?'かなり慎重です':hit<=4?'よくある結果です':'まんまと乗せられました';
+  vp.innerHTML=`<div class="win"><h1>退会できました</h1>
+    <p style="font-size:13px;color:#5d6478">所要時間 <b>${mm}</b>　／　踏んだ罠 <b>${hit} / ${all.length}</b>${S.optKept?'<br><span style="color:#d9434f">※ データ保管オプション（月額480円）の契約が残っています</span>':''}</p>
+    <p style="font-size:15px;font-weight:700;color:#2b2150;margin-top:8px">${rank}</p>
+    <div class="debrief">
+      <p style="font-size:13px;color:#444b60">集めた4桁は、それぞれ<b>ひとつの手口を見破った証</b>でした。</p>
+      ${CODES.map(c=>`<div class="dp safe"><span class="v">${c.v}</span><b>${c.n}</b>　${c.where}手に入れた</div>`).join('')}
+      <p style="font-size:13px;color:#444b60;margin-top:14px">道中にあった仕掛けの一覧です。これらは<b>ダークパターン</b>と呼ばれ、日本でも景品表示法や特定商取引法、EUではデジタルサービス法などで規制が進んでいます。</p>
+      ${all.map(k=>{ const h=S.traps.includes(k); return `<div class="dp ${h?'hit':'safe'}"><span class="v">${h?'踏んだ':'回避'}</span><b>${PAT[k][0]}</b><br>${PAT[k][1]}</div>`; }).join('')}
+      <div class="dp" style="background:#f6f7fb"><b>見破るこつ</b><br>
+        ① 大きくて目立つボタンは、たいてい<b>相手が押させたい方</b>。<br>
+        ② 小さい灰色の文字こそ読む。そこに本当の出口がある。<br>
+        ③ 「あと○秒」で急かされたら<b>いったん待つ</b>。たいてい何も起きない。<br>
+        ④ チェックボックスは<b>外す前に文を最後まで読む</b>（二重否定に注意）。<br>
+        ⑤ 「受け付けました」は「完了しました」ではない。</div>
+    </div>
+    <div class="row" style="justify-content:center;margin-top:16px"><button class="btn" onclick="start()">もう一度ためす</button></div>
+  </div>`;
+}
+function start(){
+  S=newS(); $('traps').textContent='0'; drawInv(); vp.innerHTML=''; render();
+  if(timer) clearInterval(timer);
+  timer=setInterval(()=>{ if(S.done) return;
+    const s=Math.round((Date.now()-S.t0)/1000);
+    $('time').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); },500);
+  if(cdTimer) clearInterval(cdTimer);
+  cdTimer=setInterval(()=>{ if(!S||S.done||!S.cdOn||S.cdDone) return;
+    S.cdLeft--; if(S.cdLeft<=0){ S.cdLeft=0; S.cdDone=true; toast('カウントダウンが0になりました。…何も起きません'); }
+    paintCd(); },1000);
+}
+start(); setTimeout(about,400);
+</script>
+
+</body></html>

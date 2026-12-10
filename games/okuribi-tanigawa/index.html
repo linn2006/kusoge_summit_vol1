@@ -1,0 +1,429 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>送り火 ─ 谷川岳</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#05070f;--panel:#0e1422;--line:#1f2a40;--ink:#e6ecfa;--mute:#7d8ca8;--fire:#ffb14a;--soul:#a8d8ff;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:radial-gradient(900px 600px at 50% 0,#101a30,transparent),var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+.app{max-width:1180px;margin:0 auto;padding:8px max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:8px}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{margin:0;font-size:18px;letter-spacing:.2em;color:var(--fire);font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
+header small{color:var(--mute);font-size:11.5px}
+header .sp{flex:1}
+button{font:inherit;font-size:12px;font-weight:700;color:var(--ink);background:#16203a;border:1px solid var(--line);border-radius:7px;padding:5px 10px;cursor:pointer;touch-action:manipulation}
+button:hover:not(:disabled){border-color:#3f5a8a}
+button:disabled{opacity:.4;cursor:default}
+.wrap{display:grid;grid-template-columns:1fr 322px;gap:10px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+.left{display:flex;flex-direction:column;gap:8px;min-width:0}
+.bar{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-variant-numeric:tabular-nums}
+.stat{display:flex;flex-direction:column;line-height:1.25}
+.stat b{font-size:18px} .stat span{font-size:10.5px;color:var(--mute);letter-spacing:.06em}
+.stat.f b{color:var(--fire)} .stat.s b{color:var(--soul)}
+.bar .sp{flex:1}
+.ret{flex:1;min-width:120px}
+.ret .t{font-size:10.5px;color:var(--mute);display:flex;justify-content:space-between}
+.ret .g{height:9px;border-radius:5px;background:#0a0f1c;border:1px solid var(--line);overflow:hidden;margin-top:3px}
+.ret .g i{display:block;height:100%;background:linear-gradient(90deg,#4a7fb8,#a8d8ff);transition:width .4s}
+canvas{display:block;width:100%;aspect-ratio:900/620;border-radius:10px;background:#04060e;border:1px solid var(--line);cursor:pointer;touch-action:none}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.side h2{margin:0;font-size:12.5px;letter-spacing:.14em;color:var(--fire)}
+.path{background:#15203a;border:1px solid #2e4470;border-radius:9px;padding:9px 10px;cursor:pointer;text-align:left;line-height:1.5}
+.path:hover:not(:disabled){border-color:#5a86c8}
+.path b{font-size:13.5px;color:#cfe2ff} .path .c{float:right;color:var(--fire);font-weight:700}
+.path .d{font-size:10.5px;color:var(--mute)}
+.buyrow{display:flex;gap:6px;align-items:center}
+.buyrow button{flex:1;padding:4px}
+.buyrow button.on{background:#3a2a12;border-color:var(--fire);color:#ffddaa}
+.ups{display:flex;flex-direction:column;gap:5px;max-height:min(42vh,380px);overflow:auto}
+@media(max-width:900px){.ups{max-height:none}}
+.up{display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:center;background:#131c30;border:1px solid var(--line);border-radius:8px;padding:6px 8px;cursor:pointer;text-align:left;font-weight:400}
+.up:hover:not(:disabled){border-color:#3f5a8a;background:#17223a}
+.up .ic{font-size:15px;text-align:center}
+.up .nm{font-size:12.5px;font-weight:700}
+.up .ds{font-size:10.5px;color:var(--mute);line-height:1.4}
+.up .ct{font-size:12px;font-weight:700;color:var(--fire);text-align:right;white-space:nowrap}
+.up .lv{font-size:10px;color:var(--soul)}
+.dawn{background:#231a2e;border:1px solid #5a4070;border-radius:8px;padding:8px;font-size:11.5px;line-height:1.6;color:#dcc8ee}
+.dawn button{width:100%;margin-top:6px;background:linear-gradient(90deg,#6a4a20,#a06a2a);border:none;font-size:13px;padding:8px}
+.tip{font-size:10.5px;color:var(--mute);line-height:1.65}
+.ov{position:fixed;inset:0;background:rgba(3,5,12,.92);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.card{max-width:600px;width:100%;max-height:92vh;overflow:auto;background:linear-gradient(180deg,#111a2e,#0a1018);border:1px solid #2a3a58;border-radius:14px;padding:22px 24px}
+.card h2{margin:0 0 10px;font-size:22px;letter-spacing:.14em;text-align:center;color:var(--fire);font-family:"Hiragino Mincho ProN",serif}
+.card p{font-size:13px;line-height:1.95;color:#d2dcee;margin:8px 0}
+.card .q{border-left:2px solid #3a4a68;padding-left:12px;color:#aebbd2;font-size:12.5px}
+.card a{color:#8fc0ff}
+.card .btns{text-align:center;margin-top:16px}
+.card .btns button{font-size:15px;padding:10px 26px;background:linear-gradient(90deg,#6a4a20,#2a4a7a);border:none}
+</style>
+<div class="app">
+  <header><h1>送り火</h1><small>谷川岳 ─ 道に灯をともし、山に残された人を送る</small><span class="sp"></span>
+    <button id="aboutBtn">この山のこと</button><button id="helpBtn">遊び方</button><button id="muteBtn">音：オン</button></header>
+  <div class="wrap">
+    <div class="left">
+      <div class="bar">
+        <div class="stat f"><b id="sAk">0</b><span>灯（あかり）</span></div>
+        <div class="stat"><b id="sPs">0</b><span>灯／秒</span></div>
+        <div class="stat"><b id="sLamp">0</b><span>ともした灯</span></div>
+        <div class="ret"><div class="t"><span>還った人</span><span id="sRet">0 / 805</span></div><div class="g"><i id="sRetG"></i></div></div>
+        <div class="stat s"><b id="sNight">1</b><span>夜</span></div>
+      </div>
+      <canvas id="cv"></canvas>
+    </div>
+    <div class="side">
+      <h2>道をのばす</h2>
+      <button class="path" id="pathBtn"></button>
+      <div class="buyrow"><span style="font-size:11px;color:var(--mute)">まとめて</span><button data-b="1" class="on">×1</button><button data-b="10">×10</button><button data-b="-1">最大</button></div>
+      <h2>そなえる</h2>
+      <div class="ups" id="ups"></div>
+      <div class="dawn" id="dawnBox"></div>
+      <div class="tip">画面をクリック（タップ）すると、手もとの火が灯をわけます。道が高くまで続くほど、上から下りてこられる人が増えます。</div>
+    </div>
+  </div>
+</div>
+<div class="ov" id="ov"><div class="card" id="card"></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const CW=900,CH=620,cv=$('cv'),ctx=cv.getContext('2d');
+const DPR=Math.min(2,window.devicePixelRatio||1); cv.width=CW*DPR; cv.height=CH*DPR; ctx.setTransform(DPR,0,0,DPR,0,0);
+const MIN='"Hiragino Mincho ProN","Yu Mincho",serif', SANS='"Hiragino Sans",system-ui,sans-serif';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
+const U=['','万','億','兆','京'];
+function fmt(n){ if(!isFinite(n))return'∞'; n=Math.floor(n*10)/10;
+  if(n<10000) return n<10?(Math.round(n*10)/10+''):''+Math.round(n);
+  let i=0; while(n>=10000&&i<U.length-1){n/=10000;i++;}
+  return (n<10?n.toFixed(2):n<100?n.toFixed(1):Math.round(n))+U[i]; }
+const GOAL=805;
+
+/* ---------- audio ---------- */
+let AC=null,muted=false,lastT=0;
+function ac(){ if(!AC) try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} return AC; }
+function tone(f,d=.4,type='sine',v=.04,delay=0){ if(muted||!ac())return; const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.05); }
+function nz(d=.1,v=.02,f=1800){ if(muted||!ac())return; const n=AC.sampleRate*d|0,b=AC.createBuffer(1,n,AC.sampleRate),c=b.getChannelData(0);
+  for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*Math.pow(1-i/n,2); const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();
+  s.buffer=b;fl.type='bandpass';fl.frequency.value=f;g.gain.value=v;s.connect(fl).connect(g).connect(AC.destination);s.start(); }
+const sfx={
+ light:()=>{const n=performance.now(); if(n-lastT<40)return; lastT=n; nz(.05,.012,2600); tone(900+Math.random()*180,.09,'triangle',.012);},
+ lamp:()=>{ tone(523,.5,'sine',.035); tone(784,.4,'sine',.018,.04); nz(.12,.015,1400); },
+ home:()=>{ [523.25,659.25,783.99].forEach((f,i)=>tone(f,2.2,'sine',.032,i*.045)); tone(130.8,2.6,'sine',.025); },
+ dawn:()=>{ [261.6,329.6,392,523.3,659.3].forEach((f,i)=>tone(f,3,'sine',.03,i*.28)); },
+ no:()=>tone(160,.12,'sine',.02)
+};
+
+/* ---------- route along the ridge ---------- */
+const SKY=[[0,455],[70,400],[120,330],[175,165],[240,136],[305,112],[352,138],[420,205],[505,295],[600,390],[690,460],[780,520],[860,565],[900,585]];
+const CTRL=[[842,582],[800,552],[740,505],[690,460],[600,390],[505,295],[420,205],[352,138],[305,112],[240,136],[175,165]];
+const NPOST=100, ROUTE=[];
+(function(){ const seg=[],L=[]; let tot=0;
+  for(let i=0;i<CTRL.length-1;i++){ const d=Math.hypot(CTRL[i+1][0]-CTRL[i][0],CTRL[i+1][1]-CTRL[i][1]); seg.push(d); tot+=d; L.push(tot); }
+  for(let k=0;k<NPOST;k++){ const want=tot*k/(NPOST-1); let i=0; while(i<L.length-1&&L[i]<want)i++;
+    const prev=i?L[i-1]:0, t=(want-prev)/seg[i];
+    ROUTE.push([lerp(CTRL[i][0],CTRL[i+1][0],t),lerp(CTRL[i][1],CTRL[i+1][1],t)]); } })();
+function skyY(x){ for(let i=0;i<SKY.length-1;i++){ if(x>=SKY[i][0]&&x<=SKY[i+1][0]){
+    const t=(x-SKY[i][0])/(SKY[i+1][0]-SKY[i][0]); return lerp(SKY[i][1],SKY[i+1][1],t); } } return x<SKY[0][0]?SKY[0][1]:SKY[SKY.length-1][1]; }
+const routeAt=p=>{ const i=clamp(Math.floor(p),0,NPOST-1), j=Math.min(NPOST-1,i+1), t=p-i;
+  return [lerp(ROUTE[i][0],ROUTE[j][0],t),lerp(ROUTE[i][1],ROUTE[j][1],t)]; };
+
+/* ---------- upgrades ---------- */
+const UP=[
+ {id:'hand',ic:'🕯',n:'手もとの火',d:'クリック1回でわける灯',base:14,mul:1.14,max:999,
+  eff:l=>1.5+l*1.4,efft:l=>'+'+fmt(1.5+l*1.4)},
+ {id:'wick',ic:'🪔',n:'灯心をふやす',d:'灯ひとつが生む灯／秒',base:40,mul:1.15,max:999,
+  eff:l=>.45+l*.13,efft:l=>fmt(.45+l*.13)+' /灯'},
+ {id:'wind',ic:'🪨',n:'風よけの石',d:'灯／秒 ぜんたいの倍率',base:320,mul:1.42,max:60,
+  eff:l=>Math.pow(1.07,l),efft:l=>'×'+Math.pow(1.07,l).toFixed(2)},
+ {id:'kyo',ic:'📿',n:'読経',d:'ひとりでに灯がともる',base:160,mul:1.3,max:99,
+  eff:l=>l*.9,efft:l=>l?fmt(l*.9)+' 回/秒':'なし'},
+ {id:'hana',ic:'💐',n:'献花',d:'クリックの灯の倍率',base:600,mul:1.5,max:40,
+  eff:l=>Math.pow(1.13,l),efft:l=>'×'+Math.pow(1.13,l).toFixed(2)},
+ {id:'kane',ic:'🔔',n:'鐘を鳴らす',d:'人が下りてくる間隔と速さ',base:900,mul:1.85,max:25,
+  eff:l=>l,efft:l=>l?'間隔 ÷'+(1+l*.42).toFixed(1)+'　速さ ×'+(1+l*.15).toFixed(2):'なし'},
+ {id:'yuki',ic:'❄️',n:'雪あかり',d:'留守のあいだの灯',base:2000,mul:2.1,max:12,
+  eff:l=>l*.08,efft:l=>l?'留守の '+Math.round(l*8)+'%':'なし'}
+];
+const UPM={}; for(const u of UP) UPM[u.id]=u;
+const cost=(u,l)=>Math.ceil(u.base*Math.pow(u.mul,l));
+function costN(u,l,n){ let s=0; for(let i=0;i<n;i++){ if(l+i>=u.max)break; s+=cost(u,l+i); } return s; }
+function maxBuy(u,l,m){ let n=0,s=0; while(l+n<u.max){ const c=cost(u,l+n); if(s+c>m)break; s+=c; n++; if(n>400)break; } return n; }
+const pathCost=n=>Math.ceil(12*Math.pow(1.105,n));
+function pathCostN(n,k){ let s=0; for(let i=0;i<k;i++){ if(n+i>=NPOST)break; s+=pathCost(n+i); } return s; }
+function pathMax(n,m){ let k=0,s=0; while(n+k<NPOST){ const c=pathCost(n+k); if(s+c>m)break; s+=c; k++; } return k; }
+
+/* ---------- state ---------- */
+let S=null;
+function newState(ret,nights){ return {ak:0,total:0,lamps:1,ret:ret||0,nights:nights||1,
+  lv:{hand:0,wick:0,wind:0,kyo:0,hana:0,kane:0,yuki:0}, time:0,clicks:0,sps:0}; }
+const retMul=()=>1+S.ret*.012;
+const nightMul=()=>Math.pow(1.09,S.nights-1);
+const mul=()=>retMul()*nightMul();
+const perClick=()=>UPM.hand.eff(S.lv.hand)*UPM.hana.eff(S.lv.hana)*mul();
+const perSec=()=>S.lamps*UPM.wick.eff(S.lv.wick)*UPM.wind.eff(S.lv.wind)*mul()
+  +UPM.kyo.eff(S.lv.kyo)*perClick();
+const soulGap=()=>Math.max(.45,9/(1+S.lamps*.055+UPM.kane.eff(S.lv.kane)*.42+(S.nights-1)*.35));
+const soulSpeed=()=>4.5*(1+UPM.kane.eff(S.lv.kane)*.15);
+
+/* ---------- world ---------- */
+let souls=[],sparks=[],snow=[],stars=[],flames=[],soulT=0,gt=0,glow=0,arrived=[],waiting=[];
+function initWorld(){
+  souls=[];sparks=[];flames=[];arrived=[];soulT=soulGap();
+  stars=[]; let guard=0;
+  while(stars.length<190&&guard++<4000){ const x=Math.random()*CW, y=Math.random()*CH*.72;
+    if(y>skyY(x)-6) continue; stars.push({x,y,r:Math.random()<.12?1.6:1,p:Math.random()*6}); }
+  snow=[]; for(let i=0;i<110;i++) snow.push({x:Math.random()*CW,y:Math.random()*CH,s:.3+Math.random()*.9,w:Math.random()*6});
+}
+
+/* ---------- actions ---------- */
+function lightClick(x,y){
+  const g=perClick(); S.ak+=g; S.total+=g; S.clicks++;
+  sfx.light();
+  if(x!==undefined){ sparks.push({x,y,t:0,v:g});
+    for(let i=0;i<6;i++) flames.push({x,y,vx:(Math.random()-.5)*40,vy:-20-Math.random()*40,t:0,life:.5+Math.random()*.4}); }
+}
+function buyPath(k){
+  const n=S.lamps, want=k===-1?pathMax(n,S.ak):Math.min(k,NPOST-n);
+  if(want<=0) return; const c=pathCostN(n,want); if(c>S.ak) return;
+  S.ak-=c; S.lamps+=want; sfx.lamp();
+  for(let i=0;i<want;i++){ const[px,py]=ROUTE[Math.min(NPOST-1,n+i)];
+    for(let k2=0;k2<5;k2++) flames.push({x:px,y:py,vx:(Math.random()-.5)*30,vy:-15-Math.random()*25,t:0,life:.6}); }
+  render0();
+}
+function buy(u){
+  const l=S.lv[u.id], n=buyMode===-1?maxBuy(u,l,S.ak):Math.min(buyMode,u.max-l);
+  if(n<=0)return; const c=costN(u,l,n); if(c>S.ak)return;
+  S.ak-=c; S.lv[u.id]+=n; sfx.lamp(); renderUps();
+}
+function sendHome(s){
+  S.ret++; glow=1; sfx.home();
+  arrived.push({t:0});
+  const[px,py]=ROUTE[0];
+  for(let i=0;i<22;i++) sparks.push({x:px,y:py,t:0,soul:1,a:Math.random()*6.283,sp:20+Math.random()*60});
+  if(S.ret>=GOAL&&!S.done){ S.done=1; setTimeout(ending,1400); }
+}
+function dawn(){
+  if(S.lamps<40) return;
+  const sent=S.ret;
+  openCard('<h2>夜明け</h2><p>東の空が白んできました。灯はひとつ残らず消えます。<br>けれど、明けるたびに道を覚えている灯は、また早くともります。</p>'+
+   '<p class="q">これまでに送った人　'+sent+' 人<br>次の夜から、灯がともる速さ <b>×'+Math.pow(1.09,S.nights).toFixed(2)+'</b></p>'+
+   '<div class="btns"><button id="dOk">夜を明かす</button> <button id="dNo" style="background:#28324a">まだ灯していたい</button></div>');
+  $('dOk').onclick=()=>{ const r=S.ret,n=S.nights+1,yk=S.lv.yuki,dn=S.done; S=newState(r,n); S.lv.yuki=yk; S.done=dn;
+    initWorld(); sfx.dawn(); closeCard(); renderUps(true); save(); };
+  $('dNo').onclick=closeCard;
+}
+function ending(){
+  openCard('<h2>805</h2><p>最後のひとりが、ふもとの碑のところまで下りてきました。<br>灯はもう要りません。</p>'+
+   '<p class="q">谷川岳では、1931年（昭和6年）からの遭難による死者が 805人を数えます（2012年まで）。<br>これは8000m峰14座すべての合計 637人を上回り、「世界でもっとも遭難死者の多い山」としてギネス世界記録に記載されています。</p>'+
+   '<p>このゲームの805は、その数です。山へ行くときは、どうか無事に帰ってきてください。</p>'+
+   '<div class="btns"><button id="eOk">灯を見ている</button></div>'); $('eOk').onclick=closeCard;
+}
+
+/* ---------- update ---------- */
+function update(dt){
+  gt+=dt; S.time+=dt;
+  const ps=perSec(); S.ak+=ps*dt; S.total+=ps*dt; S.sps=S.sps*.97+ps*.03;
+  if(glow>0) glow-=dt*1.2;
+  // souls
+  soulT-=dt;
+  if(soulT<=0&&S.lamps>=6){ soulT=soulGap();
+    if(souls.length<64) souls.push({p:S.lamps-1+Math.random()*.8,w:(Math.random()-.5)*7,ph:Math.random()*6,fade:0}); }
+  for(let i=souls.length-1;i>=0;i--){ const s=souls[i];
+    const top=S.lamps-1;
+    if(s.p>top+.4) s.p-=soulSpeed()*dt*1.6; else s.p-=soulSpeed()*dt*(1/ (1+Math.sin(gt*1.1+s.ph)*.12));
+    if(s.fade<1) s.fade=Math.min(1,s.fade+dt*1.4);
+    if(s.p<=0){ souls.splice(i,1); sendHome(s); } }
+  // waiting souls above the lit path
+  waiting=[];
+  if(S.lamps<NPOST){ const n=Math.min(3,Math.floor((NPOST-S.lamps)/12)+1);
+    for(let i=0;i<n;i++){ const p=Math.min(NPOST-1,S.lamps+2+i*7+Math.sin(gt*.4+i)*1.4);
+      waiting.push({p,a:.1+.1*Math.abs(Math.sin(gt*.7+i*2))}); } }
+  // particles
+  for(let i=sparks.length-1;i>=0;i--){ const s=sparks[i]; s.t+=dt; if(s.t>(s.soul?1.1:.8)) sparks.splice(i,1); }
+  for(let i=flames.length-1;i>=0;i--){ const f=flames[i]; f.t+=dt; f.x+=f.vx*dt; f.y+=f.vy*dt; f.vy+=18*dt; if(f.t>f.life) flames.splice(i,1); }
+  for(const a of arrived) a.t+=dt; arrived=arrived.filter(a=>a.t<2.4);
+  for(const s of snow){ s.y+=s.s*22*dt*2; s.x+=Math.sin(gt*.5+s.w)*8*dt; if(s.y>CH){s.y=-4;s.x=Math.random()*CW;} }
+}
+
+/* ---------- render ---------- */
+let bgC=null;
+function render0(){ bgC=null; }
+function buildBG(){
+  bgC=document.createElement('canvas'); bgC.width=CW*DPR; bgC.height=CH*DPR;
+  const c=bgC.getContext('2d'); c.setTransform(DPR,0,0,DPR,0,0);
+  const g=c.createLinearGradient(0,0,0,CH); g.addColorStop(0,'#05081a'); g.addColorStop(.38,'#102044'); g.addColorStop(.62,'#1a2a4e'); g.addColorStop(.78,'#16233c'); g.addColorStop(1,'#0a1120');
+  c.fillStyle=g; c.fillRect(0,0,CW,CH);
+  // far ridges
+  c.fillStyle='#132141'; c.beginPath(); c.moveTo(0,CH); c.lineTo(0,470);
+  for(let x=0;x<=CW;x+=30) c.lineTo(x,470-Math.sin(x*.004)*40-Math.sin(x*.011+1)*18); c.lineTo(CW,CH); c.fill();
+  // main mountain
+  c.fillStyle='#070d1a'; c.beginPath(); c.moveTo(0,CH); c.lineTo(SKY[0][0],SKY[0][1]);
+  for(const[x,y] of SKY) c.lineTo(x,y); c.lineTo(CW,CH); c.closePath(); c.fill();
+  // snow on the ridge
+  c.strokeStyle='rgba(205,228,255,.42)'; c.lineWidth=2.5; c.beginPath();
+  SKY.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y)); c.stroke();
+  c.fillStyle='rgba(190,214,250,.10)'; c.beginPath(); c.moveTo(120,330); c.lineTo(175,165); c.lineTo(305,112); c.lineTo(352,138); c.lineTo(420,205); c.lineTo(300,250); c.lineTo(200,300); c.fill();
+  // 雪の沢すじ
+  for(const[sx,sy,ex,ey,w] of [[90,392,30,520,16],[150,400,96,540,13],[300,255,250,470,18],[392,250,330,430,12],[470,330,430,470,10]]){
+    const gg=c.createLinearGradient(sx,sy,ex,ey); gg.addColorStop(0,'rgba(200,222,255,.16)'); gg.addColorStop(1,'rgba(200,222,255,0)');
+    c.strokeStyle=gg; c.lineWidth=w; c.lineCap='round'; c.beginPath(); c.moveTo(sx,sy); c.quadraticCurveTo((sx+ex)/2-14,(sy+ey)/2,ex,ey); c.stroke(); }
+  c.lineCap='butt';
+  // 一ノ倉沢 wall
+  c.fillStyle='#0a1020'; c.beginPath(); c.moveTo(120,330); c.lineTo(175,165); c.lineTo(243,137); c.lineTo(262,214); c.lineTo(205,300); c.lineTo(152,392); c.closePath(); c.fill();
+  c.strokeStyle='rgba(150,180,220,.10)'; c.lineWidth=1;
+  for(let i=0;i<16;i++){ const t=i/16; c.beginPath(); c.moveTo(lerp(170,250,t),lerp(172,150,t)); c.lineTo(lerp(128,205,t),lerp(322,296,t)); c.stroke(); }
+  c.fillStyle='rgba(170,200,240,.45)'; c.font='11px '+MIN; c.textAlign='left'; c.fillText('一ノ倉沢',126,418);
+  c.fillStyle='rgba(190,214,250,.5)'; c.fillText('オキの耳',266,104); c.fillText('トマの耳',360,132);
+  // forest
+  for(let i=0;i<150;i++){ const x=(i*61)%CW, base=CH-10-((i*37)%40);
+    if(x<300&&base<CH-40) continue;
+    const h=10+((i*13)%16); c.fillStyle='rgba(8,14,22,'+(.5+((i%5)*.1))+')';
+    c.beginPath(); c.moveTo(x,base); c.lineTo(x+4,base-h); c.lineTo(x+8,base); c.fill(); }
+  // memorial stone
+  const[mx,my]=ROUTE[0];
+  c.fillStyle='#0a0f18'; c.beginPath(); c.ellipse(mx,my+9,26,6,0,0,7); c.fill();
+  c.fillStyle='#39455c'; c.beginPath(); c.moveTo(mx-11,my+8); c.lineTo(mx-9,my-26); c.lineTo(mx+9,my-29); c.lineTo(mx+11,my+8); c.closePath(); c.fill();
+  c.fillStyle='#4c5a74'; c.fillRect(mx-16,my+8,32,5);
+  c.fillStyle='rgba(220,232,255,.3)'; c.fillRect(mx-4,my-20,2,12); c.fillRect(mx-4,my-6,2,2);
+}
+function render(){
+  if(!bgC) buildBG();
+  ctx.drawImage(bgC,0,0,CW,CH);
+  // stars
+  for(const s of stars){ ctx.fillStyle='rgba(220,235,255,'+(.25+.55*Math.abs(Math.sin(gt*.6+s.p)))+')'; ctx.fillRect(s.x,s.y,s.r,s.r); }
+  // route (unlit)
+  ctx.strokeStyle='rgba(120,145,185,.16)'; ctx.lineWidth=1.5; ctx.setLineDash([3,6]); ctx.beginPath();
+  ROUTE.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.stroke(); ctx.setLineDash([]);
+  // lit path glow
+  const lit=Math.min(S.lamps,NPOST);
+  if(lit>1){ ctx.save(); ctx.globalCompositeOperation='lighter';
+    ctx.strokeStyle='rgba(255,150,50,.16)'; ctx.lineWidth=16; ctx.lineCap='round'; ctx.beginPath();
+    for(let i=0;i<lit;i++){ const[x,y]=ROUTE[i]; i?ctx.lineTo(x,y):ctx.moveTo(x,y); } ctx.stroke();
+    ctx.strokeStyle='rgba(255,190,110,.3)'; ctx.lineWidth=4; ctx.stroke(); ctx.restore(); ctx.lineCap='butt'; }
+  // lamps
+  for(let i=0;i<lit;i++){ const[x,y]=ROUTE[i], f=.78+.22*Math.sin(gt*5+i*1.7);
+    ctx.fillStyle='rgba(255,170,70,'+(.16*f)+')'; ctx.beginPath(); ctx.arc(x,y,9*f,0,7); ctx.fill();
+    ctx.fillStyle='#ffd9a0'; ctx.beginPath(); ctx.arc(x,y,2.1,0,7); ctx.fill();
+    ctx.fillStyle='rgba(255,236,200,'+(.8*f)+')'; ctx.beginPath(); ctx.arc(x,y-1.4,1.1,0,7); ctx.fill(); }
+  // memorial glow on arrival
+  const[mx,my]=ROUTE[0];
+  if(glow>0){ ctx.save(); ctx.globalCompositeOperation='lighter';
+    ctx.fillStyle='rgba(170,215,255,'+(glow*.35)+')'; ctx.beginPath(); ctx.arc(mx,my-8,70*glow+20,0,7); ctx.fill(); ctx.restore(); }
+  // waiting souls
+  for(const w of waiting){ const[x,y]=routeAt(w.p);
+    ctx.fillStyle='rgba(168,216,255,'+w.a+')'; ctx.beginPath(); ctx.arc(x,y-9,5,0,7); ctx.fill(); }
+  // souls
+  for(const s of souls){ const[x0,y0]=routeAt(s.p); const x=x0+s.w, y=y0-11+Math.sin(gt*1.6+s.ph)*3;
+    const a=s.fade*.95;
+    ctx.save(); ctx.globalCompositeOperation='lighter';
+    ctx.fillStyle='rgba(120,190,255,'+(a*.22)+')'; ctx.beginPath(); ctx.arc(x,y,16,0,7); ctx.fill();
+    for(let k=1;k<=5;k++){ const[tx,ty]=routeAt(Math.min(NPOST-1,s.p+k*.5));
+      ctx.fillStyle='rgba(150,205,255,'+(a*.1/k)+')'; ctx.beginPath(); ctx.arc(tx+s.w,ty-11,5-k*.6,0,7); ctx.fill(); }
+    ctx.fillStyle='rgba(215,240,255,'+a+')'; ctx.beginPath(); ctx.arc(x,y,4.2,0,7); ctx.fill();
+    ctx.restore(); }
+  // particles
+  for(const f of flames){ const a=1-f.t/f.life; ctx.fillStyle='rgba(255,'+(150+a*90|0)+',70,'+(a*.8)+')'; ctx.fillRect(f.x-1.5,f.y-1.5,3,3); }
+  for(const s of sparks){ if(s.soul){ const a=1-s.t/1.1, d=s.sp*s.t;
+      ctx.fillStyle='rgba(190,230,255,'+a+')'; ctx.fillRect(mx+Math.cos(s.a)*d,my-8+Math.sin(s.a)*d-s.t*22,2,2); }
+    else { const a=1-s.t/.8; ctx.font='600 13px '+SANS; ctx.textAlign='center'; ctx.fillStyle='rgba(255,210,150,'+a+')';
+      ctx.fillText('+'+fmt(s.v),s.x,s.y-s.t*34); } }
+  // arrival text
+  for(const a of arrived){ const k=Math.min(1,a.t*2)*Math.min(1,(2.4-a.t)*1.2);
+    ctx.textAlign='center'; ctx.font='15px '+MIN; ctx.fillStyle='rgba(200,228,255,'+k+')';
+    ctx.fillText('ひとり、還りました',mx-104,my-74-a.t*8); }
+  // snow
+  for(const s of snow){ ctx.fillStyle='rgba(225,238,255,'+(.12+s.s*.3)+')'; ctx.fillRect(s.x,s.y,s.s*1.8,s.s*1.8); }
+  // HUD
+  ctx.textAlign='left'; ctx.font='12px '+MIN; ctx.fillStyle='rgba(190,210,240,.55)';
+  ctx.fillText('谷川岳　標高1977m　オキの耳',16,22);
+  ctx.textAlign='right'; ctx.font='12px '+SANS; ctx.fillStyle='rgba(255,200,140,.75)';
+  ctx.fillText('道のり '+Math.floor(S.lamps/NPOST*100)+'%',CW-16,22);
+  if(souls.length){ ctx.fillStyle='rgba(170,215,255,.75)'; ctx.fillText('下りてきている人 '+souls.length,CW-16,40); }
+}
+
+/* ---------- panel ---------- */
+let buyMode=1,upEls={},lastDawn='';
+document.querySelectorAll('.buyrow button').forEach(b=>b.onclick=()=>{ buyMode=+b.dataset.b;
+  document.querySelectorAll('.buyrow button').forEach(x=>x.classList.toggle('on',x===b)); renderUps(true); });
+function renderUps(rebuild){
+  const n=S.lamps, k=buyMode===-1?Math.max(1,pathMax(n,S.ak)):buyMode, pc=pathCostN(n,k);
+  const pb=$('pathBtn');
+  if(n>=NPOST) pb.innerHTML='<b>道は稜線まで届いた</b><div class="d">一ノ倉沢の頭まで、灯が続いている</div>';
+  else pb.innerHTML='<b>灯をともす <span class="c">'+fmt(pc)+'</span></b><div class="d">'+n+' / '+NPOST+' 　次の'+Math.min(k,NPOST-n)+'区間に灯をともす（灯ひとつ +'+fmt(UPM.wick.eff(S.lv.wick)*UPM.wind.eff(S.lv.wind)*mul())+' 灯/秒）</div>';
+  pb.disabled=n>=NPOST||pc>S.ak;
+  const box=$('ups');
+  if(rebuild||!box.children.length){ box.innerHTML=''; upEls={};
+    for(const u of UP){ const b=document.createElement('button'); b.className='up';
+      b.innerHTML='<span class="ic">'+u.ic+'</span><span><span class="nm">'+u.n+'</span> <span class="lv"></span><br><span class="ds"></span></span><span class="ct"></span>';
+      b.onclick=()=>buy(u); box.appendChild(b); upEls[u.id]={el:b,lv:b.querySelector('.lv'),ct:b.querySelector('.ct'),ds:b.querySelector('.ds')}; } }
+  for(const u of UP){ const l=S.lv[u.id], E=upEls[u.id];
+    const nn=buyMode===-1?Math.max(1,maxBuy(u,l,S.ak)):buyMode, c=costN(u,l,nn), full=l>=u.max;
+    E.lv.textContent=full?'MAX':'Lv.'+l; E.ds.textContent=u.d+' ─ '+u.efft(l);
+    E.ct.innerHTML=full?'—':fmt(c)+(nn>1?' <span style="font-size:10px;color:#7d8ca8">×'+nn+'</span>':'');
+    E.el.disabled=full||c>S.ak; }
+  const dh='<b style="color:#e0b8ff">夜明け</b><br>いま '+S.nights+' 夜目。明けるごとに灯／秒とクリックが <b>×1.09</b> 積み重なります（いま ×'+nightMul().toFixed(2)+'）。<br>'+
+   (S.lamps>=40?'灯も そなえも すべて消えますが、<b>還った人は消えません</b>。':'<span style="color:#7d8ca8">道を40区間ともすと夜を明かせます</span>')+
+   '<button id="dawnBtn"'+(S.lamps>=40?'':' disabled')+'>夜を明かす</button>';
+  if(dh!==lastDawn){ lastDawn=dh; $('dawnBox').innerHTML=dh; const d=$('dawnBtn'); if(d&&S.lamps>=40) d.onclick=dawn; }
+}
+$('pathBtn').onclick=()=>buyPath(buyMode);
+function updBar(){
+  $('sAk').textContent=fmt(S.ak); $('sPs').textContent=fmt(perSec()); $('sLamp').textContent=S.lamps+' / '+NPOST;
+  $('sRet').textContent=S.ret+' / '+GOAL; $('sRetG').style.width=Math.min(100,S.ret/GOAL*100)+'%';
+  $('sNight').textContent=S.nights;
+}
+function openCard(h){ $('card').innerHTML=h; $('ov').hidden=false; }
+function closeCard(){ $('ov').hidden=true; }
+
+/* ---------- input ---------- */
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); ac();
+  const r=cv.getBoundingClientRect(); lightClick((e.clientX-r.left)*CW/r.width,(e.clientY-r.top)*CH/r.height); });
+let kyoAcc=0;
+/* ---------- save ---------- */
+const KEY='okuribi_tanigawa_v1';
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify({...S,ts:Date.now()})); }catch(e){} }
+function load(){ try{ const r=localStorage.getItem(KEY); if(!r) return false; const d=JSON.parse(r); if(!d||!d.lv) return false;
+  const ts=d.ts||Date.now(); delete d.ts; const base=newState();
+  S={...base,...d}; S.lv={...base.lv,...d.lv};
+  const off=Math.min(14400,(Date.now()-ts)/1000), rate=UPM.yuki.eff(S.lv.yuki);
+  if(off>60&&rate>0&&S.sps>0){ const got=S.sps*off*rate; S.ak+=got; S.total+=got;
+    setTimeout(()=>{ openCard('<h2>おかえりなさい</h2><p>留守のあいだも、雪あかりが道を照らしていました。<br><b style="color:#ffb14a">灯 +'+fmt(got)+'</b>（'+Math.floor(off/60)+'分ぶん）</p><div class="btns"><button id="ok">受け取る</button></div>'); $('ok').onclick=closeCard; },400); }
+  return true; }catch(e){ return false; } }
+setInterval(save,15000); addEventListener('beforeunload',save);
+$('muteBtn').onclick=()=>{ muted=!muted; $('muteBtn').textContent='音：'+(muted?'オフ':'オン'); };
+$('helpBtn').onclick=()=>{ openCard('<h2>遊び方</h2>'+
+ '<p>画面をクリック（タップ）すると、手もとの火が <b>灯</b> をわけます。<br>溜まった灯で右の「<b>灯をともす</b>」を押すと、ふもとの碑から稜線へ向かって<b>道が一区間ずつ明るく</b>なります。</p>'+
+ '<p>灯した道はひとりでに灯を生みます。そして道が高くまで届くと、<b>上から人が下りてきます</b>。青い灯のような姿で、灯のあるところだけを辿り、ふもとの碑まで来ると還っていきます。</p>'+
+ '<p>道を40区間ともすと<b>夜を明かせます</b>。灯もそなえも消えますが、<b>還った人の数は消えません</b>。明けるたびに灯る速さが積み重なり、次の夜はもっと先まで届きます。</p>'+
+ '<p class="q">全部で 805 人。谷川岳で実際に記録されている遭難死者の数です。</p>'+
+ '<div class="btns"><button id="ok">閉じる</button></div>'); $('ok').onclick=closeCard; };
+$('aboutBtn').onclick=()=>{ openCard('<h2>この山のこと</h2>'+
+ '<p>谷川岳は群馬と新潟の境にある標高1977mの山です。ロープウェイと整備された道があり、山頂まで日帰りで登れます。</p>'+
+ '<p>いっぽうで、東側には<b>一ノ倉沢</b>をはじめとする巨大な岩壁がそびえ、日本海からの雪雲が真正面からぶつかる豪雪地帯でもあります。1931年（昭和6年）からの遭難による死者は<b>805人</b>（2012年まで）。同じ期間に8000m峰14座すべてで亡くなった637人を上回り、「<b>世界でもっとも遭難死者の多い山</b>」としてギネス世界記録に記載されています。「魔の山」とも呼ばれてきました。</p>'+
+ '<p class="q">このゲームは、その人たちを悼むつもりで作りました。実在の個人を描いたり、名前を出したりはしていません。登場する灯も碑も、すべて架空のものです。</p>'+
+ '<p style="font-size:11.5px;color:#7d8ca8">出典：<a href="https://zatsuneta.com/archives/006180.html" target="_blank" rel="noopener">雑学ネタ帳「遭難死者数が世界一の山」</a>／<a href="https://tabi-mag.jp/gu0085/" target="_blank" rel="noopener">ニッポン旅マガジン「谷川岳」</a></p>'+
+ '<div class="btns"><button id="ok">閉じる</button></div>'); $('ok').onclick=closeCard; };
+$('ov').addEventListener('click',e=>{ if(e.target===$('ov')) closeCard(); });
+
+/* ---------- boot ---------- */
+S=newState(); const loaded=load(); initWorld(); renderUps(true); updBar();
+if(!loaded) setTimeout(()=>{ openCard('<h2>送り火</h2>'+
+ '<p>谷川岳。ふもとの碑のところに、火がひとつ灯っています。</p>'+
+ '<p>山にはまだ、下りられずにいる人たちがいます。<br>道に灯をともしてください。灯のあるところまでしか、下りてこられないのです。</p>'+
+ '<p class="q">画面をクリックすると灯が増えます。<br>右の「灯をともす」で、道が一区間ずつのびます。</p>'+
+ '<div class="btns"><button id="go">はじめる</button></div>'); $('go').onclick=()=>{ ac(); closeCard(); }; },200);
+let last=performance.now(),uiT=0;
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=Math.min(.1,(now-last)/1000); last=now;
+  if($('ov').hidden){
+    update(dt);
+    const kr=UPM.kyo.eff(S.lv.kyo); if(kr>0){ kyoAcc+=dt*kr; while(kyoAcc>=1){ kyoAcc-=1; const[x,y]=ROUTE[Math.floor(Math.random()*Math.min(S.lamps,NPOST))]; sparks.push({x,y,t:.3,v:perClick()}); } }
+  }
+  render();
+  uiT+=dt; if(uiT>.12){ uiT=0; updBar(); renderUps(); }
+}
+requestAnimationFrame(frame);
+</script>
+
+</body></html>

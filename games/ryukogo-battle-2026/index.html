@@ -1,0 +1,369 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>流行語バトル2026</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#0e0b16;--panel:#1a1528;--panel2:#231c36;--line:#3a2f55;--ink:#f4f0ff;--mute:#a59cc0;--acc:#ffd23f;--pink:#ff4fa8;--cyan:#4fe3ff;--red:#ff5a5a;--green:#62e08a;--blue:#5aa0ff;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#2a1a4a,transparent),var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif;min-height:100%}
+.app{max-width:980px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-right)) 24px max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:10px}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{margin:0;font-size:20px;letter-spacing:.06em}
+h1 b{background:linear-gradient(90deg,var(--pink),var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent}
+header .sp{flex:1}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;white-space:nowrap}
+.chip b{color:var(--acc)}
+button{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:700;touch-action:manipulation}
+button:hover:not(:disabled){border-color:#7a6ab0}
+button:disabled{opacity:.4;cursor:default}
+button.main{background:linear-gradient(90deg,#7a2a8a,#2a5a9a);border-color:#9a7ad0;font-size:16px;padding:10px 22px}
+.screen{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;min-height:420px;position:relative}
+/* map */
+.map{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:10px 0 16px}
+.node{display:flex;flex-direction:column;align-items:center;gap:4px;width:96px;padding:10px 4px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-size:12px;text-align:center}
+.node .e{font-size:28px}
+.node.done{opacity:.4}
+.node.cur{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.arrow{color:var(--mute)}
+/* battle */
+.arena{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.side{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;position:relative;min-height:170px}
+.side h3{margin:0 0 6px;font-size:16px}
+.big{font-size:56px;line-height:1;text-align:center;margin:4px 0;transition:transform .1s}
+.hp{height:14px;background:#2b2440;border-radius:7px;overflow:hidden;position:relative;margin:6px 0}
+.hp i{display:block;height:100%;background:linear-gradient(90deg,#ff5a7a,#ff9a5a);transition:width .25s}
+.hp.me i{background:linear-gradient(90deg,#4fe3a0,#4fb8ff)}
+.hp span{position:absolute;inset:0;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 2px #000}
+.tags{display:flex;gap:4px;flex-wrap:wrap;min-height:22px}
+.tag{font-size:11px;border-radius:6px;padding:2px 6px;background:#2f2650;border:1px solid var(--line)}
+.tag.blk{background:#1f3a5a;border-color:#4a7ab0}
+.tag.bad{background:#4a1f2a;border-color:#a04a5a}
+.tag.good{background:#1f4a35;border-color:#4aa070}
+.intent{position:absolute;top:10px;right:10px;background:#3a1f2a;border:1px solid #a04a5a;border-radius:10px;padding:4px 8px;font-size:12px;max-width:55%;text-align:right}
+.intent.def{background:#1f2f4a;border-color:#4a7ab0}
+.intent.buf{background:#3a3a1f;border-color:#a0a04a}
+.energy{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--mute)}
+.orb{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff7b0,#ffb020);box-shadow:0 0 8px #ffb020}
+.orb.off{background:#3a3050;box-shadow:none}
+.hit{animation:hit .3s}
+@keyframes hit{0%{transform:translateX(0)}25%{transform:translateX(-8px) rotate(-4deg)}50%{transform:translateX(8px) rotate(4deg)}100%{transform:none}}
+.float{position:absolute;left:50%;top:38%;transform:translateX(-50%);font-weight:900;font-size:26px;pointer-events:none;animation:fl 1s forwards;text-shadow:0 2px 4px #000;white-space:nowrap}
+@keyframes fl{to{transform:translate(-50%,-50px);opacity:0}}
+.hand{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 6px;min-height:178px;align-items:flex-end}
+.card{flex:0 0 118px;height:168px;border-radius:12px;background:linear-gradient(180deg,#2b2245,#1d1730);border:2px solid #5a4a8a;padding:8px 7px;display:flex;flex-direction:column;gap:3px;position:relative;cursor:pointer;text-align:left;font-weight:400;transition:transform .12s}
+.card:hover:not(:disabled){transform:translateY(-8px)}
+.card.atk{border-color:#c0506a}.card.def{border-color:#4a8ac0}.card.skill{border-color:#5ab07a}.card.power{border-color:#c0a040}
+.card .cost{position:absolute;top:-8px;left:-8px;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff7b0,#ffb020);color:#3a2000;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:15px;border:2px solid #1d1730}
+.card .em{font-size:30px;text-align:center;line-height:1.1}
+.card .nm{font-weight:800;font-size:12.5px;line-height:1.25;text-align:center;min-height:2.5em;display:flex;align-items:center;justify-content:center}
+.card .ds{font-size:10.5px;line-height:1.4;color:#d8d0f0}
+.card .ty{position:absolute;bottom:4px;right:7px;font-size:9px;color:var(--mute)}
+.card.small{flex-basis:130px;height:178px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bar .sp{flex:1}
+#log{font-size:13px;color:#d8d0f0;min-height:1.6em;background:#150f22;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+#log b{color:var(--acc)}
+.choices{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:10px 0}
+.center{text-align:center}
+.news{max-width:620px;margin:10px auto;background:#f4efe2;color:#1a1420;border-radius:10px;padding:14px 18px}
+.news .hd{font-weight:900;font-size:20px;border-bottom:3px double #1a1420;margin-bottom:8px;padding-bottom:4px}
+.news p{margin:6px 0;line-height:1.7}
+.ov{position:fixed;inset:0;background:rgba(8,6,14,.88);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.ovc{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:760px;width:100%;max-height:90vh;overflow:auto;padding:16px}
+.dex{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:10px}
+.dx{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.5}
+.dx b{font-size:14px}
+.dx.no{opacity:.45}
+.muted{color:var(--mute);font-size:12px}
+@media (max-width:640px){ .arena{grid-template-columns:1fr} .big{font-size:44px} }
+</style>
+<div class="app">
+  <header><h1><b>流行語バトル</b>2026</h1><span class="sp"></span>
+    <span class="chip">HP <b id="hHp">-</b></span><span class="chip">💰 <b id="hGold">-</b></span><span class="chip">デッキ <b id="hDeck">-</b></span>
+    <button id="dexBtn" style="font-size:12px;padding:5px 10px">📖 流行語図鑑 <span id="hDex">0</span>/30</button><button id="muteBtn" style="font-size:12px;padding:5px 10px">音：オン</button></header>
+  <div class="screen" id="scr"></div>
+  <p class="muted" id="foot">ノミネート語の意味は、各報道での解説をもとに短くまとめています。</p>
+</div>
+<div class="ov" id="ov" hidden><div class="ovc" id="ovc"></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const rnd=n=>Math.random()*n|0, pick=a=>a[rnd(a.length)], shuffle=a=>{ for(let i=a.length-1;i>0;i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- sound ---------- */
+let AC=null,muted=false;
+function tone(f,d=.08,type='square',v=.04,delay=0,slide=0){ if(muted) return; try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain(); o.type=type; o.frequency.setValueAtTime(f,t); if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d); g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t+d+.02);}catch(e){} }
+const sfx={card:()=>tone(880,.05,'triangle',.05),hit:()=>tone(180,.12,'sawtooth',.06,0,-100),block:()=>tone(520,.08,'square',.04),heal:()=>[660,880].forEach((f,i)=>tone(f,.1,'sine',.05,i*.07)),buzz:()=>[990,1320].forEach((f,i)=>tone(f,.06,'square',.03,i*.05)),
+  hurt:()=>tone(110,.2,'square',.06,0,-40),win:()=>[523,659,784,1046].forEach((f,i)=>tone(f,.15,'square',.04,i*.1)),lose:()=>[392,330,262].forEach((f,i)=>tone(f,.3,'triangle',.05,i*.2)),coin:()=>tone(1500,.06,'triangle',.04),ban:()=>tone(300,.3,'sawtooth',.05,0,-250)};
+
+/* ---------- the 30 nominated words ---------- */
+const WORDS=[
+ ['aokippu','青切符','🎫','自転車の交通違反に反則金を科す制度の通称。'],
+ ['akari','あかり、信じてるからな','👩‍🍳','料理家・長谷川あかりさんの、ひと工夫あるレシピを信じて作るファンの言葉。'],
+ ['ai','AI暴走','🤖','AIが開発者の意図を離れて動いてしまう事態。'],
+ ['kioxia','キオクシア','💾','国内の半導体大手。AI需要で株価が乱高下し注目された。'],
+ ['guilty','ギルティ','😈','罪悪感ごと楽しむ消費。「ギルトフリー」の逆を行く商品が増えた。'],
+ ['keikai','警戒レベル5','🚨','5段階の避難情報のうち、最も高いレベル。'],
+ ['gengoka','言語化','🗣️','考えや気持ちを言葉にすること。'],
+ ['koe','声の権利','🎙️','声の無断学習・無断利用に対抗するための考え方。'],
+ ['kokusho','酷暑日','🥵','極端に暑い日を指す言葉。'],
+ ['tax1','消費税1％','🧾','飲食料品の消費税を期間限定で1％に下げる法案が閣議決定された。'],
+ ['sukimetsu','好きすぎて滅！','💖','M!LKの楽曲のタイトル。'],
+ ['squeeze','スクイーズ','🟡','にぎって感触を楽しむ玩具。表面がパキパキのスクイーズも流行。'],
+ ['smafarm','スマホ農場','📱','大量のスマホを操作して「いいね」や再生数を不正に水増しする仕組み。'],
+ ['setlog','setlog（セットログ）','📹','1時間ごとの約2秒の動画を、1日分の1本にまとめる動画SNS。'],
+ ['dake','だけ弁当','🍱','おかずを1種類だけのせた、手ごろな価格の弁当。'],
+ ['chiikawa','ちいかわ（現象）','🌟','漫画・アニメ『ちいかわ』をめぐる、社会現象的なブーム。'],
+ ['dc','データセンター','🏢','大量のサーバーを動かす施設。周辺への騒音などの影響も話題に。'],
+ ['dopa','ドパガキ','⚡','「ドーパミン中毒のガキ」の略。強い刺激を求め、集中が続かない人を指すネット俗語。'],
+ ['naphtha','ナフサ','🛢️','プラスチックなどの原料になる石油製品。供給不足が暮らしに影響した。'],
+ ['nantoka','なんとかなれーッ','🙏','映画『ちいかわ』に登場する、ハチワレのせりふ。'],
+ ['nisa','NISA貧乏','📉','将来に備えて投資に回しすぎ、日々の暮らしが苦しくなる状態。'],
+ ['punch','パンチくん','🐒','市川市動植物園のニホンザルの子ども。ぬいぐるみを抱く姿が世界で話題に。'],
+ ['pickle','ピックルボール','🏓','パドルとボールで打ち合うスポーツ。'],
+ ['physai','フィジカルAI','🦾','ロボットなど、現実の機械を動かすAI。'],
+ ['frenemy','フレネミー','🤝','友達（フレンド）のふりをした敵（エネミー）。'],
+ ['hobi','ホビ垢','🗂️','趣味の発信用のSNSアカウント。'],
+ ['bondoro','ボンボンドロップシール（ボンドロ）','🫧','ぷっくり立体的なシール。シール交換が流行した。'],
+ ['monaki','モナキ','🎤','2026年にデビューした4人組の歌謡コーラスグループ。'],
+ ['odoriko','夜の踊り子','🚣','船首で踊る少年の動画と、サカナクションの楽曲『夜の踊り子』を合わせたミーム。'],
+ ['rikuryu','りくりゅう','⛸️','フィギュアスケート・ペアの三浦璃来選手と木原龍一選手の愛称。']
+];
+const WD=Object.fromEntries(WORDS.map(([id,name,em,desc])=>[id,{id,name,em,desc}]));
+let SEEN=new Set(); try{ SEEN=new Set(JSON.parse(localStorage.getItem('ryukogo26-seen')||'[]')); }catch(e){}
+function see(id){ if(!WD[id]) return; if(R) R.runSeen.add(id); if(SEEN.has(id)) return; SEEN.add(id); try{ localStorage.setItem('ryukogo26-seen',JSON.stringify([...SEEN])); }catch(e){} hud(); }
+
+/* ---------- cards ---------- */
+// type: atk / def / skill / power
+const CARDS={
+ gengoka:{cost:1,type:'skill',ds:'カードを2枚引く。',fn:()=>draw(2)},
+ bondoro:{cost:1,type:'def',ds:'ガード7。',fn:()=>guard(7)},
+ dake:{cost:0,type:'skill',ds:'HPを3回復。',fn:()=>heal(3)},
+ guilty:{cost:1,type:'atk',ds:'12ダメージ。自分もHP3を失う。',fn:()=>{ attack(12); loseHp(3,'罪悪感'); }},
+ pickle:{cost:1,type:'atk',ds:'3ダメージ×3（ラリー）。',fn:()=>attack(3,3)},
+ aokippu:{cost:1,type:'atk',ds:'6ダメージ。敵を弱体2（攻撃−25%）。',fn:()=>{ attack(6); status(B.e,'weak',2); }},
+ odoriko:{cost:1,type:'def',ds:'ガード5。次に受ける攻撃を1回かわす。',fn:()=>{ guard(5); B.p.dodge++; log('船首で ゆらりと踊る……'); }},
+ nisa:{cost:1,type:'skill',ex:true,ds:'HP3を失う。次のターン エネルギー+2、戦闘後 💰+12。消滅',fn:()=>{ loseHp(3,'積立'); B.p.nextEnergy+=2; B.nisaGold+=12; }},
+ kokusho:{cost:2,type:'skill',ds:'敵を炎上5。自分も炎上1。',fn:()=>{ status(B.e,'burn',5); status(B.p,'burn',1); }},
+ keikai:{cost:1,type:'def',ds:'敵が攻撃してくるならガード15、それ以外はガード5。',fn:()=>guard(B.e.intent&&B.e.intent.atk?15:5)},
+ frenemy:{cost:0,type:'atk',ds:'60%で9ダメージ。40%で裏切られ自分が4ダメージ。',fn:()=>{ if(Math.random()<.6) attack(9); else { log('フレネミーに <b>裏切られた</b>！'); hurtPlayer(4,true); } }},
+ smafarm:{cost:1,type:'skill',ds:'バズ+3。ただし30%でBANされバズが0に。',fn:()=>{ if(Math.random()<.3){ B.p.buzz=0; sfx.ban(); log('水増しがバレて <b>BAN</b>！ バズが0に'); } else addBuzz(3); }},
+ setlog:{cost:0,type:'skill',ds:'ガード3、カードを1枚引く。',fn:()=>{ guard(3); draw(1); }},
+ dc:{cost:2,type:'power',ds:'以後、毎ターン エネルギー+1。ただし騒音で毎ターンHP1を失う。',fn:()=>{ B.p.dc++; log('データセンターを建設した'); }},
+ physai:{cost:2,type:'power',ds:'以後、ターン終了時にロボットが5ダメージ。',fn:()=>{ B.p.robot++; log('フィジカルAIのロボットが加わった'); }},
+ kioxia:{cost:1,type:'atk',ds:'株価しだい：50%で20ダメージ、50%で3ダメージ。',fn:()=>{ const up=Math.random()<.5; log(up?'株価 <b>急騰</b>！':'株価 <b>急落</b>……'); attack(up?20:3); }},
+ naphtha:{cost:0,type:'skill',ds:'このターン、次のガードが2倍。カードを1枚引く。',fn:()=>{ B.p.naphtha=true; draw(1); }},
+ tax1:{cost:1,type:'skill',ex:true,ds:'このターン、ほかのカードのコスト−1。消滅',fn:()=>{ B.p.costDown=true; log('このターン <b>コスト−1</b>'); }},
+ sukimetsu:{cost:2,type:'atk',ds:'8＋バズ×4ダメージ。バズを0に。',fn:()=>{ const b=B.p.buzz; B.p.buzz=0; attack(8+b*4,1,true); }},
+ squeeze:{cost:1,type:'def',ds:'ガード6。次の自分のターンまで、攻撃されると4ダメージ反射。',fn:()=>{ guard(6); B.p.thorns+=4; }},
+ dopa:{cost:0,type:'skill',ds:'カードを3枚引き、ランダムに2枚捨てる。',fn:()=>{ draw(3); for(let i=0;i<2&&B.hand.length;i++){ const c=B.hand.splice(rnd(B.hand.length),1)[0]; B.discard.push(c); } log('ドパガキ……集中が続かず2枚捨てた'); }},
+ hobi:{cost:1,type:'skill',ds:'バズ+2。このターン3種類（攻撃・防御・スキル）を使っていれば さらに+2。',fn:()=>{ addBuzz(B.types.size>=3?4:2); }},
+ chiikawa:{cost:1,type:'skill',ex:true,ds:'手札の枚数ぶん バズ+。消滅',fn:()=>addBuzz(B.hand.length)},
+ nantoka:{cost:1,type:'atk',ds:'HP35%以下なら22ダメージ＋HP6回復。それ以外は7ダメージ。',fn:()=>{ if(B.p.hp<=B.p.max*.35){ attack(22); heal(6); } else attack(7); }},
+ akari:{cost:1,type:'skill',ds:'レシピを信じて作る：HP9回復／HP4回復＋2枚引く／エネルギー+2 のどれか。',fn:()=>{ const r=rnd(3); if(r===0){ log('信じてよかった！'); heal(9); } else if(r===1){ log('ひと工夫が効いた！'); heal(4); draw(2); } else { log('謎の工程……でも元気が出た'); B.p.energy+=2; } }},
+ punch:{cost:1,type:'skill',ds:'HP5回復。自分の炎上と弱体を消す。',fn:()=>{ heal(5); B.p.burn=0; B.p.weak=0; log('ぬいぐるみをぎゅっと抱いた'); }},
+ monaki:{cost:1,type:'skill',ds:'このターン、攻撃の1ヒットごとに+4（ハーモニー）。',fn:()=>{ B.p.harmony+=4; log('4声のコーラスが響く'); }},
+ rikuryu:{cost:2,type:'atk',ds:'8ダメージ×2。直前に攻撃カードを使っていたらガード8も（ペアの息ぴったり）。',fn:()=>{ const pair=B.lastType==='atk'; attack(8,2); if(pair){ log('息ぴったりのペア技！'); guard(8); } }},
+ koe:{cost:1,type:'skill',ds:'このターン直前に使ったカードの効果を、もう一度。なければ1枚引く。',fn:()=>{ const l=B.lastCard; if(l&&l!=='koe'){ log('「'+WD[l].name+'」をもう一度'); CARDS[l].fn(); } else draw(1); }}
+};
+const STARTER=['gengoka','bondoro','bondoro','bondoro','pickle','pickle','aokippu','dake','guilty','odoriko'];
+
+/* ---------- enemies ---------- */
+const ENEMIES={
+ smafarm:{name:'スマホ農場',em:'📱',hp:44,word:'smafarm',moves:[{n:'いいね連打',atk:3,times:3},{n:'再生数の水増し',block:8,str:2},{n:'炎上させる',atk:7,burn:2}]},
+ kokusho:{name:'酷暑日',em:'🥵',hp:60,word:'kokusho',moves:[{n:'熱波',atk:8,burn:2},{n:'照り返し',atk:13},{n:'熱中症',atk:5,times:2,weak:1},{n:'かげろう',block:12,str:1}]},
+ frenemy:{name:'フレネミー',em:'🤝',hp:66,word:'frenemy',moves:[{n:'やさしい言葉',healP:3,str:3},{n:'裏切り',atk:17},{n:'陰口',atk:6,weak:2},{n:'マウント',atk:4,times:3}]},
+ ai:{name:'AI暴走',em:'🤖',hp:150,word:'ai',boss:true,moves:[{n:'自動攻撃',atk:11},{n:'データセンター増設',block:14,str:3,word:'dc'},{n:'スマホ農場を動員',atk:5,times:3,word:'smafarm'},{n:'声の無断学習',copy:true,word:'koe'},{n:'暴走',atk:22}]}
+};
+
+/* ---------- run ---------- */
+let R=null,B=null;
+const ROUTE=[['battle','smafarm'],['event'],['battle','kokusho'],['shop'],['battle','frenemy'],['event'],['battle','ai']];
+function newRun(){ R={hp:70,max:70,gold:60,deck:STARTER.slice(),node:0,runSeen:new Set(),discount:false,usedEvents:new Set(),stats:{played:0,maxHit:0}}; STARTER.forEach(see); showMap(); }
+function hud(){ $('hHp').textContent=R?(B?B.p.hp:R.hp)+'/'+R.max:'-'; $('hGold').textContent=R?R.gold:'-'; $('hDeck').textContent=R?R.deck.length:'-'; $('hDex').textContent=SEEN.size; }
+function scr(html){ $('scr').innerHTML=html; hud(); }
+function cardHTML(id,extra=''){ const c=CARDS[id],w=WD[id]; const cost=B&&B.p.costDown&&id!=='tax1'?Math.max(0,c.cost-1):c.cost; return '<div class="cost">'+cost+'</div><div class="em">'+w.em+'</div><div class="nm">'+w.name+'</div><div class="ds">'+c.ds+'</div><div class="ty">'+({atk:'攻撃',def:'防御',skill:'スキル',power:'パワー'})[c.type]+extra+'</div>'; }
+
+function showTitle(){
+  B=null; R=null;
+  scr('<div class="center"><h2 style="font-size:30px;margin:10px 0">流行語バトル<span style="color:var(--acc)">2026</span></h2>'+
+   '<p>今年の新語・流行語大賞ノミネート30語が、<b>カード</b>・<b>敵</b>・<b>ニュース</b>になった。<br>デッキを育てながら4つの戦いを勝ちぬき、ボス「<b>AI暴走</b>」を止めよう。</p>'+
+   '<p class="muted">エネルギー3で毎ターン5枚引く。敵の頭上には次の行動（意図）が出る。<br>ガードはそのターンだけ攻撃を防ぐ。バズは攻撃の1ヒットごとに+1、「好きすぎて滅！」で一気に放出。<br>出会った流行語は図鑑に意味つきで記録される。全30語、集められるか。</p>'+
+   '<div class="choices"><button class="main" id="go">はじめる</button></div></div>');
+  $('go').onclick=newRun;
+}
+function showMap(){
+  B=null;
+  const icons={battle:'⚔️',event:'📰',shop:'🍱'};
+  const map=ROUTE.map((n,i)=>{ const lab=n[0]==='battle'?(ENEMIES[n[1]].boss?'ボス':'戦闘')+'<br>'+ENEMIES[n[1]].name:n[0]==='event'?'年末<br>ニュース':'だけ弁当屋'; return '<div class="node '+(i<R.node?'done':i===R.node?'cur':'')+'"><div class="e">'+(n[0]==='battle'?ENEMIES[n[1]].em:icons[n[0]])+'</div>'+lab+'</div>'+(i<ROUTE.length-1?'<span class="arrow">→</span>':''); }).join('');
+  scr('<div class="map">'+map+'</div><div class="center"><button class="main" id="go">進む</button>　<button id="deckBtn">デッキを見る</button></div>');
+  $('go').onclick=()=>{ const n=ROUTE[R.node]; if(n[0]==='battle') startBattle(n[1]); else if(n[0]==='event') showEvent(); else showShop(); };
+  $('deckBtn').onclick=showDeck;
+}
+function showDeck(){ const counts={}; R.deck.forEach(id=>counts[id]=(counts[id]||0)+1);
+  ovOpen('<h3 style="margin:0 0 8px">デッキ（'+R.deck.length+'枚）</h3><div class="hand" style="flex-wrap:wrap">'+Object.keys(counts).map(id=>'<div class="card small '+CARDS[id].type+'">'+cardHTML(id,counts[id]>1?'　×'+counts[id]:'')+'</div>').join('')+'</div><div class="center"><button id="ovx">閉じる</button></div>'); }
+function ovOpen(h){ $('ovc').innerHTML=h; $('ov').hidden=false; const x=$('ovx'); if(x) x.onclick=()=>$('ov').hidden=true; }
+$('dexBtn').onclick=()=>{ ovOpen('<h3 style="margin:0">📖 流行語図鑑　'+SEEN.size+'／30</h3><p class="muted">ゲームの中で出会った語が登録される（カード・敵・ニュース）。</p><div class="dex">'+WORDS.map(([id,name,em,desc],i)=>SEEN.has(id)?'<div class="dx"><b>'+em+' '+name+'</b><br>'+desc+'</div>':'<div class="dx no"><b>？ ？？？</b><br>まだ出会っていない</div>').join('')+'</div><div class="center" style="margin-top:10px"><button id="ovx">閉じる</button></div>'); };
+
+/* ---------- battle ---------- */
+function startBattle(eid){
+  const E=ENEMIES[eid]; see(E.word); E.moves.forEach(m=>m.word&&0);
+  B={e:{name:E.name,em:E.em,hp:E.hp,max:E.hp,block:0,str:0,burn:0,weak:0,moves:E.moves,mi:0,intent:null,boss:!!E.boss,id:eid,enraged:false},
+     p:{hp:R.hp,max:R.max,block:0,energy:3,buzz:0,burn:0,weak:0,dodge:0,thorns:0,dc:0,robot:0,nextEnergy:0,naphtha:false,costDown:false,harmony:0},
+     draw:shuffle(R.deck.slice()),hand:[],discard:[],exhaust:[],turn:0,lastCard:null,lastType:null,types:new Set(),nisaGold:0,busy:false,maxHit:0};
+  renderBattle(); log(E.boss?'ボス「<b>'+E.name+'</b>」が現れた！':'「<b>'+E.name+'</b>」が現れた！'); nextIntent(); startTurn();
+}
+function nextIntent(){ const e=B.e; let m=e.moves[e.mi%e.moves.length]; e.mi++; if(e.boss&&e.mi===1) m=e.moves[0]; e.intent=m; if(m.word) see(m.word); }
+function intentText(){ const m=B.e.intent; if(!m) return ''; let s=m.n+'<br>';
+  if(m.copy) s+='⚔️ '+Math.min(20,Math.max(6,B.maxHit))+'（あなたの最大打を学習）';
+  else if(m.atk){ const d=enemyDmg(m.atk); s+='⚔️ '+d+(m.times>1?'×'+m.times:''); }
+  if(m.block) s+=' 🛡️'+m.block; if(m.str) s+=' 💪+'+m.str; if(m.burn) s+=' 🔥'+m.burn; if(m.weak) s+=' 💧弱体'; if(m.healP) s+=' （あなたを'+m.healP+'回復？）'; return s; }
+function enemyDmg(base){ let d=base+B.e.str; if(B.e.weak) d=Math.floor(d*.75); return Math.max(0,d); }
+function startTurn(){
+  const p=B.p; B.turn++; p.block=0; p.thorns=0; p.costDown=false; p.harmony=0; p.naphtha=false; B.types=new Set(); B.lastCard=null; B.lastType=null;
+  p.energy=3+p.dc+p.nextEnergy; p.nextEnergy=0;
+  if(p.dc){ loseHp(p.dc,'データセンターの騒音'); }
+  if(p.burn){ hurtPlayer(p.burn,true,'炎上'); p.burn--; }
+  if(p.hp<=0) return defeat();
+  draw(5); renderBattle();
+}
+function draw(n){ for(let i=0;i<n;i++){ if(B.hand.length>=10) break; if(!B.draw.length){ if(!B.discard.length) break; B.draw=shuffle(B.discard); B.discard=[]; } B.hand.push(B.draw.pop()); } }
+function cost(id){ const c=CARDS[id]; return B.p.costDown&&id!=='tax1'?Math.max(0,c.cost-1):c.cost; }
+async function playCard(i){
+  if(B.busy) return; const id=B.hand[i], c=CARDS[id], k=cost(id); if(k>B.p.energy) return;
+  B.p.energy-=k; B.hand.splice(i,1); sfx.card(); see(id); R.stats.played++;
+  c.fn(); B.types.add(c.type);
+  if(id!=='koe'){ B.lastCard=id; } B.lastType=c.type;
+  if(c.ex||c.type==='power') B.exhaust.push(id); else B.discard.push(id);
+  renderBattle();
+  if(B.e.hp<=0){ B.busy=true; await wait(500); victory(); }
+  else if(B.p.hp<=0){ B.busy=true; await wait(500); defeat(); }
+}
+function attack(base,times=1,big=false){
+  for(let t=0;t<times;t++){
+    let d=base+B.p.buzz+B.p.harmony; if(B.p.weak) d=Math.floor(d*.75);
+    B.maxHit=Math.max(B.maxHit,d); R.stats.maxHit=Math.max(R.stats.maxHit,d);
+    const e=B.e; const ab=Math.min(e.block,d); e.block-=ab; const dd=d-ab; e.hp=Math.max(0,e.hp-dd);
+    floatAt('eSide',dd?'-'+dd:'🛡️',dd?'#ff8a8a':'#8ab8ff'); sfx.hit(); shakeEl('eBig');
+  }
+  if(big) log('<b>好きすぎて滅！</b>');
+}
+function guard(n){ if(B.p.naphtha){ n*=2; B.p.naphtha=false; log('ナフサで作った素材で ガード2倍！'); } B.p.block+=n; sfx.block(); floatAt('pSide','🛡️+'+n,'#8ab8ff'); }
+function heal(n){ const p=B.p, h=Math.min(n,p.max-p.hp); p.hp+=h; sfx.heal(); floatAt('pSide','+'+h,'#7aff9f'); }
+function loseHp(n,why){ B.p.hp=Math.max(0,B.p.hp-n); floatAt('pSide','-'+n,'#ffb0b0'); if(why) log(why+'で HP'+n+'を失った'); }
+function addBuzz(n){ B.p.buzz=Math.min(15,B.p.buzz+n); sfx.buzz(); floatAt('pSide','🔥バズ+'+n,'#ffd23f'); }
+function status(t,k,n){ t[k]=(t[k]||0)+n; }
+function hurtPlayer(d,ignoreBlock,why){
+  const p=B.p; if(!ignoreBlock&&p.dodge>0){ p.dodge--; floatAt('pSide','かわした！','#9fe0ff'); log('夜の踊り子のように ひらりとかわした'); return; }
+  let ab=ignoreBlock?0:Math.min(p.block,d); p.block-=ab; const dd=d-ab; p.hp=Math.max(0,p.hp-dd); if(dd){ sfx.hurt(); shakeEl('pBig'); } floatAt('pSide',dd?'-'+dd:'🛡️',dd?'#ff8a8a':'#8ab8ff'); if(why&&dd) log(why+'で '+dd+'ダメージ');
+  if(!ignoreBlock&&p.thorns&&B.e.hp>0){ B.e.hp=Math.max(0,B.e.hp-p.thorns); floatAt('eSide','反射-'+p.thorns,'#ffd23f'); }
+}
+async function endTurn(){
+  if(B.busy) return; B.busy=true;
+  const p=B.p,e=B.e;
+  if(p.robot){ for(let i=0;i<p.robot;i++){ log('フィジカルAIのロボットが攻撃'); const d=5; const ab=Math.min(e.block,d); e.block-=ab; e.hp=Math.max(0,e.hp-(d-ab)); floatAt('eSide','🦾-'+(d-ab),'#ffd23f'); } renderBattle(); await wait(350); }
+  if(e.hp<=0) return victory();
+  B.discard.push(...B.hand); B.hand=[]; renderBattle();
+  await wait(300);
+  // enemy turn
+  e.block=0;
+  if(e.burn){ e.hp=Math.max(0,e.hp-e.burn); floatAt('eSide','🔥-'+e.burn,'#ffa05a'); log(e.name+'は炎上で '+e.burn+'ダメージ'); e.burn--; renderBattle(); await wait(400); if(e.hp<=0) return victory(); }
+  if(e.boss&&!e.enraged&&e.hp<=e.max/2){ e.enraged=true; e.str+=4; e.em='🦾'; see('physai'); log('AI暴走が <b>フィジカルAI化</b>！ ロボットの体を手に入れた（攻撃+4）'); renderBattle(); await wait(700); }
+  const m=e.intent; log(e.name+'の「<b>'+m.n+'</b>」');
+  if(m.healP){ p.hp=Math.min(p.max,p.hp+m.healP); floatAt('pSide','+'+m.healP,'#7aff9f'); }
+  if(m.block){ e.block+=m.block; }
+  if(m.str){ e.str+=m.str; }
+  if(m.copy){ const d=Math.min(20,Math.max(6,B.maxHit)); hurtPlayer(enemyDmg(d)); }
+  if(m.atk){ for(let i=0;i<(m.times||1);i++){ hurtPlayer(enemyDmg(m.atk)); renderBattle(); await wait(220); if(p.hp<=0) break; } }
+  if(m.burn) status(p,'burn',m.burn);
+  if(m.weak) status(p,'weak',m.weak);
+  if(e.weak) e.weak--;
+  renderBattle(); await wait(400);
+  if(p.hp<=0) return defeat();
+  if(e.hp<=0) return victory();
+  if(p.weak) p.weak--;
+  nextIntent(); B.busy=false; startTurn();
+}
+function floatAt(side,text,col){ const el=$(side); if(!el) return; const f=document.createElement('div'); f.className='float'; f.textContent=text; f.style.color=col; f.style.left=(40+Math.random()*20)+'%'; el.appendChild(f); setTimeout(()=>f.remove(),1000); }
+function shakeEl(id){ const el=$(id); if(!el) return; el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
+let logT='';
+function log(h){ logT=h; const l=$('log'); if(l) l.innerHTML=h; }
+function renderBattle(){
+  if(!B) return; const p=B.p,e=B.e;
+  const tags=(o,me)=>[o.block?'<span class="tag blk">🛡️ガード '+o.block+'</span>':'',o.burn?'<span class="tag bad">🔥炎上 '+o.burn+'</span>':'',o.weak?'<span class="tag bad">💧弱体 '+o.weak+'</span>':'',!me&&o.str?'<span class="tag bad">💪攻撃+'+o.str+'</span>':'',
+    me&&o.buzz?'<span class="tag good">📣バズ '+o.buzz+'</span>':'',me&&o.dodge?'<span class="tag good">🚣回避 '+o.dodge+'</span>':'',me&&o.thorns?'<span class="tag good">🟡反射 '+o.thorns+'</span>':'',me&&o.dc?'<span class="tag good">🏢エネ+'+o.dc+'/騒音</span>':'',me&&o.robot?'<span class="tag good">🦾ロボ×'+o.robot+'</span>':'',me&&o.harmony?'<span class="tag good">🎤+'+o.harmony+'</span>':'',me&&o.naphtha?'<span class="tag good">🛢️次ガード×2</span>':'',me&&o.costDown?'<span class="tag good">🧾コスト−1</span>':'',me&&o.nextEnergy?'<span class="tag good">📉次エネ+'+o.nextEnergy+'</span>':''].join('');
+  const it=e.intent, cls=it&&(it.atk||it.copy)?'':it&&it.block?'def':'buf';
+  if(!$('arena')){
+    scr('<div class="arena" id="arena"><div class="side" id="pSide"></div><div class="side" id="eSide"></div></div><div id="log"></div><div class="hand" id="hand"></div><div class="bar"><span class="chip">山札 <b id="dDraw"></b></span><span class="chip">捨て札 <b id="dDis"></b></span><span class="chip">消滅 <b id="dEx"></b></span><span class="sp"></span><button class="main" id="endBtn">ターン終了</button></div>');
+    $('endBtn').onclick=endTurn; log(logT);
+  }
+  $('pSide').innerHTML='<h3>あなた</h3><div class="big" id="pBig">🧑‍💻</div><div class="hp me"><i style="width:'+(p.hp/p.max*100)+'%"></i><span>'+p.hp+' / '+p.max+'</span></div><div class="energy">エネルギー '+[...Array(Math.max(3,p.energy))].map((_,i)=>'<span class="orb'+(i<p.energy?'':' off')+'"></span>').join('')+'</div><div class="tags">'+tags(p,true)+'</div>';
+  $('eSide').innerHTML='<h3>'+e.name+(e.boss?'（ボス）':'')+'</h3><div class="intent '+cls+'">'+intentText()+'</div><div class="big" id="eBig">'+e.em+'</div><div class="hp"><i style="width:'+(e.hp/e.max*100)+'%"></i><span>'+e.hp+' / '+e.max+'</span></div><div class="tags">'+tags(e,false)+'</div>';
+  $('hand').innerHTML=''; B.hand.forEach((id,i)=>{ const b=document.createElement('button'); b.className='card '+CARDS[id].type; b.innerHTML=cardHTML(id); b.disabled=cost(id)>p.energy||B.busy; b.onclick=()=>playCard(i); $('hand').appendChild(b); });
+  $('dDraw').textContent=B.draw.length; $('dDis').textContent=B.discard.length; $('dEx').textContent=B.exhaust.length; $('endBtn').disabled=B.busy; hud();
+}
+function victory(){
+  if(!B||B.over) return; B.over=true; sfx.win();
+  R.hp=B.p.hp; const g=(B.e.boss?0:25+rnd(12))+B.nisaGold; R.gold+=g; R.node++;
+  if(B.e.boss) return ending(true);
+  const pool=Object.keys(CARDS).filter(id=>!STARTER.includes(id)||id==='bondoro');
+  const unseen=shuffle(pool.filter(id=>!R.runSeen.has(id)&&!SEEN.has(id))), rest=shuffle(pool.filter(id=>!unseen.includes(id)));
+  const offer=unseen.concat(rest).slice(0,3); offer.forEach(see);
+  B=null;
+  scr('<div class="center"><h2>勝利！</h2><p>💰 +'+g+(g>40?'（NISAの積立込み）':'')+'　HP '+R.hp+'/'+R.max+'</p><p>流行語カードを1枚 デッキに加えよう</p><div class="choices" id="offer"></div><button id="skip">加えない</button></div>');
+  offer.forEach(id=>{ const b=document.createElement('button'); b.className='card small '+CARDS[id].type; b.innerHTML=cardHTML(id); b.onclick=()=>{ R.deck.push(id); sfx.coin(); showMap(); }; $('offer').appendChild(b); });
+  $('skip').onclick=showMap;
+}
+function defeat(){ if(!B||B.over) return; B.over=true; sfx.lose(); ending(false); }
+function ending(win){
+  const n=R.runSeen.size;
+  B=null;
+  scr('<div class="center"><h2 style="font-size:28px">'+(win?'AI暴走を止めた！':'ゲームオーバー')+'</h2>'+
+   (win?'<p>データセンターの灯りが落ち着き、2026年は なんとか無事に暮れていく――<br>なんとかなれーッ、が なんとかなった。</p>':'<p>流行に のまれてしまった……。</p>')+
+   '<p>この旅で出会った流行語 <b style="color:var(--acc);font-size:22px">'+n+'</b> 語　／　図鑑 <b>'+SEEN.size+'</b>/30</p><p class="muted">使ったカード '+R.stats.played+' 枚　最大打 '+R.stats.maxHit+'</p>'+
+   '<div class="choices"><button class="main" id="again">もう一度</button><button id="dex2">📖 図鑑を見る</button></div></div>');
+  see('nantoka');
+  $('again').onclick=newRun; $('dex2').onclick=()=>$('dexBtn').click();
+}
+
+/* ---------- events (年末ニュース) ---------- */
+const EVENTS=[
+ {id:'tax1',hd:'消費税1％法案、閣議決定',body:'飲食料品の消費税を、期間限定で1％に下げる法案が閣議決定された。街の弁当屋もざわついている。',choices:[['📝 「消費税1％」カードをもらう',()=>gain('tax1')],['🛒 次の店を半額にしてもらう',()=>{ R.discount=true; return '次の だけ弁当屋 が半額に！'; }]]},
+ {id:'naphtha',hd:'ナフサ不足、暮らしに影響',body:'プラスチックの原料ナフサが足りない。シールもおもちゃも品薄に。',choices:[['🛢️ 「ナフサ」を確保する',()=>gain('naphtha')],['🗑️ デッキから1枚手放す（身軽になる）',()=>removeRandomPrompt()]]},
+ {id:'keikai',hd:'各地に警戒レベル5',body:'最も高い警戒レベル5が出た。いのちを守る行動を。',choices:[['🏃 すぐ避難する（HP15回復）',()=>{ R.hp=Math.min(R.max,R.hp+15); return 'HPが回復した。'; }],['🚨 「警戒レベル5」の備えを覚える',()=>gain('keikai')]]},
+ {id:'kioxia',hd:'キオクシア株、乱高下',body:'AI需要で半導体株が急騰……と思えば急落。個人投資家は気が気でない。',choices:[['💾 💰30で株を買う（50%で💰90に）',()=>{ if(R.gold<30) return 'お金が足りなかった。'; R.gold-=30; if(Math.random()<.5){ R.gold+=90; return '急騰！ 💰90になった！'; } return '急落……💰30が消えた。'; }],['📉 NISA貧乏に気をつけて「NISA貧乏」カードを学ぶ',()=>gain('nisa')]]},
+ {id:'setlog',hd:'setlogに機密が写り込み？',body:'1時間ごとに2秒ずつ撮る動画SNSで、職場の画面が写り込む騒ぎ。',choices:[['📹 「setlog」をはじめる',()=>gain('setlog')],['🔒 アカウントを守り、最大HP+6',()=>{ R.max+=6; R.hp+=6; return '最大HPが6上がった。'; }]]},
+ {id:'akari',hd:'話題のレシピ、今夜も',body:'ひと工夫ある人気レシピ。「あかり、信じてるからな」と唱えて作る人が続出。',choices:[['👩‍🍳 レシピカードをもらう',()=>gain('akari')],['🍽️ 今すぐ作って食べる（HP12回復）',()=>{ R.hp=Math.min(R.max,R.hp+12); return 'おいしかった！ HPが回復した。'; }]]},
+ {id:'punch',hd:'動物園の子ザル、世界の人気者に',body:'ぬいぐるみを抱く子ザルの姿が海外でも報じられた。見ているだけで心が和む。',choices:[['🐒 「パンチくん」に癒やされる（カード）',()=>gain('punch')],['😌 見て和む（HP10回復）',()=>{ R.hp=Math.min(R.max,R.hp+10); return '心がほどけた。'; }]]}
+];
+function gain(id){ R.deck.push(id); see(id); return '「'+WD[id].name+'」をデッキに加えた！'; }
+function removeRandomPrompt(){ const i=rnd(R.deck.length); const id=R.deck.splice(i,1)[0]; return '「'+WD[id].name+'」を手放した。'; }
+function showEvent(){
+  const left=EVENTS.filter(e=>!R.usedEvents.has(e.id)); const ev=pick(left.length?left:EVENTS); R.usedEvents.add(ev.id); see(ev.id);
+  scr('<div class="news"><div class="hd">📰 年末ニュース：'+ev.hd+'</div><p>'+ev.body+'</p></div><div class="choices" id="ch"></div><div class="center" id="res"></div>');
+  ev.choices.forEach(([t,fn])=>{ const b=document.createElement('button'); b.textContent=t; b.onclick=()=>{ const r=fn(); sfx.coin(); $('ch').innerHTML=''; $('res').innerHTML='<p>'+r+'</p><button class="main" id="nx">つづける</button>'; $('nx').onclick=()=>{ R.node++; showMap(); }; hud(); }; $('ch').appendChild(b); });
+}
+
+/* ---------- shop ---------- */
+function showShop(){
+  see('dake');
+  const disc=R.discount?.5:1;
+  const pool=shuffle(Object.keys(CARDS).filter(id=>!STARTER.includes(id))); const prefer=pool.filter(id=>!SEEN.has(id)).concat(pool.filter(id=>SEEN.has(id))); const items=prefer.slice(0,3).map(id=>({id,price:Math.round((45+rnd(20))*disc)}));
+  items.forEach(it=>see(it.id));
+  const bento=Math.round(25*disc), rm=Math.round(50*disc);
+  const render=()=>{
+    scr('<div class="center"><h2>🍱 だけ弁当屋</h2><p class="muted">おかず1種類だけの、手ごろな弁当とカードの店'+(R.discount?'（消費税1％で半額セール中！）':'')+'</p></div><div class="choices" id="items"></div><div class="choices"><button id="bento">🍱 だけ弁当を食べる（HP+15）💰'+bento+'</button><button id="rm">🗑️ カードを1枚手放す 💰'+rm+'</button></div><div class="center"><button class="main" id="leave">店を出る</button></div>');
+    items.forEach((it,i)=>{ const b=document.createElement('button'); b.className='card small '+CARDS[it.id].type; b.innerHTML=cardHTML(it.id,'　💰'+it.price); b.disabled=it.sold||R.gold<it.price; b.onclick=()=>{ R.gold-=it.price; it.sold=true; R.deck.push(it.id); sfx.coin(); render(); }; $('items').appendChild(b); });
+    $('bento').disabled=R.gold<bento||R.hp>=R.max; $('bento').onclick=()=>{ R.gold-=bento; R.hp=Math.min(R.max,R.hp+15); sfx.heal(); render(); };
+    $('rm').disabled=R.gold<rm||R.removed; $('rm').onclick=()=>{ ovOpen('<h3>どれを手放す？</h3><div class="hand" style="flex-wrap:wrap" id="rmList"></div><div class="center"><button id="ovx">やめる</button></div>'); R.deck.forEach((id,i)=>{ const b=document.createElement('button'); b.className='card small '+CARDS[id].type; b.innerHTML=cardHTML(id); b.onclick=()=>{ R.deck.splice(i,1); R.gold-=rm; R.removed=true; $('ov').hidden=true; sfx.coin(); render(); }; $('rmList').appendChild(b); }); };
+    $('leave').onclick=()=>{ R.discount=false; R.removed=false; R.node++; showMap(); };
+  };
+  render();
+}
+
+$('muteBtn').onclick=()=>{ muted=!muted; $('muteBtn').textContent='音：'+(muted?'オフ':'オン'); };
+$('ov').addEventListener('click',e=>{ if(e.target.id==='ov') $('ov').hidden=true; });
+hud(); showTitle();
+</script>
+
+</body></html>

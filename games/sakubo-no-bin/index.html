@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>朔望の瓶</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 月夜の薬師の覚え書き。静かで、底意地が悪い
+   IDEA: 月の満ち欠けで性質を変える「玉」を、硝子の瓶に沈めていく調合
+   PICTURE: 藍の夜に浮かぶ瓶、中に陽と陰の紋をもつ玉。上に月の満ち欠け
+   COLOUR and TYPE: 夜の藍 #0d1424、月白 #e8e4d4、銀の線。玉は紅・青・翠・金。Shippori Mincho と Zen Kaku Gothic New
+   LAYOUT: 上に瓶の盤（筐体）、下に操作、その下に「調合の掟」全十二条 */
+:root{color-scheme:light dark;--bg:light-dark(#e8e6dc,#0b111e);--ink:light-dark(#1b2233,#e8e4d4);--dim:light-dark(#5d6476,#9aa2b6);--line:light-dark(#c4c4b6,#28324a);--accent:#c9a74a;--panel:light-dark(#f4f2ea,#121a2c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;align-items:center;padding:12px 16px 40px}
+#wrap{width:100%;max-width:980px}
+h2,h3{font-family:"Shippori Mincho",serif;font-weight:800;line-height:1.2}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="wrap">
+<style>
+#stage{position:relative;width:100%;aspect-ratio:8/5;border-radius:10px;overflow:hidden;background:#0d1424;border:2px solid #28324a;box-shadow:0 0 0 6px #121a2c,0 18px 50px rgba(0,0,0,.45);container-type:inline-size;user-select:none;-webkit-user-select:none;touch-action:none}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,9,18,.84);font-size:clamp(12px,1.7cqw,17px);padding:3cqw}
+.card{max-width:72cqw;text-align:center;color:#e8e4d4}
+.card h1{font-family:"Shippori Mincho",serif;font-weight:800;font-size:6.6cqw;letter-spacing:.24em;margin:0;line-height:1.1}
+.card .sub{color:var(--accent);letter-spacing:.3em;margin:.4em 0 1em}
+.card p{margin:.4em 0;line-height:1.8}
+.card button,.pad button{font:inherit;font-weight:700;color:#0d1424;background:#e8e4d4;border:2px solid #e8e4d4;border-radius:6px;padding:.55em 1.6em;cursor:pointer;min-height:44px}
+.card button.go{background:var(--accent);border-color:var(--accent)}
+.pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:14px}
+.pad button{background:var(--panel);color:var(--ink);border-color:var(--line);font-size:15px;padding:.5em .2em}
+.keys{font-size:13px;color:var(--dim);margin-top:8px}
+kbd{border:1px solid var(--line);border-radius:4px;padding:0 5px;background:var(--panel);font:inherit;font-size:12px}
+.law{margin-top:34px;border-top:3px double var(--line);padding-top:10px}
+.law h2{font-size:30px;margin:.6em 0 .1em}
+.law .pre{color:var(--dim);margin:0 0 1.2em}
+.law ol{list-style:none;padding:0;margin:0;counter-reset:jo}
+.law li{counter-increment:jo;display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:.2em 1em;padding:.9em 0;border-bottom:1px solid var(--line)}
+.law li::before{content:"第" counter(jo) "条";font-family:"Shippori Mincho",serif;font-weight:800;color:var(--accent);font-size:18px}
+.law li h3{margin:0 0 .2em;font-size:19px}
+.law li p{margin:.2em 0}
+.law table{border-collapse:collapse;margin:.4em 0;font-size:15px}
+.law td,.law th{border:1px solid var(--line);padding:.25em .7em;text-align:left}
+.law th{background:var(--panel);font-weight:700}
+.law .note{font-size:14px;color:var(--dim)}
+@media(max-width:600px){.law li{grid-template-columns:1fr}}
+</style>
+<div id="stage">
+  <canvas id="c" width="960" height="600"></canvas>
+  <div class="ov" id="title"><div class="card">
+    <h1>朔望の瓶</h1>
+    <div class="sub">玉の調合・全十二条</div>
+    <p>同じ色を四つ並べても、玉は消えない。<br>玉を結ぶのは、色と紋と、その夜の月。<br>新月の夜には、何ひとつ消えない。</p>
+    <p style="color:#9aa2b6;font-size:.9em">掟は下にすべて記してある。適当に沈めた玉は、まず消えない。</p>
+    <p style="margin-top:1.2em"><button class="go" id="go">瓶をあける</button></p>
+    <p id="best" style="color:#9aa2b6;font-size:.9em"></p>
+  </div></div>
+  <div class="ov" id="over" hidden><div class="card">
+    <h1 style="font-size:4.6cqw">瓶の口がふさがった</h1>
+    <p id="ovP"></p>
+    <p style="margin-top:1em"><button class="go" id="again">もう一度</button></p>
+  </div></div>
+</div>
+<div class="pad" id="pad">
+  <button data-k="left" aria-label="左へ">◀</button><button data-k="right" aria-label="右へ">▶</button><button data-k="rotL" aria-label="左回転">↺</button><button data-k="rotR" aria-label="右回転">↻</button><button data-k="soft" aria-label="ゆっくり沈める">▼</button><button data-k="hard" aria-label="一気に沈める">⤓</button>
+</div>
+<div class="keys"><kbd>←</kbd><kbd>→</kbd> 移動　<kbd>Z</kbd> 左回転　<kbd>X</kbd>/<kbd>↑</kbd> 右回転　<kbd>↓</kbd> ゆっくり　<kbd>Space</kbd> 沈める　<kbd>H</kbd> 結びの糸（いまの月で結ばれている玉を線で示す・第十二条）　<kbd>P</kbd> 休止</div>
+
+<section class="law">
+<h2>玉の調合の掟</h2>
+<p class="pre">本掟は全十二条。玉は二つ一組で瓶に沈み、掟に従って結ばれ、満ちれば消える。条文の順は処理の順ではない。処理の順は第十一条に定める。</p>
+<ol>
+<li><div><h3>玉</h3><p>玉は<b>色</b>（紅・青・翠・金・土の五つ）と<b>紋</b>（陽＝白い点、陰＝白い輪の二つ）を持つ。瓶には二つ一組で上から沈む。組のうち、回るときに中心になる側を<b>軸</b>、回る側を<b>従</b>と呼ぶ。</p></div></li>
+<li><div><h3>双子の紋</h3><p>組の軸はかならず陽、従はかならず陰として現れる。ただし<b>従が軸の真下にある向きで沈めた</b>ときに限り、二つの紋は入れ替わる（逆さの組）。横向き・上向きのままなら入れ替わらない。</p></div></li>
+<li><div><h3>月</h3><p>瓶の上には月があり、組を一つ沈めるたびに <b>朔（新月）→ 上弦 → 望（満月）→ 下弦 → 朔</b> と満ち欠けする。消える判定は、その組を沈めたときの月で行う。</p></div></li>
+<li><div><h3>結び</h3><p>上下左右に接する二つの玉は、次のときに限り<b>結ばれる</b>。</p>
+<table><tr><th>月</th><th>結ばれる条件</th></tr>
+<tr><td>上弦・下弦</td><td>同じ色で、<b>紋が異なる</b>（陽と陰）</td></tr>
+<tr><td>望</td><td>同じ色で、<b>紋が同じ</b></td></tr>
+<tr><td>朔</td><td>結びは生じるが、第五条は働かない</td></tr></table></div></li>
+<li><div><h3>満ちる</h3><p>結びをたどってつながる玉の群は、<b>二列以上・二段以上にまたがり</b>、さらに月ごとの次の条件を満たすと、満ちて消える。縦一本や横一本に並んだだけの群は満ちない。結ばれていない同色の玉は、隣にあっても群に数えない。</p>
+<table><tr><th>月</th><th>満ちる条件</th></tr><tr><td>上弦・下弦</td><td>四つ以上で、<b>陽と陰が同じ数</b></td></tr><tr><td>望</td><td><b>五つ以上</b></td></tr></table></div></li>
+<li><div><h3>剋</h3><p>色には剋し合う輪がある。<b>紅は金を剋し、金は翠を剋し、翠は土を剋し、土は青を剋し、青は紅を剋す。</b>沈んだばかりの玉は、上下左右に接する玉のうち、<b>自分が剋す色</b>で、かつ<b>自分と同じ紋</b>のものを、自分の色に塗り替える。同じ組の相方は塗り替えない。塗り替えられた玉が、さらに他を塗り替えることはない。</p></div></li>
+<li><div><h3>沈み</h3><p>組は瓶の底か他の玉に触れると、二つに分かれてそれぞれ真下へ沈みきる。剋は沈みきった後に起こる。</p></div></li>
+<li><div><h3>金の粘り</h3><p>玉が消えて上の玉が崩れ落ちるとき、<b>金の玉だけは、上下左右のどこかで他の玉に触れているかぎり落ちない</b>。触れるものがなくなれば落ちる。組として沈むときには粘らない。</p></div></li>
+<li><div><h3>連なり</h3><p>崩れ落ちた後、同じ月のもとで再び満ちる群があれば、続けて消える。連なりのあいだ月は変わらず、剋も起こらない。</p></div></li>
+<li><div><h3>澱</h3><p>何も消えない組が<b>六つ続く</b>たびに、瓶の上から<b>澱</b>（灰色の玉）が一段降る。澱はどの色とも結ばれず、上下左右で接する玉が満ちて消えたときにだけ、巻き込まれて消える。澱は剋されない。</p></div></li>
+<li><div><h3>処理の順</h3><p>組を沈めたときは、<b>沈み → 剋 → 満ちる判定と連なり（その時の月で）→ 澱 → 月の満ち欠け → 次の組</b>の順に処理する。瓶の左から三列目の口がふさがった状態で次の組が現れると、調合は終わる。</p></div></li>
+<li><div><h3>結びの糸</h3><p>結びの糸（<kbd>H</kbd>）を灯すと、<b>いまの月</b>で結ばれている玉どうしが糸で示される。ただし次に沈める組がどう剋し、どう紋を変えるかまでは示さない。また朔のあいだは、上弦の掟で糸を張る（朔では消えないことに注意）。</p></div></li>
+</ol>
+<p class="note" style="margin-top:1em">得点は、消えた玉の数×10に、連なりの段（一段目は一、二段目から倍々）と、望の夜なら二倍を掛けたもの。この掟と玉の姿は、このゲームのために作ったものです。</p>
+</section>
+</div>
+<script>
+{
+'use strict';
+const cv=document.getElementById('c'), g=cv.getContext('2d'), $=id=>document.getElementById(id);
+const W=960,H=600,TAU=Math.PI*2, SERIF='"Shippori Mincho",serif', SANS='"Zen Kaku Gothic New",system-ui,sans-serif';
+const clamp=(v,a,b)=>v<a?a:v>b?b:v, ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function fit(){ const d=Math.min(2,devicePixelRatio||1); cv.width=W*d; cv.height=H*d; g.setTransform(d,0,0,d,0,0); }
+fit(); addEventListener('resize',fit);
+
+/* ===== constants ===== */
+const COLS=6, ROWS=12, CS=40, BX=60, BY=70, SPAWN_X=2;
+const RED=0, BLUE=1, GREEN=2, GOLD=3, EARTH=4, SILT=5;
+const COL=['#d6334a','#2f6fd6','#2fa35a','#e0a91f','#9a6a3a','#6d7280'], CN=['紅','青','翠','金','土','澱'];
+const BEATS={0:GOLD,3:GREEN,2:EARTH,4:BLUE,1:RED}; // 紅→金→翠→土→青→紅
+const YANG=0, YIN=1, MARK=['陽','陰'];
+const MOON=['朔','上弦','望','下弦'];
+const DIRS=[[0,-1],[1,0],[0,1],[-1,0]];          // child relative to axis: up, right, down, left
+
+/* ===== state ===== */
+let board, cur, nexts, moon, quiet, score, best=0, state='title', placed=0, clears=0, maxChain=0, dropT=0, lockT=0, threads=false, paused=false, T=0, log=[], flashes=[], pops=[], busy=false;
+try{ best=+localStorage.getItem('sakubo_best')||0; }catch(e){}
+$('best').textContent=best?`これまでの最高：${best.toLocaleString()}点`:'';
+const emptyBoard=()=>Array.from({length:ROWS},()=>Array(COLS).fill(null));
+const newPair=()=>({a:ri(0,4),b:ri(0,4)});
+function spawn(){ const p=nexts.shift(); nexts.push(newPair()); cur={x:SPAWN_X,y:0,dir:0,ca:p.a,cb:p.b}; if(board[0][SPAWN_X]) gameOver(); }
+function cells(p){ const [dx,dy]=DIRS[p.dir]; return [{x:p.x,y:p.y,axis:true},{x:p.x+dx,y:p.y+dy,axis:false}]; }
+function free(x,y){ return x>=0&&x<COLS&&y<ROWS&&(y<0||!board[y][x]); }
+function fitsP(p){ return cells(p).every(c=>free(c.x,c.y)); }
+function move(dx,dy){ const n={...cur,x:cur.x+dx,y:cur.y+dy}; if(fitsP(n)){ cur=n; if(!dy) lockT=0; return true; } return false; }
+function rotate(d){ const nd=(cur.dir+d+4)%4; for(const [kx,ky] of [[0,0],[-1,0],[1,0],[0,-1]]){ const n={...cur,dir:nd,x:cur.x+kx,y:cur.y+ky}; if(fitsP(n)){ cur=n; lockT=0; sfx('rot'); return; } } }
+const marksOf=p=>p.dir===2?[YIN,YANG]:[YANG,YIN]; // 逆さ：従が軸の真下
+
+/* ===== the rules, on a board copy ===== */
+const cloneB=b=>b.map(r=>r.map(c=>c?{...c}:null));
+function settle(b,sticky){ let moved=true; while(moved){ moved=false; for(let y=ROWS-2;y>=0;y--) for(let x=0;x<COLS;x++){ const c=b[y][x]; if(!c||b[y+1][x]) continue;
+  if(sticky&&c.col===GOLD&&[[1,0],[-1,0],[0,-1]].some(([dx,dy])=>{ const t=b[y+dy]&&b[y+dy][x+dx]; return !!t; })) continue;
+  b[y+1][x]=c; b[y][x]=null; moved=true; } } }
+function dropPair(b,p){ // place the two stones and let each sink straight down
+  const [ma,mb]=marksOf(p), cs=cells(p), stones=[{...cs[0],col:p.ca,mark:ma},{...cs[1],col:p.cb,mark:mb}].sort((s,t)=>t.y-s.y), landed=[];
+  for(const s of stones){ let y=Math.max(s.y,-1); while(y+1<ROWS&&!b[y+1][s.x]) y++; if(y<0) return null; b[y][s.x]={col:s.col,mark:s.mark,fresh:true}; landed.push({x:s.x,y}); }
+  return landed; }
+function overcome(b,landed,ev){ const changes=[]; for(const {x,y} of landed){ const s=b[y][x]; if(!s||s.col===SILT) continue; for(const [dx,dy] of DIRS){ const t=b[y+dy]&&b[y+dy][x+dx]; if(t&&t.col===BEATS[s.col]&&t.mark===s.mark&&!t.fresh) changes.push([t,s.col]); } }
+  for(const [t,c] of changes){ ev&&ev.push(`剋：${CN[t.col]}の玉が${CN[c]}に塗り替えられた`); t.col=c; } }
+function linked(a,b,m){ if(!a||!b||a.col===SILT||b.col===SILT||a.col!==b.col) return false; return m===2?a.mark===b.mark:a.mark!==b.mark; }
+function groups(b,m){ const seen=new Set(), out=[]; const mm=m===0?1:m;
+  for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){ if(!b[y][x]||b[y][x].col===SILT||seen.has(x+','+y)) continue; const grp=[], st=[[x,y]]; seen.add(x+','+y);
+    while(st.length){ const [cx,cy]=st.pop(); grp.push([cx,cy]); for(const [dx,dy] of DIRS){ const nx=cx+dx, ny=cy+dy; if(nx<0||nx>=COLS||ny<0||ny>=ROWS||seen.has(nx+','+ny)) continue; if(linked(b[cy][cx],b[ny][nx],mm)){ seen.add(nx+','+ny); st.push([nx,ny]); } } }
+    out.push(grp); } return out; }
+function ripe(b,m){ if(m===0) return []; return groups(b,m).filter(gp=>{ if(new Set(gp.map(q=>q[0])).size<2||new Set(gp.map(q=>q[1])).size<2) return false;
+  if(m===2) return gp.length>=5; const yang=gp.filter(([x,y])=>b[y][x].mark===YANG).length; return gp.length>=4&&yang*2===gp.length; }); }
+
+/* ===== one placement ===== */
+async function lock(){
+  busy=true; const ev=[]; const landed=dropPair(board,cur); cur=null;
+  if(!landed){ gameOver(); return; }
+  sfx('land'); await wait(90);
+  overcome(board,landed,ev);
+  for(const r of board) for(const c of r) if(c) delete c.fresh;
+  let chain=0, total=0;
+  if(moon===0) ev.push('朔の夜：何も消えない');
+  while(true){ const rp=ripe(board,moon); if(!rp.length) break; chain++;
+    const kill=new Set(); for(const gp of rp) for(const [x,y] of gp) kill.add(x+','+y);
+    for(const k of [...kill]){ const [x,y]=k.split(',').map(Number); for(const [dx,dy] of DIRS){ const t=board[y+dy]&&board[y+dy][x+dx]; if(t&&t.col===SILT) kill.add((x+dx)+','+(y+dy)); } }
+    for(const k of kill){ const [x,y]=k.split(',').map(Number); flashes.push({x,y,t:.5,col:COL[board[y][x].col]}); board[y][x]=null; }
+    const pts=kill.size*10*(chain===1?1:2**(chain-1))*(moon===2?2:1); score+=pts; total+=kill.size;
+    ev.push(`${MOON[moon]}の夜、${rp.length}群${kill.size}玉が満ちて消えた${chain>1?`（${chain}連なり）`:''}　＋${pts}`); sfx(chain>1?'chain':'clear');
+    if(chain>1) pops.push({txt:`${chain}連なり`,t:1.4});
+    await wait(380); settle(board,true); await wait(160); }
+  if(total){ clears++; quiet=0; maxChain=Math.max(maxChain,chain); }
+  else { quiet++; if(quiet%6===0){ for(let x=0;x<COLS;x++){ if(!board[0][x]) board[0][x]={col:SILT,mark:YANG}; } settle(board,false); ev.push('六組続けて何も消えず、澱が一段降った'); sfx('silt'); } }
+  placed++; const before=moon; moon=(moon+1)%4; ev.push(`月が満ち欠けた：${MOON[before]} → ${MOON[moon]}`);
+  log=[...ev.reverse(),...log].slice(0,7); busy=false; spawn(); }
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ===== flow ===== */
+function begin(){ board=emptyBoard(); nexts=[newPair(),newPair(),newPair()]; moon=1; quiet=0; score=0; placed=0; clears=0; maxChain=0; log=['月は上弦。調合をはじめる']; flashes=[]; pops=[]; dropT=0; lockT=0; busy=false; state='play'; paused=false; $('title').hidden=true; $('over').hidden=true; ac(); spawn(); }
+function gameOver(){ if(state!=='play') return; state='over'; cur=null; sfx('over'); const nb=score>best; if(nb){ best=score; try{ localStorage.setItem('sakubo_best',best); }catch(e){} }
+  $('ovP').textContent=`${score.toLocaleString()}点　沈めた組 ${placed}　消えた回数 ${clears}　最長の連なり ${maxChain}${nb?'　（最高を更新）':''}`; $('over').hidden=false; $('best').textContent=`これまでの最高：${best.toLocaleString()}点`; }
+$('go').onclick=begin; $('again').onclick=begin;
+
+/* ===== input ===== */
+const K={}; let das=0;
+const act={left:()=>move(-1,0),right:()=>move(1,0),rotL:()=>rotate(-1),rotR:()=>rotate(1),soft:()=>{ if(move(0,1)) score++; else lockNow(); },hard:()=>{ while(move(0,1)) score++; lockNow(); },threads:()=>{ threads=!threads; }};
+function lockNow(){ if(cur&&!busy) lock(); }
+const KEYS={arrowleft:'left',arrowright:'right',z:'rotL',x:'rotR',arrowup:'rotR',arrowdown:'soft',' ':'hard',h:'threads'};
+addEventListener('keydown',e=>{ const k=e.key.toLowerCase(); if(k==='p'&&state==='play'){ paused=!paused; return; } const a=KEYS[k]; if(!a||state!=='play'||paused) return; e.preventDefault(); if(a==='threads'){ act.threads(); return; } if(!cur||busy) return;
+  if(a==='left'||a==='right'||a==='soft'){ if(!K[a]){ act[a](); das=-.17; } K[a]=true; } else if(!e.repeat) act[a](); });
+addEventListener('keyup',e=>{ const a=KEYS[e.key.toLowerCase()]; if(a) K[a]=false; });
+addEventListener('blur',()=>{ for(const k in K) K[k]=false; });
+for(const b of document.querySelectorAll('#pad button')){ const a=b.dataset.k; b.addEventListener('pointerdown',e=>{ e.preventDefault(); ac(); if(state!=='play'||paused||!cur||busy) return; act[a](); if(a==='left'||a==='right'||a==='soft'){ K[a]=true; das=-.18; } }); const up=()=>{ K[a]=false; }; b.addEventListener('pointerup',up); b.addEventListener('pointerleave',up); b.addEventListener('pointercancel',up); }
+
+/* ===== audio ===== */
+let AC=null; function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC&&AC.state==='suspended') AC.resume().catch(()=>{}); }
+function sfx(n){ if(!AC) return; const t0=AC.currentTime; const tone=(f,d,ty,v,dl)=>{ dl=dl||0; const o=AC.createOscillator(),q=AC.createGain(); o.type=ty; o.frequency.setValueAtTime(f,t0+dl); q.gain.setValueAtTime(v,t0+dl); q.gain.exponentialRampToValueAtTime(.0001,t0+dl+d); o.connect(q); q.connect(AC.destination); o.start(t0+dl); o.stop(t0+dl+d+.02); };
+  const sc=[349.2,392,440,523.3,587.3,698.5];
+  ({rot:()=>tone(1046,.05,'sine',.025),land:()=>tone(196,.14,'sine',.07),clear:()=>{ tone(sc[moon+1],.6,'sine',.07); tone(sc[moon+1]*2,.5,'sine',.03,.05); },chain:()=>[0,1,2,3].forEach(i=>tone(sc[(i+moon)%6]*2,.45,'sine',.05,i*.07)),silt:()=>tone(82,.7,'triangle',.08),over:()=>tone(98,1.4,'sine',.1)}[n]||(()=>{}))(); }
+
+/* ===== update ===== */
+function gravity(){ return Math.max(.18,1-placed*.005); }
+function update(dt){
+  T+=dt; for(const f of flashes) f.t-=dt; flashes=flashes.filter(f=>f.t>0); for(const p of pops) p.t-=dt; pops=pops.filter(p=>p.t>0);
+  if(state!=='play'||paused||!cur||busy) return;
+  das+=dt; for(const a of ['left','right']) if(K[a]&&das>0){ act[a](); das-=.07; } if(K.soft&&das>0){ if(move(0,1)) score++; das-=.04; }
+  dropT+=dt; if(dropT>=gravity()){ dropT=0; move(0,1); }
+  if(!fitsP({...cur,y:cur.y+1})){ lockT+=dt; if(lockT>.5){ lockT=0; lock(); } } else lockT=0; }
+
+/* ===== draw ===== */
+function txt(s,x,y,c,sz,al,f){ g.fillStyle=c; g.font=`${sz}px ${f||SANS}`; g.textAlign=al||'left'; g.textBaseline='alphabetic'; g.fillText(s,x,y); }
+function orb(px,py,col,mark,size,alpha){ const r=(size||CS)/2-2, cx=px+(size||CS)/2, cy=py+(size||CS)/2; g.globalAlpha=alpha==null?1:alpha;
+  if(col===SILT){ g.fillStyle='#4b505c'; g.beginPath(); g.ellipse(cx,cy+1,r,r*.86,0,0,TAU); g.fill(); g.fillStyle='#6d7280'; g.beginPath(); g.arc(cx-r*.3,cy-r*.2,r*.25,0,TAU); g.arc(cx+r*.25,cy+r*.15,r*.18,0,TAU); g.fill(); g.globalAlpha=1; return; }
+  const gr=g.createRadialGradient(cx-r*.35,cy-r*.4,r*.1,cx,cy,r); gr.addColorStop(0,'#ffffff'); gr.addColorStop(.25,COL[col]); gr.addColorStop(1,shade(COL[col])); g.fillStyle=gr; g.beginPath(); g.arc(cx,cy,r,0,TAU); g.fill();
+  g.strokeStyle='rgba(255,255,255,.95)'; g.fillStyle='rgba(255,255,255,.95)'; g.lineWidth=Math.max(2,r*.16);
+  if(mark===YANG){ g.beginPath(); g.arc(cx,cy+1,r*.26,0,TAU); g.fill(); } else { g.beginPath(); g.arc(cx,cy+1,r*.34,0,TAU); g.stroke(); }
+  g.globalAlpha=1; }
+function shade(h){ const n=parseInt(h.slice(1),16); const f=v=>Math.round(v*.55).toString(16).padStart(2,'0'); return '#'+f(n>>16&255)+f(n>>8&255)+f(n&255); }
+function drawMoon(cx,cy,R,ph){ g.fillStyle='#1b2338'; g.beginPath(); g.arc(cx,cy,R,0,TAU); g.fill();
+  g.save(); g.beginPath(); g.arc(cx,cy,R,0,TAU); g.clip(); g.fillStyle='#e8e4d4';
+  if(ph===2){ g.beginPath(); g.arc(cx,cy,R,0,TAU); g.fill(); }
+  else if(ph===1||ph===3){ g.beginPath(); g.rect(ph===1?cx:cx-R,cy-R,R,R*2); g.fill(); }
+  g.restore(); g.strokeStyle='#5a6480'; g.lineWidth=1.5; g.beginPath(); g.arc(cx,cy,R,0,TAU); g.stroke(); }
+function drawJar(){
+  // glass jar
+  const x0=BX-14, y0=BY-30, w=COLS*CS+28, h=ROWS*CS+44;
+  g.fillStyle='rgba(150,180,230,.06)'; g.beginPath(); g.roundRect(x0,y0,w,h,[10,10,26,26]); g.fill(); g.strokeStyle='rgba(200,215,240,.45)'; g.lineWidth=2.5; g.stroke();
+  g.fillStyle='rgba(255,255,255,.07)'; g.fillRect(x0+8,y0+20,6,h-50);
+  // spawn mouth
+  g.strokeStyle='rgba(201,167,74,.7)'; g.setLineDash([4,4]); g.strokeRect(BX+SPAWN_X*CS+2,BY+2,CS-4,CS-4); g.setLineDash([]);
+  for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){ const c=board[y][x]; if(c) orb(BX+x*CS,BY+y*CS,c.col,c.mark); }
+  if(threads){ const m=moon===0?1:moon; g.strokeStyle='rgba(232,228,212,.85)'; g.lineWidth=3;
+    for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){ const a=board[y][x]; if(!a) continue; for(const [dx,dy] of [[1,0],[0,1]]){ const b=board[y+dy]&&board[y+dy][x+dx]; if(linked(a,b,m)){ g.beginPath(); g.moveTo(BX+x*CS+CS/2,BY+y*CS+CS/2); g.lineTo(BX+(x+dx)*CS+CS/2,BY+(y+dy)*CS+CS/2); g.stroke(); } } }
+    for(const gp of groups(board,m)) if(gp.length>=2){ const [x,y]=gp[0]; txt(String(gp.length),BX+x*CS+CS-6,BY+y*CS+12,'#e8e4d4',12,'center'); } }
+  for(const f of flashes){ g.globalAlpha=clamp(f.t*2,0,1); g.fillStyle='#fff'; g.beginPath(); g.arc(BX+f.x*CS+CS/2,BY+f.y*CS+CS/2,(CS/2)*(1.5-f.t),0,TAU); g.fill(); g.globalAlpha=1; }
+  if(cur&&state==='play'){ const [ma,mb]=marksOf(cur), cs=cells(cur);
+    // landing guide
+    const tmp=cloneB(board), ld=dropPair(tmp,cur); if(ld) for(const {x,y} of ld){ g.strokeStyle='rgba(232,228,212,.35)'; g.lineWidth=1.5; g.beginPath(); g.arc(BX+x*CS+CS/2,BY+y*CS+CS/2,CS/2-5,0,TAU); g.stroke(); }
+    orb(BX+cs[0].x*CS,BY+cs[0].y*CS,cur.ca,ma); if(cs[1].y>=0) orb(BX+cs[1].x*CS,BY+cs[1].y*CS,cur.cb,mb);
+    g.strokeStyle='rgba(201,167,74,.9)'; g.lineWidth=2; g.beginPath(); g.arc(BX+cs[0].x*CS+CS/2,BY+cs[0].y*CS+CS/2,CS/2,0,TAU); g.stroke(); }
+  txt(`${score.toLocaleString()} 点`,BX+COLS*CS,BY-40,'#e8e4d4',18,'right'); txt('瓶',BX,BY-40,'#9aa2b6',16,'left',SERIF);
+}
+function drawSide(){
+  const X0=BX+COLS*CS+70;
+  // moon phases
+  txt('月',X0,BY-10,'#9aa2b6',16,'left',SERIF);
+  for(let i=0;i<4;i++){ const cx=X0+40+i*92, cy=BY+44, on=i===moon; drawMoon(cx,cy,on?32:22,i); txt(MOON[i],cx,cy+(on?58:46),on?'#e8e4d4':'#6d7590',on?18:14,'center',SERIF); if(on){ g.strokeStyle='#c9a74a'; g.lineWidth=2; g.beginPath(); g.arc(cx,cy,40,0,TAU); g.stroke(); } }
+  const rule=moon===0?'何も消えない':moon===2?'同色・同じ紋が結ばれる':'同色・異なる紋が結ばれる';
+  txt(`今夜の掟：${rule}`,X0,BY+138,moon===0?'#8a91a8':'#c9a74a',17,'left',SERIF);
+  txt(`次の組で月は「${MOON[(moon+1)%4]}」へ`,X0,BY+160,'#9aa2b6',13);
+  // next pairs (axis=陽 below, follower=陰 above as they spawn)
+  txt('次の組',X0,BY+198,'#9aa2b6',15,'left',SERIF);
+  nexts.slice(0,2).forEach((p,i)=>{ const x=X0+i*70; orb(x,BY+210,p.b,YIN,30,i?0.6:1); orb(x,BY+240,p.a,YANG,30,i?0.6:1); });
+  // overcoming ring
+  const RX=X0+260, RY=BY+250, R=44; txt('剋の輪',RX-R-6,BY+198,'#9aa2b6',15,'left',SERIF);
+  const order=[RED,GOLD,GREEN,EARTH,BLUE]; order.forEach((c,i)=>{ const a=-Math.PI/2+i*TAU/5, x=RX+Math.cos(a)*R, y=RY+Math.sin(a)*R; orb(x-13,y-13,c,YANG,26); txt(CN[c],x+Math.cos(a)*26,y+Math.sin(a)*26+5,'#9aa2b6',12,'center'); });
+  g.strokeStyle='#5a6480'; g.lineWidth=1.5; for(let i=0;i<5;i++){ const a=-Math.PI/2+i*TAU/5+.36; g.beginPath(); g.arc(RX,RY,R,a,a+.52); g.stroke(); const ax=RX+Math.cos(a+.52)*R, ay=RY+Math.sin(a+.52)*R; g.save(); g.translate(ax,ay); g.rotate(a+.52+Math.PI/2); g.fillStyle='#5a6480'; g.beginPath(); g.moveTo(0,0); g.lineTo(-6,-4); g.lineTo(-6,4); g.closePath(); g.fill(); g.restore(); }
+  // silt warning, stats
+  const left=6-quiet%6; txt(`澱が降るまで　あと${left}組`,X0,BY+330,left<=2?'#d6334a':'#9aa2b6',15);
+  if(cur) txt(cur.dir===2?'逆さの組：紋が入れ替わる':'',X0,BY+352,'#c9a74a',14);
+  txt(`沈めた組 ${placed}　消えた回数 ${clears}`,X0,BY+374,'#6d7590',13);
+  // log
+  const LY=BY+408; txt('この夜に起きたこと',X0,LY,'#9aa2b6',15,'left',SERIF); log.slice(0,5).forEach((l,i)=>txt(l,X0,LY+22+i*19,'#c8cde0',13));
+  if(threads) txt('結びの糸：灯っている',X0+260,BY+374,'#c9a74a',13);
+}
+function draw(){
+  const bg=g.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#0d1424'); bg.addColorStop(1,'#141c30'); g.fillStyle=bg; g.fillRect(0,0,W,H);
+  for(let i=0;i<60;i++){ g.fillStyle=`rgba(232,228,212,${.15+.25*((i*7)%5)/5})`; g.fillRect((i*157)%W,(i*83)%H,1.5,1.5); }
+  if(!board){ board=emptyBoard(); nexts=[newPair(),newPair(),newPair()]; moon=1; quiet=0; score=0; }
+  drawJar(); drawSide();
+  for(const p of pops){ g.globalAlpha=clamp(p.t,0,1); txt(p.txt,BX+COLS*CS/2,BY+ROWS*CS/2,'#e8e4d4',46,'center',SERIF); g.globalAlpha=1; }
+  if(paused){ g.fillStyle='rgba(0,0,0,.6)'; g.fillRect(0,0,W,H); txt('休止',W/2,H/2,'#e8e4d4',40,'center',SERIF); }
+}
+let last=performance.now();
+function loop(ts){ requestAnimationFrame(loop); const dt=Math.min(.05,(ts-last)/1000); last=ts; update(dt); draw(); }
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

@@ -64,7 +64,7 @@ kbd{border:1px solid #353c50;border-radius:4px;padding:0 5px;background:#171b27;
 <div class="pad" id="pad">
   <button data-k="left">◀</button><button data-k="right">▶</button><button data-k="up">▲</button><button data-k="down">▼</button><button data-k="jump">跳</button><button data-k="fire">撃</button>
 </div>
-<div class="keys"><kbd>←</kbd><kbd>→</kbd> 移動　<kbd>↑</kbd> 扉に入る・階段を上る　<kbd>↓</kbd> しゃがむ・階段を下りる　<kbd>X</kbd> ジャンプ　<kbd>Z</kbd> 撃つ　止まっているかごに歩いて乗り降り。最初に乗った人が <kbd>↑</kbd><kbd>↓</kbd> でかごを動かします（誰も乗っていないかごは自動）。かごのないシャフトはジャンプで飛び越せますが、落ちると倒れます。</div>
+<div class="keys"><kbd>A</kbd><kbd>D</kbd> 移動　<kbd>W</kbd> 扉に入る・階段を上る　<kbd>S</kbd> しゃがむ・階段を下りる　<kbd>J</kbd> ジャンプ　<kbd>K</kbd> 撃つ　止まっているかごに歩いて乗り降り。最初に乗った人が <kbd>W</kbd><kbd>S</kbd> でかごを動かします（誰も乗っていないかごは自動）。かごのないシャフトはジャンプで飛び越せますが、落ちると倒れます。</div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -119,18 +119,20 @@ on('po',p=>{ if(p.to!==myId) return; const now=Date.now(), rtt=now-p.t; if(rtt<1
 setInterval(()=>{ if(!net) return; const h=hostId(); if(h!==lastHost){ lastHost=h; pingN=0; if(h===myId) off=0; } if(!isHost()&&(pingN<6||pingN%5===0)) send('pi',{from:myId,t:Date.now()}); pingN++; },700);
 
 /* ================= the building ================= */
-const FLOORS=20, FH=72, WL=40, WR=920, ROOF=FLOORS-1, SHW=56;
+const FLOORS=12, FH=72, WL=40, WR=920, ROOF=FLOORS-1, SHW=56;
 function rng(seed){ let a=0; for(const ch of String(seed)) a=(a*31+ch.charCodeAt(0))|0; return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 let B=null; // the building for this round
 function gen(seed){
   const R=rng(seed), xs=[250,480,710].sort(()=>R()-.5), j=()=>Math.floor(R()*2);
-  const ranges=[[11-j(),ROOF],[4-j(),13+j()],[0,7+j()]];
-  const shafts=ranges.map((r,i)=>({x:xs[i],lo:r[0],hi:r[1],ph:R()*20}));
+  const ranges=[[5+j(),ROOF],[1+j(),7+j()],[0,3+j()]];
+  const shafts=ranges.map((r,i)=>({x:xs[i],lo:r[0],hi:r[1]}));
   const nearShaft=x=>shafts.some(s=>Math.abs(s.x-x)<75);
-  const stairs={}; for(let f=1;f<=ROOF;f++) if(R()<.32){ for(let k=0;k<20;k++){ const x=100+Math.floor(R()*20)*38; if(!nearShaft(x)&&x<860){ stairs[f]=x; break; } } }
-  const doors=[]; const redFloors=new Set(); while(redFloors.size<10) redFloors.add(1+Math.floor(R()*(ROOF-1)));
+  // the top five flights always have stairs, on alternating sides, so you can walk down half the building by jumping the shafts
+  const stairs={}; for(let k=0;k<5;k++) stairs[ROOF-k]=k%2===0?840:90;
+  for(let f=1;f<=ROOF-5;f++) if(R()<.3){ for(let k=0;k<20;k++){ const x=100+Math.floor(R()*20)*38; if(!nearShaft(x)&&x<780){ stairs[f]=x; break; } } }
+  const doors=[]; const redFloors=new Set(); while(redFloors.size<6) redFloors.add(1+Math.floor(R()*(ROOF-1)));
   for(let f=1;f<ROOF;f++){ const used=[]; const n=2+Math.floor(R()*2); let red=redFloors.has(f);
-    for(let k=0;k<40&&used.length<n;k++){ const x=90+Math.floor(R()*20)*40; if(x>880||nearShaft(x)||used.some(u=>Math.abs(u-x)<70)) continue; if(stairs[f]!=null&&Math.abs(stairs[f]-x)<60) continue; if(stairs[f+1]!=null&&Math.abs(stairs[f+1]-x)<60) continue;
+    for(let k=0;k<40&&used.length<n;k++){ const x=90+Math.floor(R()*20)*40; if(x>880||nearShaft(x)||used.some(u=>Math.abs(u-x)<70)) continue; if(stairs[f]!=null&&Math.abs(stairs[f]-x)<60) continue; if(stairs[f+1]!=null&&Math.abs(stairs[f+1]+26-x)<60) continue;
       used.push(x); doors.push({x,f,t:red?'r':'b'}); red=false; } }
   doors.forEach((d,i)=>d.i=i);
   return {seed,shafts,stairs,doors,reds:doors.filter(d=>d.t==='r').length};
@@ -166,7 +168,7 @@ const me={x:100,f:ROOF,dir:1,cr:false,jz:0,vz:0,car:-1,hp:3,alive:true,files:0,e
 const rt=()=>(hnow()-R0)/1000; // seconds since round start
 function beginRound(p){ B=gen(p.seed); R0=p.t0; DUR=p.dur; phase='play'; doorsTaken=Array(B.doors.length).fill(0); drops=[]; enemies=[]; eBuf=[]; bullets=[]; fx=[]; results=null;
   initCars(p.seed); cBuf=[];
-  Object.assign(me,{fall:0,x:90+players6().findIndex(m=>m.id===myId)*30,f:ROOF,dir:1,cr:false,jz:0,vz:0,car:-1,hp:3,alive:true,files:0,esc:false,bt:0,k:0,dn:0,inv:2,respawn:0,cool:0,stair:null,joinedRound:true});
+  Object.assign(me,{fall:0,x:60+players6().findIndex(m=>m.id===myId)*22,f:ROOF,dir:1,cr:false,jz:0,vz:0,car:-1,hp:3,alive:true,files:0,esc:false,bt:0,k:0,dn:0,inv:2,respawn:0,cool:0,stair:null,joinedRound:true});
   for(const id in others) others[id].buf=[];
   $('lobby').hidden=true; $('result').hidden=true; ac(); }
 on('start',p=>beginRound(p));
@@ -211,7 +213,7 @@ function curFloor(){ return Math.round(me.f); }
 function shaftBlock(f){ return B.shafts.filter(s=>inShaft(s,f)); }
 function myUpdate(dt){
   const t=rt();
-  if(!me.alive){ me.respawn-=dt; if(me.respawn<=0){ Object.assign(me,{alive:true,hp:3,x:100,f:ROOF,car:-1,cr:false,jz:0,vz:0,inv:2,stair:null}); } return; }
+  if(!me.alive){ me.respawn-=dt; if(me.respawn<=0){ Object.assign(me,{alive:true,hp:3,x:70,f:ROOF,car:-1,cr:false,jz:0,vz:0,inv:2,stair:null}); } return; }
   if(me.esc) return;
   me.inv=Math.max(0,me.inv-dt); me.cool=Math.max(0,me.cool-dt);
   // stairs animation
@@ -339,7 +341,7 @@ $('rc').addEventListener('keydown',e=>{ if(e.key==='Enter') join($('rc').value);
 $('copy').onclick=()=>{ const u=location.origin+location.pathname+'?room='+$('code').textContent; navigator.clipboard&&navigator.clipboard.writeText(u).then(()=>setStatus('コピーしました：'+u),()=>setStatus(u)); };
 
 /* ================= input ================= */
-const KEYS={arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down',x:'jump',z:'fire',' ':'fire'};
+const KEYS={a:'left',d:'right',w:'up',s:'down',j:'jump',k:'fire',arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down'};
 addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT') return; const k=KEYS[e.key.toLowerCase()]; if(!k) return; e.preventDefault(); if(!K[k]&&!e.repeat) act(k); K[k]=true; });
 addEventListener('keyup',e=>{ const k=KEYS[e.key.toLowerCase()]; if(k) K[k]=false; });
 addEventListener('blur',()=>{ for(const k in K) K[k]=false; });
@@ -450,8 +452,8 @@ function draw(){
   else if(me.esc){ g.fillStyle='#33d17a'; g.fillText('脱出した！ 仲間を待っています',W/2,H/2); }
   else if(rt()<0){ g.fillStyle='#ffcf4a'; g.font='bold 40px system-ui'; g.fillText(String(Math.ceil(-rt())),W/2,H/2); }
   else { const f=curFloor(); const d=B.doors.find(d=>d.f===f&&d.t==='r'&&!doorsTaken[d.i]&&Math.abs(d.x-me.x)<20&&me.car<0); g.font='13px system-ui'; g.fillStyle='#ffe08a';
-    if(me.car>=0){ const c=cars[me.car]; g.fillText(c.owner===myId?'▲▼ でエレベーターを動かす':c.owner?`${nameOf(c.owner)} が運転中`:'',me.x,fy(me.f)-60); }
-    else if(d) g.fillText('▲ で書類を取る',me.x,fy(me.f)-60); else if(nearStair(-1)) g.fillText('▼ で階段を下りる',me.x,fy(me.f)-60); else if(nearStair(1)) g.fillText('▲ で階段を上る',me.x,fy(me.f)-60); }
+    if(me.car>=0){ const c=cars[me.car]; g.fillText(c.owner===myId?'W / S でエレベーターを動かす':c.owner?`${nameOf(c.owner)} が運転中`:'',me.x,fy(me.f)-60); }
+    else if(d) g.fillText('W で書類を取る',me.x,fy(me.f)-60); else if(nearStair(-1)) g.fillText('S で階段を下りる',me.x,fy(me.f)-60); else if(nearStair(1)) g.fillText('W で階段を上る',me.x,fy(me.f)-60); }
 }
 
 /* ================= loop ================= */

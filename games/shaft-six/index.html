@@ -196,7 +196,8 @@ function myUpdate(dt){
   const mv=(K.right?1:0)-(K.left?1:0); if(mv) me.dir=mv; const sp=me.cr?0:150;
   if(me.car>=0){ // riding
     const s=B.shafts[me.car], c=carAt(s,t); me.f=c.f; let nx=me.x+mv*sp*dt;
-    if(c.stop&&Math.abs(nx-s.x)>SHW/2-2){ me.car=-1; me.f=Math.round(c.f); me.x=nx; }
+    // a stopped car lets you walk out of either side
+    if(c.stop&&mv&&Math.abs(nx-s.x)>SHW/2-12){ me.car=-1; me.f=Math.round(c.f); me.x=s.x+Math.sign(nx-s.x)*(SHW/2-6); }
     else me.x=clamp(nx,s.x-SHW/2+12,s.x+SHW/2-12);
   } else {
     const f=curFloor(); let nx=clamp(me.x+mv*sp*dt,WL+14,WR-14);

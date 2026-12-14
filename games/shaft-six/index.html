@@ -64,7 +64,7 @@ kbd{border:1px solid #353c50;border-radius:4px;padding:0 5px;background:#171b27;
 <div class="pad" id="pad">
   <button data-k="left">◀</button><button data-k="right">▶</button><button data-k="up">▲</button><button data-k="down">▼</button><button data-k="jump">跳</button><button data-k="fire">撃</button>
 </div>
-<div class="keys"><kbd>←</kbd><kbd>→</kbd> 移動　<kbd>↑</kbd> 扉に入る・階段を上る　<kbd>↓</kbd> しゃがむ・階段を下りる　<kbd>X</kbd> ジャンプ　<kbd>Z</kbd> 撃つ　エレベーターは自動で動きます。止まっているかごに歩いて乗り降りします。</div>
+<div class="keys"><kbd>←</kbd><kbd>→</kbd> 移動　<kbd>↑</kbd> 扉に入る・階段を上る　<kbd>↓</kbd> しゃがむ・階段を下りる　<kbd>X</kbd> ジャンプ　<kbd>Z</kbd> 撃つ　止まっているかごに歩いて乗り降り。最初に乗った人が <kbd>↑</kbd><kbd>↓</kbd> でかごを動かします（誰も乗っていないかごは自動）。かごのないシャフトはジャンプで飛び越せますが、落ちると倒れます。</div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -135,9 +135,29 @@ function gen(seed){
   doors.forEach((d,i)=>d.i=i);
   return {seed,shafts,stairs,doors,reds:doors.filter(d=>d.t==='r').length};
 }
-const SEG_STOP=1.15, SEG_MOVE=.55, SEG=SEG_STOP+SEG_MOVE;
-function carAt(s,t){ const N=s.hi-s.lo, P=2*N*SEG; let u=((t+s.ph)%P+P)%P; const k=Math.floor(u/SEG), r=u-k*SEG;
-  const fl=k<N?s.hi-k:s.lo+(k-N), dir=k<N?-1:1; if(r<SEG_STOP) return {f:fl,stop:true,dir,left:SEG_STOP-r}; return {f:fl+dir*(r-SEG_STOP)/SEG_MOVE,stop:false,dir,left:0}; }
+const SEG_STOP=1.15, SEG_MOVE=.55, CAR_V=1/SEG_MOVE;
+// cars[i] = {f, dir, stopT, owner}. Empty cars run on their own (moved by the host); a car with a rider is driven by its first rider.
+let cars=[], cBuf=[];
+function initCars(seed){ const R=rng(seed+':cars'); cars=B.shafts.map(s=>({f:s.lo+Math.floor(R()*(s.hi-s.lo+1)),dir:R()<.5?-1:1,stopT:SEG_STOP*R(),owner:0,grantT:0})); }
+function autoCar(c,s,dt){ // floor by floor, pausing at each one, turning at the ends
+  if(c.stopT>0){ c.stopT-=dt; return; }
+  if(c.f>=s.hi) c.dir=-1; if(c.f<=s.lo) c.dir=1;
+  const nf=c.f+c.dir*CAR_V*dt, tgt=c.dir>0?Math.floor(c.f+1e-6)+1:Math.ceil(c.f-1e-6)-1;
+  if((c.dir>0&&nf>=tgt)||(c.dir<0&&nf<=tgt)){ c.f=clamp(tgt,s.lo,s.hi); c.stopT=SEG_STOP; } else c.f=nf; }
+function driveCar(c,s,dt,want){ // the owner's car: moves while ▲/▼ is held, then settles on the next floor
+  if(want){ c.dir=want; c.drive=true; }
+  const onFloor=Math.abs(c.f-Math.round(c.f))<1e-4;
+  if(!want&&onFloor){ c.f=Math.round(c.f); c.drive=false; return; }
+  const nf=clamp(c.f+c.dir*CAR_V*dt,s.lo,s.hi);
+  if(!want){ const tgt=c.dir>0?Math.ceil(c.f-1e-6):Math.floor(c.f+1e-6); c.f=(c.dir>0?nf>=tgt:nf<=tgt)?tgt:nf; } else c.f=nf; }
+function carView(i){ // where this client sees car i, and whether it is standing at a floor
+  const c=cars[i]; if(!c) return {f:0,stop:true,owner:0};
+  if(c.owner===myId) return {f:c.f,stop:!c.drive&&Math.abs(c.f-Math.round(c.f))<1e-3,owner:myId};
+  if(c.owner){ const o=othersView().find(o=>o.id===c.owner); if(o&&o.car===i&&o.cf!=null) return {f:o.cf,stop:!o.cm&&Math.abs(o.cf-Math.round(o.cf))<1e-3,owner:c.owner}; }
+  if(isHost()) return {f:c.f,stop:c.stopT>0||Math.abs(c.f-Math.round(c.f))<1e-3,owner:c.owner};
+  const t=hnow()-160; let a=null,b=null; for(const q of cBuf){ if(q.ts<=t) a=q; else { b=q; break; } } if(!a) a=cBuf[0]; if(!a) return {f:c.f,stop:true,owner:c.owner}; if(!b) b=a;
+  const k=b.ts>a.ts?clamp((t-a.ts)/(b.ts-a.ts),0,1):1, ca=a.c[i], cb=b.c[i]; if(!ca||!cb) return {f:c.f,stop:true,owner:c.owner};
+  return {f:lerp(ca[0],cb[0],k),stop:!!cb[2],owner:c.owner}; }
 const inShaft=(s,f)=>f>=s.lo&&f<=s.hi;
 
 /* ================= round state ================= */
@@ -145,7 +165,8 @@ let phase='lobby', R0=0, DUR=240000, doorsTaken=[], drops=[], enemies=[], eBuf=[
 const me={x:100,f:ROOF,dir:1,cr:false,jz:0,vz:0,car:-1,hp:3,alive:true,files:0,esc:false,bt:0,k:0,dn:0,inv:0,respawn:0,cool:0,stair:null,joinedRound:false};
 const rt=()=>(hnow()-R0)/1000; // seconds since round start
 function beginRound(p){ B=gen(p.seed); R0=p.t0; DUR=p.dur; phase='play'; doorsTaken=Array(B.doors.length).fill(0); drops=[]; enemies=[]; eBuf=[]; bullets=[]; fx=[]; results=null;
-  Object.assign(me,{x:90+players6().findIndex(m=>m.id===myId)*30,f:ROOF,dir:1,cr:false,jz:0,vz:0,car:-1,hp:3,alive:true,files:0,esc:false,bt:0,k:0,dn:0,inv:2,respawn:0,cool:0,stair:null,joinedRound:true});
+  initCars(p.seed); cBuf=[];
+  Object.assign(me,{fall:0,x:90+players6().findIndex(m=>m.id===myId)*30,f:ROOF,dir:1,cr:false,jz:0,vz:0,car:-1,hp:3,alive:true,files:0,esc:false,bt:0,k:0,dn:0,inv:2,respawn:0,cool:0,stair:null,joinedRound:true});
   for(const id in others) others[id].buf=[];
   $('lobby').hidden=true; $('result').hidden=true; ac(); }
 on('start',p=>beginRound(p));
@@ -154,8 +175,10 @@ function startRound(){ if(!isHost()) return; const p={seed:(meta.room||'X')+':'+
 
 /* ----- world snapshots from the host ----- */
 on('w',p=>{ lastWorld=p; if(phase==='lobby'&&p.ph==='play'&&!B){ beginRound({seed:p.seed,t0:p.t0,dur:p.dur}); }
-  if(!B||p.seed!==B.seed) return; doorsTaken=p.d.slice(); if(!isHost()){ drops=p.dr.map(a=>({i:a[0],x:a[1],f:a[2],n:a[3]})); eBuf.push({ts:p.ts,e:p.e}); if(eBuf.length>12) eBuf.shift(); } });
+  if(!B||p.seed!==B.seed) return; doorsTaken=p.d.slice(); if(!isHost()){ drops=p.dr.map(a=>({i:a[0],x:a[1],f:a[2],n:a[3]})); eBuf.push({ts:p.ts,e:p.e}); if(eBuf.length>12) eBuf.shift();
+    if(p.c){ cBuf.push({ts:p.ts,c:p.c}); if(cBuf.length>12) cBuf.shift(); p.c.forEach((q,i)=>{ const c=cars[i]; if(!c) return; if(c.owner===myId&&q[3]!==myId&&hnow()-c.grantT<1500) return; if(c.owner!==myId||q[3]!==myId){ c.owner=q[3]; if(c.owner!==myId){ c.f=q[0]; c.dir=q[1]; c.stopT=q[2]?SEG_STOP:0; } } }); } }  });
 function adoptWorld(){ // a new host continues from the last snapshot it saw
+  if(lastWorld&&lastWorld.c&&B&&lastWorld.seed===B.seed) lastWorld.c.forEach((q,i)=>{ if(cars[i]&&cars[i].owner!==myId){ cars[i].f=q[0]; cars[i].dir=q[1]; cars[i].stopT=q[2]?SEG_STOP:0; cars[i].owner=q[3]; } });
   if(!lastWorld||!B||lastWorld.seed!==B.seed) return; enemies=lastWorld.e.map(a=>({i:a[0],x:a[1],f:a[2],dir:a[3],cr:a[4],cool:1.5,walk:0})); nextE=Math.max(nextE,...enemies.map(e=>e.i+1),1);
   drops=lastWorld.dr.map(a=>({i:a[0],x:a[1],f:a[2],n:a[3]})); nextD=Math.max(nextD,...drops.map(d=>d.i+1),1); }
 let wasHost=false;
@@ -169,13 +192,16 @@ function onRoster(){
 }
 
 /* ----- events from players ----- */
-on('st',p=>{ if(p.id===myId) return; const o=others[p.id]||(others[p.id]={buf:[],s:null}); o.s=p; o.buf.push(p); if(o.buf.length>10) o.buf.shift(); });
+on('st',p=>{ if(p.id===myId) return; if(isHost()&&p.car>=0&&cars[p.car]&&cars[p.car].owner===p.id&&p.cf!=null) cars[p.car].f=p.cf; const o=others[p.id]||(others[p.id]={buf:[],s:null}); o.s=p; o.buf.push(p); if(o.buf.length>10) o.buf.shift(); });
 on('sh',p=>{ if(p.id===myId) return; spawnBullet(p); sfx('shot2'); });
 on('es',p=>{ spawnBullet(p); sfx('shot2'); });
 on('eh',p=>{ if(!isHost()) return; const e=enemies.find(e=>e.i===p.i); if(e){ enemies=enemies.filter(x=>x!==e); } });
 on('dc',p=>{ if(!isHost()||!B) return; if(!doorsTaken[p.i]){ doorsTaken[p.i]=p.by; hostEmit('dg',{i:p.i,by:p.by}); } });
 on('dg',p=>{ if(!B) return; doorsTaken[p.i]=p.by; const d=B.doors[p.i]; fx.push({k:'door',x:d.x,f:d.f,t:0}); if(p.by===myId){ me.files++; sfx('file'); } });
 on('dead',p=>{ if(isHost()&&p.n>0){ const d={i:nextD++,x:p.x,f:p.f,n:p.n}; drops.push(d); } if(p.by===myId&&p.id!==myId){ me.bt++; } fx.push({k:'boom',x:p.x,f:p.f,t:0}); });
+on('co',p=>{ if(!isHost()||!cars[p.i]) return; if(!cars[p.i].owner){ cars[p.i].owner=p.by; cars[p.i].grantT=hnow(); hostEmit('cg',{i:p.i,by:p.by,f:cars[p.i].f}); } });
+on('cg',p=>{ const c=cars[p.i]; if(!c) return; c.owner=p.by; if(p.by===myId){ c.grantT=hnow(); c.drive=false; } });
+on('cr',p=>{ const c=cars[p.i]; if(!c||c.owner!==p.by) return; c.owner=0; c.f=Math.round(p.f); c.stopT=SEG_STOP; });
 on('pk',p=>{ if(!isHost()) return; const d=drops.find(d=>d.i===p.i); if(d){ drops=drops.filter(x=>x!==d); hostEmit('pg',{i:p.i,by:p.by,n:d.n}); } });
 on('pg',p=>{ drops=drops.filter(d=>d.i!==p.i); if(p.by===myId){ me.files+=p.n; sfx('file'); } });
 
@@ -192,18 +218,25 @@ function myUpdate(dt){
   if(me.stair){ me.stair.t+=dt/.55; const s=me.stair; me.f=lerp(s.f0,s.f1,Math.min(1,s.t)); me.x=lerp(s.x0,s.x1,Math.min(1,s.t)); if(s.t>=1){ me.f=s.f1; me.stair=null; } return; }
   // jump
   if(me.jz>0||me.vz>0){ me.vz-=900*dt; me.jz=Math.max(0,me.jz+me.vz*dt); if(me.jz===0) me.vz=0; }
-  me.cr=!!K.down&&me.jz===0&&!nearStair(-1);
+  me.cr=!!K.down&&me.jz===0&&me.car<0&&!nearStair(-1);
   const mv=(K.right?1:0)-(K.left?1:0); if(mv) me.dir=mv; const sp=me.cr?0:150;
+  if(me.fall){ me.f-=dt*6; me.fall-=dt; if(me.fall<=0){ me.fall=0; me.f=Math.max(0,Math.round(me.f)); me.x=me.fallX; kill('F'); } return; }
   if(me.car>=0){ // riding
-    const s=B.shafts[me.car], c=carAt(s,t); me.f=c.f; let nx=me.x+mv*sp*dt;
-    // a stopped car lets you walk out of either side
-    if(c.stop&&mv&&Math.abs(nx-s.x)>SHW/2-12){ me.car=-1; me.f=Math.round(c.f); me.x=s.x+Math.sign(nx-s.x)*(SHW/2-6); }
+    const s=B.shafts[me.car], c=cars[me.car];
+    if(c.owner===myId) driveCar(c,s,dt,(K.up?1:0)-(K.down?1:0));
+    const v=carView(me.car); me.f=v.f; let nx=me.x+mv*sp*dt;
+    if(v.stop&&mv&&Math.abs(nx-s.x)>SHW/2-12){ // walk out
+      if(c.owner===myId){ c.owner=0; c.stopT=SEG_STOP; toHost('cr',{i:me.car,by:myId,f:c.f}); }
+      me.car=-1; me.f=Math.round(v.f); me.x=s.x+Math.sign(nx-s.x)*(SHW/2-6); }
     else me.x=clamp(nx,s.x-SHW/2+12,s.x+SHW/2-12);
   } else {
-    const f=curFloor(); let nx=clamp(me.x+mv*sp*dt,WL+14,WR-14);
-    for(const s of shaftBlock(f)){ const L=s.x-SHW/2, Rr=s.x+SHW/2, inside=nx>L+10&&nx<Rr-10; if(!inside) continue; const c=carAt(s,t);
-      if(c.stop&&Math.round(c.f)===f&&me.jz===0){ me.car=B.shafts.indexOf(s); } else nx=me.x<s.x?Math.min(nx,L+10):Math.max(nx,Rr-10); }
+    const f=curFloor(); let nx=clamp(me.x+mv*sp*dt,WL+14,WR-14), airborne=me.jz>0;
+    for(const s of shaftBlock(f)){ const L=s.x-SHW/2, Rr=s.x+SHW/2, inside=nx>L+10&&nx<Rr-10; if(!inside) continue; const i=B.shafts.indexOf(s), v=carView(i);
+      if(v.stop&&Math.round(v.f)===f&&!airborne){ me.car=i; if(!cars[i].owner) toHost('co',{i,by:myId}); }
+      else if(!airborne&&!(v.stop&&Math.round(v.f)===f)&&!(me.x>L+10&&me.x<Rr-10)) nx=me.x<s.x?Math.min(nx,L+10):Math.max(nx,Rr-10); }
     me.x=nx;
+    // landed over an empty shaft: down you go
+    if(me.jz===0&&me.vz===0&&me.car<0){ for(const s of shaftBlock(f)){ if(Math.abs(me.x-s.x)<SHW/2-10){ const v=carView(B.shafts.indexOf(s)); if(!(v.stop&&Math.round(v.f)===f)){ me.fall=.6; me.fallX=me.x<s.x?s.x-SHW/2-12:s.x+SHW/2+12; sfx('hurt'); } } } }
   }
   // exit
   if(curFloor()===0&&me.car<0&&me.x>820&&exitOpen()){ me.esc=true; sfx('esc'); sendState(true); }
@@ -217,7 +250,7 @@ function nearStair(dirUp){ if(!B||me.car>=0) return null; const f=curFloor();
 function exitOpen(){ return B&&B.doors.every((d,i)=>d.t!=='r'||doorsTaken[i]); }
 function act(k){
   if(phase!=='play'||!me.alive||me.esc||me.stair) return;
-  if(k==='jump'&&me.jz===0&&!me.cr){ me.vz=330; me.jz=.01; sendState(true); }
+  if(k==='jump'&&me.jz===0&&!me.cr&&me.car<0&&!me.fall){ me.vz=330; me.jz=.01; sendState(true); }
   if(k==='fire'&&me.cool<=0){ me.cool=.38; const b={id:myId,x:me.x+me.dir*16,f:me.f,dir:me.dir,low:me.cr,ts:hnow()}; spawnBullet(b); send('sh',b); sfx('shot'); }
   if(k==='up'){ const s=nearStair(1); if(s){ me.stair={...s,t:0}; return; }
     if(me.car<0){ const f=curFloor(); const d=B.doors.find(d=>d.f===f&&d.t==='r'&&Math.abs(d.x-me.x)<20); if(d&&!doorsTaken[d.i]) toHost('dc',{i:d.i,by:myId}); } }
@@ -225,9 +258,10 @@ function act(k){
 }
 let sendT=0;
 function sendState(now){ sendT=now?0:sendT; if(!net) return;
-  send('st',{id:myId,ts:hnow(),x:Math.round(me.x),f:+me.f.toFixed(3),dir:me.dir,cr:me.cr?1:0,jz:Math.round(me.jz),car:me.car,hp:me.hp,al:me.alive?1:0,fl:me.files,esc:me.esc?1:0,bt:me.bt,k:me.k,dn:me.dn,seed:B?B.seed:''}); }
+  send('st',{id:myId,ts:hnow(),x:Math.round(me.x),f:+me.f.toFixed(3),dir:me.dir,cr:me.cr?1:0,jz:Math.round(me.jz),car:me.car,cf:me.car>=0?+carView(me.car).f.toFixed(3):null,cm:me.car>=0&&cars[me.car].owner===myId&&cars[me.car].drive?1:0,hp:me.hp,al:me.alive?1:0,fl:me.files,esc:me.esc?1:0,bt:me.bt,k:me.k,dn:me.dn,seed:B?B.seed:''}); }
+function kill(by){ if(!me.alive) return; me.hp=1; me.inv=0; hurt(by); }
 function hurt(by){ if(me.inv>0||!me.alive||me.esc) return; me.hp--; me.inv=1; sfx('hurt'); if(me.hp<=0){ me.alive=false; me.dn++; me.respawn=4;
-  const n=me.files; me.files=0; const p={id:myId,by,x:Math.round(me.x),f:Math.round(me.f),n}; send('dead',p); dispatch('dead',p); me.car=-1; } sendState(true); }
+  const n=me.files; me.files=0; const p={id:myId,by,x:Math.round(me.x),f:Math.round(me.f),n}; send('dead',p); dispatch('dead',p); if(me.car>=0&&cars[me.car].owner===myId){ cars[me.car].owner=0; toHost('cr',{i:me.car,by:myId,f:cars[me.car].f}); } me.car=-1; } sendState(true); }
 
 /* ================= bullets ================= */
 function spawnBullet(p){ const age=clamp((hnow()-p.ts)/1000,0,.5); bullets.push({id:p.id,x:p.x+p.dir*520*age,f:p.f,dir:p.dir,low:!!p.low,life:1.6-age}); }
@@ -248,6 +282,8 @@ let spawnT=0; const deadE=new Set();
 function hostUpdate(dt){
   if(!B||phase!=='play') return; const t=rt();
   const targets=[{id:myId,x:me.x,f:me.f,car:me.car,al:me.alive&&!me.esc}].concat(Object.entries(others).map(([id,o])=>o.s?{id,x:o.s.x,f:o.s.f,car:o.s.car,al:o.s.al&&!o.s.esc&&o.s.seed===B.seed}:null).filter(Boolean)).filter(p=>p.al);
+  cars.forEach((c,i)=>{ const s=B.shafts[i]; if(c.owner&&c.owner!==myId){ const o=others[c.owner]; if(!roster.some(m=>m.id===c.owner)||(o&&o.s&&o.s.car!==i&&hnow()-o.s.ts<2000&&hnow()-c.grantT>1500)){ c.owner=0; c.f=Math.round(c.f); c.stopT=SEG_STOP; } }
+    if(!c.owner) autoCar(c,s,dt); });
   spawnT-=dt; const cap=Math.min(10,3+targets.length*2);
   if(spawnT<=0&&enemies.length<cap&&targets.length){ spawnT=1.6+Math.random()*1.6; const p=targets[Math.floor(Math.random()*targets.length)], pf=Math.round(p.f);
     const cand=B.doors.filter(d=>d.t==='b'&&Math.abs(d.f-pf)<=1&&!targets.some(q=>Math.round(q.f)===d.f&&Math.abs(q.x-d.x)<130));
@@ -268,7 +304,7 @@ function hostUpdate(dt){
   if(t*1000>DUR||(t>3&&everyone.every(p=>p.esc))) endRound();
 }
 let wT=0;
-function hostBroadcast(){ if(!B) return; send('w',{ts:hnow(),ph:phase,seed:B.seed,t0:R0,dur:DUR,e:enemies.map(e=>[e.i,Math.round(e.x),e.f,e.dir,e.cr]),d:doorsTaken,dr:drops.map(d=>[d.i,Math.round(d.x),d.f,d.n])}); }
+function hostBroadcast(){ if(!B) return; send('w',{ts:hnow(),ph:phase,seed:B.seed,t0:R0,dur:DUR,e:enemies.map(e=>[e.i,Math.round(e.x),e.f,e.dir,e.cr]),c:cars.map(c=>[+c.f.toFixed(3),c.dir,c.stopT>0||Math.abs(c.f-Math.round(c.f))<1e-3?1:0,c.owner||0]),d:doorsTaken,dr:drops.map(d=>[d.i,Math.round(d.x),d.f,d.n])}); }
 function endRound(){ if(phase!=='play') return;
   const rows=players6().map(m=>{ const s=m.id===myId?{fl:me.files,esc:me.esc?1:0,bt:me.bt,k:me.k,dn:me.dn}:(others[m.id]&&others[m.id].s)||{fl:0,esc:0,bt:0,k:0,dn:0}; return {id:m.id,name:m.name,files:s.fl,esc:s.esc,bt:s.bt,k:s.k,dn:s.dn}; });
   rows.sort((a,b)=>(b.esc-a.esc)||(b.files-a.files)||(a.bt-b.bt));
@@ -363,7 +399,7 @@ function drawBuilding(){
   // shafts and cars
   for(const s of B.shafts){ const top=fy(s.hi)-FH+8, bot=fy(s.lo)+8; g.fillStyle='#0e1016'; g.fillRect(s.x-SHW/2,top,SHW,bot-top);
     g.strokeStyle='#3a3f4e'; g.lineWidth=1; g.beginPath(); g.moveTo(s.x-6,top); g.lineTo(s.x-6,bot); g.moveTo(s.x+6,top); g.lineTo(s.x+6,bot); g.stroke();
-    const c=carAt(s,t), cy=fy(c.f);
+    const c=carView(B.shafts.indexOf(s)), cy=fy(c.f);
     for(let f=s.lo;f<=s.hi;f++){ const y=fy(f); const here=c.stop&&Math.round(c.f)===f; g.fillStyle=here?'rgba(0,0,0,0)':'#4a4f5e'; if(!here){ g.fillRect(s.x-SHW/2,y-FH+8,4,FH-8); g.fillRect(s.x+SHW/2-4,y-FH+8,4,FH-8); }
       // floor lamp: green when the car waits here
       g.fillStyle=here?'#6dff8a':Math.abs(c.f-f)<1.01&&!c.stop?'#ffcf4a':'#383c48'; g.fillRect(s.x-4,y-FH+12,8,4); }
@@ -414,7 +450,8 @@ function draw(){
   else if(me.esc){ g.fillStyle='#33d17a'; g.fillText('脱出した！ 仲間を待っています',W/2,H/2); }
   else if(rt()<0){ g.fillStyle='#ffcf4a'; g.font='bold 40px system-ui'; g.fillText(String(Math.ceil(-rt())),W/2,H/2); }
   else { const f=curFloor(); const d=B.doors.find(d=>d.f===f&&d.t==='r'&&!doorsTaken[d.i]&&Math.abs(d.x-me.x)<20&&me.car<0); g.font='13px system-ui'; g.fillStyle='#ffe08a';
-    if(d) g.fillText('▲ で書類を取る',me.x,fy(me.f)-60); else if(nearStair(-1)) g.fillText('▼ で階段を下りる',me.x,fy(me.f)-60); else if(nearStair(1)) g.fillText('▲ で階段を上る',me.x,fy(me.f)-60); }
+    if(me.car>=0){ const c=cars[me.car]; g.fillText(c.owner===myId?'▲▼ でエレベーターを動かす':c.owner?`${nameOf(c.owner)} が運転中`:'',me.x,fy(me.f)-60); }
+    else if(d) g.fillText('▲ で書類を取る',me.x,fy(me.f)-60); else if(nearStair(-1)) g.fillText('▼ で階段を下りる',me.x,fy(me.f)-60); else if(nearStair(1)) g.fillText('▲ で階段を上る',me.x,fy(me.f)-60); }
 }
 
 /* ================= loop ================= */
@@ -426,7 +463,7 @@ function loop(ts){ requestAnimationFrame(loop); const dt=Math.min(.05,(ts-last)/
   else if(isHost()&&net&&phase!=='lobby'&&B){ wT-=dt; if(wT<=0){ wT=1; hostBroadcast(); } }
   draw(); }
 requestAnimationFrame(loop);
-window.__s6={get me(){return me},get B(){return B},get phase(){return phase},get others(){return others},get roster(){return roster},get enemies(){return enemies},get doorsTaken(){return doorsTaken},act,rt,carAt,K,get results(){return results}};
+window.__s6={get cars(){return cars},carView,get me(){return me},get B(){return B},get phase(){return phase},get others(){return others},get roster(){return roster},get enemies(){return enemies},get doorsTaken(){return doorsTaken},act,rt,K,get results(){return results}};
 }
 </script>
 <script src="../../counter.js" data-path="shaft-six"></script>
